@@ -270,7 +270,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
       setReference((previous) => previous?.kind === 'current' ? undefined : previous);
     }
 
-    const location = await locateNearbyBusStops(controller.signal, !allowPermissionPrompt && transport ? 'undetermined' : allowPermissionPrompt);
+    const location = await locateNearbyBusStops(controller.signal, !allowPermissionPrompt && transport ? 'undetermined' : allowPermissionPrompt, transport && !allowPermissionPrompt);
     if (locationRequest.current !== controller) return;
     locationRequest.current = null;
     setLocating(false);

@@ -41,11 +41,43 @@ function onePosition(signal: AbortSignal): Promise<LocationResult> {
   });
 }
 
+// Passive transport re-entry may reuse a very recent OS fix. No app location history.
+const recentPositionAge = 10_000;
+const recentPositionAccuracy = 50;
+
+async function recentPosition(signal: AbortSignal): Promise<Coordinates | undefined> {
+  return new Promise((resolve) => {
+    let finished = false;
+    const finish = (point?: Coordinates) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      signal.removeEventListener('abort', cancel);
+      resolve(point);
+    };
+    const cancel = () => finish();
+    const timer = setTimeout(cancel, 300);
+    signal.addEventListener('abort', cancel);
+    if (signal.aborted) { cancel(); return; }
+    void Location.getLastKnownPositionAsync({ maxAge: recentPositionAge, requiredAccuracy: recentPositionAccuracy })
+      .then((position) => {
+        if (!position) { finish(); return; }
+        const { latitude, longitude, accuracy } = position.coords;
+        const age = Date.now() - position.timestamp;
+        const point = { latitude, longitude };
+        finish(Number.isFinite(age) && age >= 0 && age <= recentPositionAge
+          && Number.isFinite(latitude) && Number.isFinite(longitude) && isNearHongKong(point)
+          && accuracy !== null && Number.isFinite(accuracy) && accuracy >= 0 && accuracy <= recentPositionAccuracy
+          ? point : undefined);
+      }).catch(cancel);
+  });
+}
+
 // Both Nearby screens share one native prompt, even if a pending screen loses focus.
 let foregroundPrompt: ReturnType<typeof Location.requestForegroundPermissionsAsync> | undefined;
 let requestedUndeterminedPermission = false;
 
-export async function locateNearbyBusStops(signal: AbortSignal, allowPermissionPrompt: boolean | 'undetermined' = true): Promise<LocationResult> {
+export async function locateNearbyBusStops(signal: AbortSignal, allowPermissionPrompt: boolean | 'undetermined' = true, reuseRecentPosition = false): Promise<LocationResult> {
   try {
     const servicesEnabled = await Location.hasServicesEnabledAsync();
     if (signal.aborted) return { kind: 'cancelled' };
@@ -66,6 +98,11 @@ export async function locateNearbyBusStops(signal: AbortSignal, allowPermissionP
       if (!permission.granted) return { kind: initialPrompt && !permission.canAskAgain ? 'blocked' : 'denied' };
     }
 
+    if (reuseRecentPosition) {
+      const point = await recentPosition(signal);
+      if (signal.aborted) return { kind: 'cancelled' };
+      if (point) return { kind: 'position', point };
+    }
     return await onePosition(signal);
   } catch {
     return { kind: signal.aborted ? 'cancelled' : 'unavailable' };

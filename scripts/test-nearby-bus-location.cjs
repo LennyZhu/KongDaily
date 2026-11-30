@@ -31,7 +31,7 @@ const blocked = { granted: false, canAskAgain: false };
 
 function mount(t, {
   permission = granted, servicesEnabled = true, appState = 'active', locale = 'zh-HK', transport = false,
-  initialRadius = 500, intent, delayCatalogue = false, offlineCatalogue = false, failBusNearby = false, mtrDetail, lightRailDetail, gmbDetail,
+  lastKnownPosition = null, initialRadius = 500, intent, delayCatalogue = false, offlineCatalogue = false, failBusNearby = false, mtrDetail, lightRailDetail, gmbDetail,
   ferryPreview = false, development = ferryPreview, ferryDetail, ferryNow = Date.parse('2026-11-23T00:01:00+08:00'), ferryResponse, tramDetail, tramEnabled = false, unavailableTram = false, tramStatuses,
 } = {}) {
   const events = new EventEmitter();
@@ -154,6 +154,7 @@ function mount(t, {
       async hasServicesEnabledAsync() { calls.services++; return servicesEnabled; },
       async getForegroundPermissionsAsync() { calls.permission++; return permission; },
       async requestForegroundPermissionsAsync() { calls.prompt++; return permission = await permissionOnRequest; },
+      async getLastKnownPositionAsync() { return lastKnownPosition; },
       getCurrentPositionAsync({ accuracy }) {
         assert.equal(accuracy, 4);
         return new Promise((resolve, reject) => requests.push({ resolve, reject }));
@@ -541,6 +542,7 @@ function mount(t, {
     locateButton: () => elements(tree.props.ListHeaderComponent).find(({ props }) => props.accessibilityLabel === labels.useLocation),
     appState(state) { AppState.currentState = state; events.emit('change', state); },
     focus(value) { focused = value; events.emit(value ? 'focus' : 'blur'); },
+    setLastKnown(value) { lastKnownPosition = value; },
     changePermission(value) { permission = value; },
     changeServices(value) { servicesEnabled = value; },
     answerPrompt(value) { permissionOnRequest = value; },
@@ -3157,4 +3159,75 @@ for (const locale of ['zh-HK','en']) test(`Ferry timetable refresh retains expir
  assert.ok(page.shows(page.ferryCopy.nextLabel));
  assert.ok(page.shows(page.ferryCopy.departureIn(49)));
  assert.ok(page.shows(page.ferryCopy.attribution)&&page.shows(page.ferryCopy.versionUnknown));
+});
+
+
+test('passive transport re-entry reuses recent accurate OS position, explicit relocation stays fresh', async (t) => {
+  const point = { latitude: 22.4508, longitude: 114.0047 };
+  const page = mount(t, { transport: true, lastKnownPosition: { timestamp: Date.now(), coords: { ...point, accuracy: 20 } } });
+  await page.settle();
+  assert.equal(page.requests.length, 0);
+  assert.ok(page.rows().length > 0);
+  page.focus(false);
+  page.focus(true);
+  await page.settle();
+  assert.equal(page.requests.length, 0);
+  page.press(page.transportCopy.changeReference);
+  await page.settle();
+  page.press(page.labels.useLocation);
+  await page.settle();
+  assert.equal(page.requests.length, 1);
+  page.fix(0, point);
+  await page.settle();
+});
+
+test('stale, imprecise and future OS fixes fall back to a new GPS request', async (t) => {
+  for (const [age, accuracy] of [[10001, 20], [0, 51], [-10000, 20]]) {
+    const page = mount(t, { transport: true, lastKnownPosition: { timestamp: Date.now() - age, coords: { latitude: 22.4508, longitude: 114.0047, accuracy } } });
+    await page.settle();
+    assert.equal(page.requests.length, 1);
+    page.unmount();
+  }
+});
+
+test('permission revocation and disabled services prevent recent position reuse', async (t) => {
+  for (const options of [{ permission: blocked }, { servicesEnabled: false }]) {
+    const page = mount(t, { transport: true, ...options, lastKnownPosition: { timestamp: Date.now(), coords: { latitude: 22.4508, longitude: 114.0047, accuracy: 20 } } });
+    await page.settle();
+    assert.equal(page.requests.length, 0);
+    assert.equal(page.rows().length, 0);
+    page.unmount();
+  }
+});
+
+test('slow last-known lookup is bounded and a cancelled lookup cannot revive GPS', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let finish;
+  const page = mount(t, { transport: true, lastKnownPosition: new Promise((resolve) => { finish = resolve; }) });
+  await page.settle();
+  assert.equal(page.requests.length, 0);
+  t.mock.timers.tick(300);
+  await page.settle();
+  assert.equal(page.requests.length, 1);
+  page.focus(false);
+  finish({ timestamp: Date.now(), coords: { latitude: 22.45, longitude: 114, accuracy: 20 } });
+  await page.settle();
+  assert.equal(page.requests.length, 1);
+  assert.equal(page.rows().length, 0);
+});
+
+test('manual landmark remains independent of passive OS cache on refocus', async (t) => {
+  const page = mount(t, { transport: true, lastKnownPosition: { timestamp: Date.now(), coords: { latitude: 22.4508, longitude: 114.0047, accuracy: 20 } } });
+  await page.settle();
+  page.press(page.transportCopy.changeReference);
+  await page.settle();
+  page.press(page.labels.landmarks.central);
+  await page.settle();
+  const identities = page.rows().map(page.list().props.keyExtractor);
+  page.setLastKnown({ timestamp: Date.now(), coords: { latitude: 22.45, longitude: 114, accuracy: 20 } });
+  page.focus(false);
+  page.focus(true);
+  await page.settle();
+  assert.deepEqual(page.rows().map(page.list().props.keyExtractor), identities);
+  assert.equal(page.requests.length, 0);
 });
