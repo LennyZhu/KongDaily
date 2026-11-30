@@ -1,16 +1,17 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { hkkfPreviewEnabled } from '@/hkkf-preview';
 import { getDatabase } from '@/database';
 import type { RailwayFavoriteIdentity, RailwayMode } from '@/railway-favorites';
 
 export const homeTransportLimit = 4;
-export type HomePin = { mode: 'bus'; id: string } | { mode: 'gmb'; id: string } | RailwayFavoriteIdentity;
+export type HomePin = { mode: 'bus'; id: string } | { mode: 'gmb'; id: string } | { mode: 'ferry'; id: string } | RailwayFavoriteIdentity;
 type PinChange = { pin: HomePin } & ({ type: 'pin' } | { type: 'unpin' } | { type: 'move'; step: -1 | 1 });
-type PinRow = { mode: 'bus'; bus_id: string } | { mode: 'gmb'; gmb_id: string } | { mode: RailwayMode; line_id: string; station_id: string; direction_id: string };
+type PinRow = { mode: 'bus'; bus_id: string } | { mode: 'gmb'; gmb_id: string } | { mode: 'ferry'; ferry_id: string } | { mode: RailwayMode; line_id: string; station_id: string; direction_id: string };
 
 export function homePinKey(pin: HomePin) {
-  return pin.mode === 'bus' || pin.mode === 'gmb' ? JSON.stringify([pin.mode, pin.id])
+  return pin.mode === 'bus' || pin.mode === 'gmb' || pin.mode === 'ferry' ? JSON.stringify([pin.mode, pin.id])
     : JSON.stringify([pin.mode, pin.lineId, pin.stationId, ...(pin.directionId ? [pin.directionId] : [])]);
 }
 
@@ -27,10 +28,11 @@ export function waitForTransportFavoriteWrites() {
 
 export async function readHomePins(database?: SQLiteDatabase): Promise<HomePin[]> {
   const rows = await (database ?? await getDatabase()).getAllAsync<PinRow>(
-    'SELECT mode, bus_id, line_id, station_id, gmb_id, direction_id FROM home_transport_pins ORDER BY position',
+    'SELECT mode, bus_id, line_id, station_id, gmb_id, direction_id, ferry_id FROM home_transport_pins ORDER BY position',
   );
   return rows.map((row) => row.mode === 'bus' ? { mode: 'bus', id: row.bus_id }
-    : row.mode === 'gmb' ? { mode: 'gmb', id: row.gmb_id } : { mode: row.mode, lineId: row.line_id, stationId: row.station_id,
+    : row.mode === 'gmb' ? { mode: 'gmb', id: row.gmb_id }
+    : row.mode === 'ferry' ? { mode: 'ferry', id: row.ferry_id } : { mode: row.mode, lineId: row.line_id, stationId: row.station_id,
       ...(row.direction_id === 'legacy' ? {} : { directionId: row.direction_id }) });
 }
 
@@ -48,6 +50,7 @@ export function publishHomePins(pins: HomePin[]) {
 
 // The caller saves the favorite and pins it within the same transaction and write queue.
 export async function pinSavedHomeService(database: SQLiteDatabase, pin: HomePin) {
+  if (pin.mode === 'ferry' && !hkkfPreviewEnabled) throw new Error('Ferry preview unavailable');
   const pins = await readHomePins(database);
   if (pins.some((item) => homePinKey(item) === homePinKey(pin))) return { pins, outcome: 'ok' as const };
   if (pins.length >= homeTransportLimit) return { pins, outcome: 'limit' as const };
@@ -60,11 +63,12 @@ export async function pinSavedHomeService(database: SQLiteDatabase, pin: HomePin
 export async function replaceHomePins(database: SQLiteDatabase, pins: HomePin[]) {
   await database.runAsync('DELETE FROM home_transport_pins');
   for (const [offset, pin] of pins.entries()) {
-    const railway = pin.mode === 'bus' || pin.mode === 'gmb' ? undefined : pin;
+    const railway = pin.mode === 'bus' || pin.mode === 'gmb' || pin.mode === 'ferry' ? undefined : pin;
     await database.runAsync(
-      'INSERT INTO home_transport_pins (position, mode, bus_id, line_id, station_id, gmb_id, direction_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      'INSERT INTO home_transport_pins (position, mode, bus_id, line_id, station_id, gmb_id, direction_id, ferry_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
       offset + 1, pin.mode, pin.mode === 'bus' ? pin.id : null,
       railway?.lineId ?? null, railway?.stationId ?? null, pin.mode === 'gmb' ? pin.id : null, railway ? railway.directionId ?? 'legacy' : null,
+      pin.mode === 'ferry' ? pin.id : null,
     );
   }
 }
@@ -103,12 +107,16 @@ async function favoriteExists(database: SQLiteDatabase, pin: HomePin) {
   return pin.mode === 'bus'
     ? database.getFirstAsync('SELECT 1 FROM bus_favorites WHERE id = ?', pin.id)
     : pin.mode === 'gmb' ? database.getFirstAsync('SELECT 1 FROM gmb_favorites WHERE id = ?', pin.id)
+    : pin.mode === 'ferry' ? database.getFirstAsync('SELECT 1 FROM ferry_favorites WHERE id = ?', pin.id)
     : database.getFirstAsync('SELECT 1 FROM railway_favorites WHERE mode = ? AND line_id = ? AND station_id = ? AND direction_id = ?',
       pin.mode, pin.lineId, pin.stationId, pin.directionId ?? 'legacy');
 }
 
+export const isVisibleHomePin = (pin: HomePin) => pin.mode !== 'ferry' || hkkfPreviewEnabled;
+
 export function changeHomePin(change: PinChange) {
   return queueTransportFavoriteWrite(async () => {
+    if (!isVisibleHomePin(change.pin)) return 'failed';
     try {
       const database = await getDatabase();
       let pins: HomePin[] = [];
@@ -126,7 +134,8 @@ export function changeHomePin(change: PinChange) {
           pins.splice(index, 1);
         } else {
           if (index < 0) return;
-          const next = index + change.step;
+          let next = index + change.step;
+          while (pins[next] && !isVisibleHomePin(pins[next])) next += change.step;
           if (next < 0 || next >= pins.length) return;
           [pins[index], pins[next]] = [pins[next], pins[index]];
         }

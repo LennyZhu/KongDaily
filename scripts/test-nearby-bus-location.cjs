@@ -60,6 +60,7 @@ function mount(t, {
   let etaRoutes;
   let etaNow = 0;
   const ferryStartedAt = ferryNow;
+  const ferrySaved = new Map();
   let dismissals = 0;
   let catalogueReads = 0;
   let finishCatalogue;
@@ -160,8 +161,23 @@ function mount(t, {
     './link/useLoadedNavigation': { useOptionalNavigation: () => navigation },
     './useNavigation': { useNavigation: () => navigation },
     '@/language': { useLanguage: () => ({ locale, copy: source('i18n').messages[locale] }) },
+    '@/ferry-favorites': {
+      ferryFavorite: (routeId, directionId) => ({ mode: 'ferry', routeId, directionId, id: `hkkf:route:${routeId}:${directionId}` }),
+      useFerryFavorites: () => ({ items: [...ferrySaved.values()], status: 'ready' }),
+      setFerryFavorite: async (favorite, saved) => {
+        if (saved) ferrySaved.set(favorite.id, favorite);
+        else ferrySaved.delete(favorite.id);
+        dirty = true;
+        return 'ok';
+      },
+    },
     '@/components/home-transit-save': { HomeTransitPinAction: () => null, useHomeTransitSave: () => ({ enabled: false, busy: false }) },
-    '@/components/railway-favorite-action': { RailwayStationHeading: ({ title, description }) => ({ type: 'PageHeading', props: { title, description } }) },
+    '@/components/railway-favorite-action': {
+      RailwayStationHeading: ({ title, description }) => ({ type: 'PageHeading', props: { title, description } }),
+      FavoriteButton: ({ label, accessibilityLabel, selected, onPress, busy }) => ({
+        type: 'Pressable', props: { accessibilityLabel, accessibilityState: { selected, disabled: busy }, onPress, children: label },
+      }),
+    },
     '@/components/ui': {
       AppText: 'AppText', EmptyState: 'EmptyState', Icon: 'Icon', Filters: 'Filters',
       PageHeading: 'PageHeading', Screen: 'Screen',
@@ -256,7 +272,7 @@ function mount(t, {
   } }) };
 
   const ferryPaths = [];
-  if (ferryPreview) {
+  if (ferryPreview && development) {
     const clock = () => ({ wall: ferryNow, monotonic: 100 + ferryNow - ferryStartedAt });
     mocks['@/next-train-time'] = { ...source('next-train-time'), nextTrainClock: clock };
     mocks['@/hkkf-preview'] = {
@@ -827,8 +843,8 @@ for (const locale of ['zh-HK', 'en']) {
     const page = mount(t, { transport: true, locale });
     const { labels, landmarks, transportCopy: copy } = page;
     const expected = locale === 'en'
-      ? ['All', 'Bus', 'MTR', 'Light Rail', 'Minibus', 'Ferry']
-      : ['全部', '巴士', '港鐵', '輕鐵', '專線小巴', '渡輪'];
+      ? ['All', 'Bus', 'MTR', 'Light Rail', 'Minibus']
+      : ['全部', '巴士', '港鐵', '輕鐵', '專線小巴'];
     await page.settle();
     assert.deepEqual(page.modeScroller().children.map(({ props }) => props.children[1].props.children), expected);
     assert.ok(!page.shows(locale === 'en' ? 'Find transport services near you' : '查看附近可用的交通服務'));
@@ -859,23 +875,11 @@ for (const locale of ['zh-HK', 'en']) {
     await page.settle();
     assert.deepEqual(page.rows(), allRoutes);
     assert.equal(page.requests.length, 2);
-    for (const mode of ['ferry']) {
-      page.press(copy.modes[mode]);
-      await page.settle();
-      assert.ok(page.findAction(copy.modes[mode]).props.accessibilityState.selected);
-      assert.equal(page.unavailableTitle(), copy.unavailable(copy.modes[mode]));
-      assert.equal(page.searchInput(), undefined);
-      assert.ok(!page.shows(copy.locating) && !page.shows(labels.noReference));
-      assert.throws(() => page.findAction(copy.changeReference), /Missing action/);
-      assert.deepEqual(page.routes, []);
-      assert.deepEqual(page.rows(), []);
-      assert.equal(page.etaRoutes().length, 0);
-      assert.equal(page.requests.length, 2);
-    }
+    assert.throws(() => page.findAction(copy.modes.ferry), /Missing action/);
     page.press(copy.modes.bus);
     await page.settle();
     assert.deepEqual(page.rows(), allRoutes.filter((row) => 'route' in row));
-    assert.equal(page.requests.length, 3);
+    assert.equal(page.requests.length, 2);
     assert.equal(page.searchInput().placeholder, copy.searchBuses);
     page.press(labels.byStop);
     await page.settle();
@@ -890,9 +894,7 @@ for (const locale of ['zh-HK', 'en']) {
     assert.equal(routeTab.children[1].props.tone, 'muted');
     const allStops = page.rows();
     assert.ok(allStops.length > 1 && allStops.every((row) => 'stops' in row));
-    assert.equal(page.requests.length, 3);
-    page.press(copy.modes.ferry);
-    await page.settle();
+    assert.equal(page.requests.length, 2);
     page.press(copy.modes.all);
     await page.settle();
     assert.deepEqual(page.rows().filter((row) => 'stops' in row), allStops);
@@ -900,7 +902,7 @@ for (const locale of ['zh-HK', 'en']) {
     assert.ok(!page.shows(labels.distanceNote));
     assert.ok(!page.shows(labels.currentLocation));
     assert.ok(!page.locateButton());
-    assert.equal(page.requests.length, 4);
+    assert.equal(page.requests.length, 2);
     assert.equal(page.queries.length, 2);
   });
 
@@ -2594,13 +2596,11 @@ test('Ferry nearby radius boundaries and deduplication use metres and official i
   }
 });
 
-test('Ferry production placeholder and direct link stay closed', async (t) => {
+test('Ferry production category is hidden and direct link stays closed', async (t) => {
   const page = mount(t, { transport: true, permission: blocked, ferryPreview: true, development: false });
   await page.settle();
-  page.press(page.transportCopy.modes.ferry);
-  await page.settle();
-  assert.ok(page.shows(page.transportCopy.unavailable(page.transportCopy.modes.ferry)));
-  assert.equal(page.searchInput(), undefined);
+  assert.throws(() => page.findAction(page.transportCopy.modes.ferry), /Missing action/);
+  assert.ok(page.searchInput());
   assert.deepEqual(page.ferryPaths, []);
   const detail = mount(t, { ferryDetail: { id: '3', operatorId: 'hkkf' } });
   await detail.settle();
@@ -2724,7 +2724,7 @@ for (const locale of ['zh-HK', 'en']) {
     await page.settle();
     const copy = page.transportCopy;
     assert.deepEqual(page.modeScroller().children.map(({ props }) => props.children[1].props.children),
-      ['all', 'bus', 'mtr', 'lightRail', 'minibus', 'ferry'].map((mode) => copy.modes[mode]));
+      ['all', 'bus', 'mtr', 'lightRail', 'minibus'].map((mode) => copy.modes[mode]));
     page.controls()[1].props.onSelect('tram');
     await page.settle();
     assert.equal(page.controls()[1].props.selected, 'all');
@@ -3068,4 +3068,52 @@ test('Ferry arrival displays a cross-midnight date without changing the planned 
   assert.equal(refresh.props.disabled, true, 'Refresh retains provider cooldown');
   const buttonStyle = Object.assign({}, ...refresh.props.style.filter(Boolean));
   assert.ok(buttonStyle.minHeight >= 44 && buttonStyle.minWidth >= 44);
+});
+
+for (const locale of ['zh-HK', 'en']) {
+  test(`Ferry detail Save reflects just the selected direction (${locale})`, async (t) => {
+    const page = mount(t, { ferryPreview: true, locale, ferryDetail: { id: '3', operatorId: 'hkkf', direction: 'inbound' } });
+    await page.settle();
+    const button = () => page.visibleElements().find(({ type, props }) =>
+      type === 'Pressable' && props.accessibilityLabel?.includes(locale === 'en' ? 'Central ↔ Peng Chau' : '中環往來坪洲'));
+    assert.equal(button().props.accessibilityState.selected, false);
+    button().props.onPress();
+    await page.settle();
+    assert.equal(button().props.accessibilityState.selected, true);
+    assert.match(button().props.accessibilityLabel, locale === 'en' ? /West Berth/ : /西泊位/);
+    chooseFerryFilter(page, 'outbound');
+    await page.settle();
+    assert.equal(button().props.accessibilityState.selected, false);
+    button().props.onPress();
+    await page.settle();
+    assert.equal(button().props.accessibilityState.selected, true);
+    chooseFerryFilter(page, 'inbound');
+    await page.settle();
+    button().props.onPress();
+    await page.settle();
+    assert.equal(button().props.accessibilityState.selected, false);
+    chooseFerryFilter(page, 'outbound');
+    await page.settle();
+    assert.equal(button().props.accessibilityState.selected, true);
+  });
+}
+
+test('Ferry rejects unverified route direction parameters even when preview is enabled', async (t) => {
+  const page = mount(t, { ferryPreview: true, ferryDetail: { id: '3', operatorId: 'hkkf', direction: 'unknown' } });
+  await page.settle();
+  assert.ok(page.shows(page.ferryCopy.unavailable));
+  assert.deepEqual(page.ferryPaths, []);
+});
+
+test('Ferry Nearby forwards explicit Home add intent and its boarding direction together', async (t) => {
+  const page = mount(t, { transport: true, ferryPreview: true, initialRadius: 300, intent: 'add-home-transit' });
+  await page.settle();
+  page.press(page.transportCopy.modes.ferry);
+  await page.settle();
+  page.fix(page.requests.length - 1, { latitude: 22.284587, longitude: 114.037164 });
+  await page.settle();
+  const index = page.rows().findIndex(({ id }) => id === 'hkkf:route:3:inbound');
+  assert.ok(index >= 0);
+  page.openResult(index);
+  assert.deepEqual(page.routes.at(-1)?.params, { id: '3', operatorId: 'hkkf', direction: 'inbound', intent: 'add-home-transit' });
 });

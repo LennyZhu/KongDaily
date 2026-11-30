@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useHomeTransitRouter } from '@/home-transit-intent';
 import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Icon } from '@/components/ui';
@@ -13,7 +13,7 @@ export function HkkfNearbyRouteCard({ row: { sailing, distance }, formatDistance
   row: FerryNearbyRouteRow; formatDistance: (distance: number) => string; insidePier?: boolean;
 }) {
   const { copy: { ferry }, locale } = useLanguage();
-  const router = useRouter();
+  const router = useHomeTransitRouter();
   const { direction, name } = sailing;
   const boarding = hkkfPierDisplayName(direction.originPierId)?.[locale];
   const destination = hkkfPierDisplayName(direction.destinationPierId)?.[locale];

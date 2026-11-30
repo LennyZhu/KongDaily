@@ -279,6 +279,8 @@ async function verify() {
   stubs['@/components/home-favorite-railway'] = { HomeFavoriteRailway: 'HomeFavoriteRailway' };
   stubs['@/components/home-favorite-gmb'] = { HomeFavoriteGmb: 'HomeFavoriteGmb' };
   stubs['@/railway-favorite-hooks'] = { useRailwayFavorites: () => ({ items: railwayItems, status: 'ready' }) };
+  stubs['@/home-ferry-clock'] = { useHomeFerryClock: () => 0 };
+  stubs['@/ferry-favorites'] = { useFerryFavorites: () => ({ items: [], status: 'ready' }) };
   stubs['@/gmb-favorites'] = { useGmbFavorites: () => ({ items: gmbItems, status: 'ready' }) };
   stubs['@/home-transport-pins'] = {
     ...load('home-transport-pins'),
@@ -335,6 +337,17 @@ async function verify() {
         shortcuts.map(({ props }) => props.href));
       return section;
     }
+
+    const previewPin = { mode: 'ferry', id: 'hkkf:route:3:outbound' };
+    pinState = { pins: [...busPins.slice(0, 3), previewPin], status: 'ready' };
+    hookIndex = 0;
+    const reserved = nodes(HomeScreen());
+    assert.equal(reserved.filter(({ type }) => type === 'HomeFavoriteBus').length, 3);
+    assert.ok(reserved.some(({ props }) => props.children === labels().ferry.reservedPins(1)));
+    assert.ok(!reserved.some(({ type, props }) => type === HomeLink && props.label === addLabel));
+    pinState = { pins: [...busPins.slice(0, 2), previewPin], status: 'ready' };
+    hookIndex = 0;
+    assert.ok(nodes(HomeScreen()).some(({ type, props }) => type === HomeLink && props.label === addLabel));
 
     // A cold start or a pending favorite read cannot infer availability from partial data.
     assertPinVisibility([], 'loading', 0, false);

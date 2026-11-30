@@ -199,12 +199,13 @@ async function main() {
     { pathname: '/mtr/[kind]', params: { kind: 'station', code: 'TIS', line: 'TML', direction: 'DOWN' } },
     { pathname: '/light-rail/[kind]', params: { kind: 'stop', id: '380', route: '610' } },
     { pathname: '/minibus/[id]', params: { id: '2009246', routeSeq: '2', stopId: '10', stopSeq: '3' } },
+    { pathname: '/ferry/[id]', params: { id: '3', operatorId: 'hkkf', direction: 'inbound' } },
   ];
   for (const href of nextTargets) {
     assert.equal(homeTransitHref(href, false), href);
     assert.deepEqual(homeTransitHref(href, true), { ...href, params: { ...href.params, intent: homeTransitIntent } });
   }
-  for (const href of ['/search', '/saved', '/settings', '/ferry/1', '/tram/route']) assert.equal(homeTransitHref(href, true), href);
+  for (const href of ['/search', '/saved', '/settings', '/tram/route']) assert.equal(homeTransitHref(href, true), href);
   params = { intent: homeTransitIntent };
   safeRouter.push = (href) => openings.push(href);
   const scopedRouter = render(useHomeTransitRouter).tree;

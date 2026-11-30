@@ -58,7 +58,7 @@ export function RailwayFavoriteAction({ identity }: { identity: RailwayFavoriteI
   );
 }
 
-function FavoriteButton({ label, selected, busy = false, accessibilityLabel, accessibilityHint, onPress }: {
+export function FavoriteButton({ label, selected, busy = false, accessibilityLabel, accessibilityHint, onPress }: {
   label: string;
   selected?: boolean;
   busy?: boolean;

@@ -5,7 +5,7 @@ import { getExplorePlace } from '@/explore-places';
 import { resolveStableFacilityIdentity } from '@/facility-identity';
 import { gmbPositiveId, type GmbRouteSeq, type GmbVisitKey } from '@/gmb-data';
 import type { GlobalSearchResult } from '@/global-search';
-import { hkkfRouteParams, type HkkfDirectionId } from '@/hkkf-data';
+import { hkkfRouteParams, isHkkfDirection, type HkkfDirectionId } from '@/hkkf-data';
 import { hkkfPreviewEnabled } from '@/hkkf-preview';
 import { findLightRailRoute, findLightRailStop } from '@/light-rail-static';
 import { findMtrLine, findMtrStation } from '@/mtr-static';
@@ -38,7 +38,7 @@ export function gmbRouteHref(routeId: number, routeSeq?: GmbRouteSeq, visit?: Pi
 }
 
 export function hkkfRouteHref(operatorId: string, id: string, direction?: HkkfDirectionId): Href | undefined {
-  if (!hkkfPreviewEnabled || !hkkfRouteParams(operatorId, id)) return;
+  if (!hkkfPreviewEnabled || !hkkfRouteParams(operatorId, id) || (direction !== undefined && !isHkkfDirection(direction))) return;
   return { pathname: '/ferry/[id]', params: { id, operatorId, ...(direction ? { direction } : {}) } };
 }
 

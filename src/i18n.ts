@@ -395,6 +395,11 @@ const zhHK = {
     dataDate: (date: string) => `靜態資料日期 ${date}`,
   },
   ferry: {
+    savedHeading: '已收藏渡輪方向',
+    emptySaved: '未有渡輪方向收藏',
+    homeScheduled: '計劃開航',
+    offlineExpired: '離線時間表已過期。請開啟航線查看最新時間表。',
+    reservedPins: (count: number) => `四個首頁位置中，有 ${count} 個保留給已置頂的渡輪。開啟開發預覽即可管理。`,
     nextHeading: '下一班計劃開航',
     nextLabel: '下一班',
     plannedTimeNote: '香港時間 · 計劃班次',
@@ -832,7 +837,7 @@ const zhHK = {
   },
   saved: {
     moreActions: '更多操作',
-    categories: { all: '全部', buses: '巴士', mtr: '港鐵', lightRail: '輕鐵', minibus: '專線小巴', places: '地點' },
+    categories: { ferry: '渡輪', all: '全部', buses: '巴士', mtr: '港鐵', lightRail: '輕鐵', minibus: '專線小巴', places: '地點' },
     busSection: '常用巴士',
     empty: {
       all: '暫無收藏',
@@ -1300,6 +1305,11 @@ const en: typeof zhHK = {
     dataDate: (date: string) => `Static data from ${date}`,
   },
   ferry: {
+    savedHeading: 'Saved ferry directions',
+    emptySaved: 'No saved ferry directions',
+    homeScheduled: 'Scheduled departure',
+    offlineExpired: 'The offline timetable has expired. Open the route for the latest timetable.',
+    reservedPins: (count: number) => `${count} of 4 Home slots reserved for saved ferry pins. They can be managed in the development preview.`,
     nextHeading: 'Next scheduled departure',
     nextLabel: 'Next sailing',
     plannedTimeNote: 'Hong Kong time · Scheduled',
@@ -1738,7 +1748,7 @@ const en: typeof zhHK = {
   },
   saved: {
     moreActions: 'More actions',
-    categories: { all: 'All', buses: 'Buses', mtr: 'MTR', lightRail: 'Light Rail', minibus: 'Minibus', places: 'Places' },
+    categories: { ferry: 'Ferry', all: 'All', buses: 'Buses', mtr: 'MTR', lightRail: 'Light Rail', minibus: 'Minibus', places: 'Places' },
     busSection: 'Favorite buses',
     empty: {
       all: 'Nothing saved yet',

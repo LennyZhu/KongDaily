@@ -95,5 +95,3164 @@
       "latitude": 22.2579923,
       "longitude": 114.0277868
     }
+  },
+  "timetables": {
+    "hkkf:route:1:inbound": {
+      "direction": {
+        "operatorId": "hkkf",
+        "operatorRouteId": "1",
+        "routeId": "hkkf:route:1",
+        "directionId": "inbound",
+        "originPierId": "hkkf:pier:5",
+        "destinationPierId": "hkkf:pier:1",
+        "name": {
+          "zh-HK": "索罟灣公衆碼頭 → 中環4號渡輪碼頭",
+          "en": "Sok Kwu Wan Pier 2 → Central Pier 4"
+        }
+      },
+      "entries": [
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "06:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "08:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "09:35",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "11:05",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "12:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "14:35",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "16:05",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "17:35",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "19:35",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "21:05",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "22:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "^",
+          "lastSailing": true,
+          "freight": "restricted"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "06:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "08:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "09:35",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "11:05",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "12:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "13:50",
+          "dayOffset": 0,
+          "rule": "optional",
+          "marker": "@",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "14:35",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "15:20",
+          "dayOffset": 0,
+          "rule": "optional",
+          "marker": "@",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "16:05",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "16:50",
+          "dayOffset": 0,
+          "rule": "optional",
+          "marker": "@",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "17:35",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "18:35",
+          "dayOffset": 0,
+          "rule": "optional",
+          "marker": "@",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "19:35",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "20:20",
+          "dayOffset": 0,
+          "rule": "optional",
+          "marker": "@",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "21:05",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "22:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "^",
+          "lastSailing": true,
+          "freight": "restricted"
+        }
+      ]
+    },
+    "hkkf:route:1:outbound": {
+      "direction": {
+        "operatorId": "hkkf",
+        "operatorRouteId": "1",
+        "routeId": "hkkf:route:1",
+        "directionId": "outbound",
+        "originPierId": "hkkf:pier:1",
+        "destinationPierId": "hkkf:pier:5",
+        "name": {
+          "zh-HK": "中環4號渡輪碼頭 → 索罟灣公衆碼頭",
+          "en": "Central Pier 4 → Sok Kwu Wan Pier 2"
+        }
+      },
+      "entries": [
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "07:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "08:35",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "10:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "11:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "13:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "15:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "16:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "18:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "20:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "21:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "23:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "^",
+          "lastSailing": true,
+          "freight": "restricted"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "07:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "08:35",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "10:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "11:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "12:50",
+          "dayOffset": 0,
+          "rule": "optional",
+          "marker": "@",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "13:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "14:35",
+          "dayOffset": 0,
+          "rule": "optional",
+          "marker": "@",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "15:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "16:05",
+          "dayOffset": 0,
+          "rule": "optional",
+          "marker": "@",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "16:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "17:35",
+          "dayOffset": 0,
+          "rule": "optional",
+          "marker": "@",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "18:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "19:20",
+          "dayOffset": 0,
+          "rule": "optional",
+          "marker": "@",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "20:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "21:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "23:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "^",
+          "lastSailing": true,
+          "freight": "restricted"
+        }
+      ]
+    },
+    "hkkf:route:2:inbound": {
+      "direction": {
+        "operatorId": "hkkf",
+        "operatorRouteId": "2",
+        "routeId": "hkkf:route:2",
+        "directionId": "inbound",
+        "originPierId": "hkkf:pier:3",
+        "destinationPierId": "hkkf:pier:1",
+        "name": {
+          "zh-HK": "榕樹灣渡輪碼頭 → 中環4號渡輪碼頭",
+          "en": "Yung Shue Wan Pier → Central Pier 4"
+        }
+      },
+      "entries": [
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "05:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "06:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "06:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "07:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "07:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "07:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "08:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "08:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "08:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "09:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "09:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "09:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "10:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "11:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "12:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#",
+          "lastSailing": false,
+          "freight": "advanceBooking"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "13:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "13:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#",
+          "lastSailing": false,
+          "freight": "advanceBooking"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "14:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "15:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "16:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "16:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#",
+          "lastSailing": false,
+          "freight": "advanceBooking"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "17:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "17:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "18:10",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "18:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "18:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "19:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#",
+          "lastSailing": false,
+          "freight": "advanceBooking"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "20:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "20:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#",
+          "lastSailing": false,
+          "freight": "advanceBooking"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "21:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "22:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#",
+          "lastSailing": false,
+          "freight": "advanceBooking"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "23:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "^",
+          "lastSailing": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "05:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "06:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "07:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "08:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "08:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "09:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "09:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "10:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "10:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "11:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "11:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "12:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "12:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "13:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "13:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "14:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "14:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "15:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "16:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "16:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "17:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "17:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "18:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "18:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "19:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "19:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "20:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "20:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "21:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "22:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "23:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "^",
+          "lastSailing": true
+        }
+      ]
+    },
+    "hkkf:route:2:outbound": {
+      "direction": {
+        "operatorId": "hkkf",
+        "operatorRouteId": "2",
+        "routeId": "hkkf:route:2",
+        "directionId": "outbound",
+        "originPierId": "hkkf:pier:1",
+        "destinationPierId": "hkkf:pier:3",
+        "name": {
+          "zh-HK": "中環4號渡輪碼頭 → 榕樹灣渡輪碼頭",
+          "en": "Central Pier 4 → Yung Shue Wan Pier"
+        }
+      },
+      "entries": [
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "02:30",
+          "dayOffset": 0,
+          "rule": "saturdayOnly",
+          "marker": "{}",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "06:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "07:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "07:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "07:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "08:10",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "08:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "08:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "09:10",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "09:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "10:10",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "11:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#",
+          "lastSailing": false,
+          "freight": "advanceBooking"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "12:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "13:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#",
+          "lastSailing": false,
+          "freight": "advanceBooking"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "13:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "14:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#",
+          "lastSailing": false,
+          "freight": "advanceBooking"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "15:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "15:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#",
+          "lastSailing": false,
+          "freight": "advanceBooking"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "16:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "17:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "17:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "18:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "18:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "18:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#",
+          "lastSailing": false,
+          "freight": "advanceBooking"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "19:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "19:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "20:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "*",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "20:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "21:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "21:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#",
+          "lastSailing": false,
+          "freight": "advanceBooking"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "22:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "23:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#",
+          "lastSailing": false,
+          "freight": "advanceBooking"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "00:30",
+          "dayOffset": 1,
+          "rule": "regular",
+          "marker": "^",
+          "lastSailing": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "02:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "07:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "08:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "08:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "09:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "09:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "10:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "10:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "11:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "11:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "12:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "12:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "13:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "13:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "14:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "14:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "15:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "16:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "16:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "17:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "17:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "18:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "18:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "19:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "19:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "20:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "20:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "21:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "22:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "23:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "00:30",
+          "dayOffset": 1,
+          "rule": "regular",
+          "marker": "^",
+          "lastSailing": true
+        }
+      ]
+    },
+    "hkkf:route:3:inbound": {
+      "direction": {
+        "operatorId": "hkkf",
+        "operatorRouteId": "3",
+        "routeId": "hkkf:route:3",
+        "directionId": "inbound",
+        "originPierId": "hkkf:pier:4",
+        "destinationPierId": "hkkf:pier:2",
+        "name": {
+          "zh-HK": "坪洲渡輪碼頭 → 中環6號渡輪碼頭",
+          "en": "Peng Chau Pier → Central Pier 6"
+        }
+      },
+      "entries": [
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "03:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "{}",
+          "lastSailing": false,
+          "freight": "restricted"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "05:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "06:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "07:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "07:25",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "🞁",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "07:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "08:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "08:35",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "09:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "10:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "🞁",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "10:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "11:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "🞁",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "12:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "13:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "🞁",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "13:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "14:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "🞁",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "15:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "16:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "🞁",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "16:55",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "17:25",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "18:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "18:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "{}",
+          "lastSailing": false,
+          "freight": "restricted"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "19:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "20:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "{}",
+          "lastSailing": false,
+          "freight": "restricted"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "21:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "22:05",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "🞁",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "22:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "23:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "^",
+          "lastSailing": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "03:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "{}",
+          "lastSailing": false,
+          "freight": "restricted"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "05:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "06:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "🞁",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "07:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "07:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "🞁",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "08:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "09:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "🞁",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "10:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "11:10",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "🞁",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "11:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "12:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "🞁",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "13:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "14:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "🞁",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "15:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "16:10",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "🞁",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "17:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "17:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "🞁",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "18:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "19:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "🞁",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "20:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "21:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "🞁",
+          "lastSailing": false,
+          "freight": "limited"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "22:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "22:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "{}",
+          "lastSailing": false,
+          "freight": "restricted"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "23:35",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "^",
+          "lastSailing": true
+        }
+      ]
+    },
+    "hkkf:route:3:outbound": {
+      "direction": {
+        "operatorId": "hkkf",
+        "operatorRouteId": "3",
+        "routeId": "hkkf:route:3",
+        "directionId": "outbound",
+        "originPierId": "hkkf:pier:2",
+        "destinationPierId": "hkkf:pier:4",
+        "name": {
+          "zh-HK": "中環6號渡輪碼頭 → 坪洲渡輪碼頭",
+          "en": "Central Pier 6 → Peng Chau Pier"
+        }
+      },
+      "entries": [
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "03:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "{}",
+          "lastSailing": false,
+          "freight": "restricted"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "07:10",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "07:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "08:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "08:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "09:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#🞁",
+          "lastSailing": false,
+          "freight": "limited",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "10:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "10:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#🞁",
+          "lastSailing": false,
+          "freight": "limited",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "11:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "12:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#🞁",
+          "lastSailing": false,
+          "freight": "limited",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "13:10",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "13:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#🞁",
+          "lastSailing": false,
+          "freight": "limited",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "14:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "15:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#🞁",
+          "lastSailing": false,
+          "freight": "limited",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "16:10",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "16:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "17:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "18:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#{}",
+          "lastSailing": false,
+          "freight": "restricted",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "18:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "19:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "19:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#🞁",
+          "lastSailing": false,
+          "freight": "limited",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "20:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "{}",
+          "lastSailing": false,
+          "freight": "restricted"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "20:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "21:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#🞁",
+          "lastSailing": false,
+          "freight": "limited",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "22:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "22:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "23:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "00:30",
+          "dayOffset": 1,
+          "rule": "regular",
+          "marker": "^#{}",
+          "lastSailing": true,
+          "freight": "restricted",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "03:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "{}",
+          "lastSailing": false,
+          "freight": "restricted"
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "07:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#🞁",
+          "lastSailing": false,
+          "freight": "limited",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "07:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "08:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#🞁",
+          "lastSailing": false,
+          "freight": "limited",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "09:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "10:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#🞁",
+          "lastSailing": false,
+          "freight": "limited",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "11:05",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "12:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#🞁",
+          "lastSailing": false,
+          "freight": "limited",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "12:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "13:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#🞁",
+          "lastSailing": false,
+          "freight": "limited",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "14:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "15:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#🞁",
+          "lastSailing": false,
+          "freight": "limited",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "16:10",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "17:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#🞁",
+          "lastSailing": false,
+          "freight": "limited",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "17:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "18:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#🞁",
+          "lastSailing": false,
+          "freight": "limited",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "19:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "20:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#🞁",
+          "lastSailing": false,
+          "freight": "limited",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "21:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "22:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#{}",
+          "lastSailing": false,
+          "freight": "restricted",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "22:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "23:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "#🞁",
+          "lastSailing": false,
+          "freight": "limited",
+          "onwardService": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "00:30",
+          "dayOffset": 1,
+          "rule": "regular",
+          "marker": "^{}",
+          "lastSailing": true,
+          "freight": "restricted"
+        }
+      ]
+    },
+    "hkkf:route:4:inbound": {
+      "direction": {
+        "operatorId": "hkkf",
+        "operatorRouteId": "4",
+        "routeId": "hkkf:route:4",
+        "directionId": "inbound",
+        "originPierId": "hkkf:pier:6",
+        "destinationPierId": "hkkf:pier:4",
+        "name": {
+          "zh-HK": "喜靈洲碼頭 → 坪洲渡輪碼頭",
+          "en": "Hei Ling Chau Public Pier → Peng Chau Pier"
+        }
+      },
+      "entries": [
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "07:05",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "09:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "11:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "12:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "14:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "15:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "18:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "20:10",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "21:55",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "^",
+          "lastSailing": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "06:10",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "07:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "09:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "11:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "12:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "14:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "16:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "17:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "19:20",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "21:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "22:40",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "^",
+          "lastSailing": true
+        }
+      ]
+    },
+    "hkkf:route:4:outbound": {
+      "direction": {
+        "operatorId": "hkkf",
+        "operatorRouteId": "4",
+        "routeId": "hkkf:route:4",
+        "directionId": "outbound",
+        "originPierId": "hkkf:pier:4",
+        "destinationPierId": "hkkf:pier:6",
+        "name": {
+          "zh-HK": "坪洲渡輪碼頭 → 喜靈洲碼頭",
+          "en": "Peng Chau Pier → Hei Ling Chau Public Pier"
+        }
+      },
+      "entries": [
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "09:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "11:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "12:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "14:15",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "15:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "18:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "20:00",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "21:45",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "mondayToSaturday",
+          "time": "01:00",
+          "dayOffset": 1,
+          "rule": "regular",
+          "marker": "^",
+          "lastSailing": true
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "07:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "09:10",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "10:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "12:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "14:10",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "15:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "17:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "19:10",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "20:50",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "22:30",
+          "dayOffset": 0,
+          "rule": "regular",
+          "marker": "",
+          "lastSailing": false
+        },
+        {
+          "kind": "scheduledDeparture",
+          "dayType": "sundayOrPublicHoliday",
+          "time": "00:10",
+          "dayOffset": 1,
+          "rule": "regular",
+          "marker": "^",
+          "lastSailing": true
+        }
+      ]
+    }
   }
 }

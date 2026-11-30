@@ -5,6 +5,7 @@ import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimens
 import { AppText, EmptyState, Icon, type IconName } from '@/components/ui';
 import type { Messages } from '@/i18n';
 import { colors, homeLayout, radius, space, touchTarget, typography } from '@/theme';
+import { hkkfPreviewEnabled } from '@/hkkf-preview';
 import { tramFeatureEnabled } from '@/tram-feature';
 
 type TransportCopy = Messages['transport'];
@@ -14,7 +15,7 @@ const modeIcons = {
   all: 'square.grid.2x2', bus: 'bus', mtr: 'tram.fill.tunnel', lightRail: 'train.side.front.car',
   minibus: 'bus.fill', tram: 'tram', ferry: 'ferry',
 } satisfies Record<TransportMode, IconName>;
-const modes = (Object.keys(modeIcons) as TransportMode[]).filter((mode) => mode !== 'tram' || tramFeatureEnabled);
+const modes = (Object.keys(modeIcons) as TransportMode[]).filter((mode) => (mode !== 'tram' || tramFeatureEnabled) && (mode !== 'ferry' || hkkfPreviewEnabled));
 
 export function TransportModePicker({ copy, selected, onSelect }: {
   copy: TransportCopy; selected: TransportMode; onSelect: (mode: TransportMode) => void;

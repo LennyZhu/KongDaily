@@ -89,7 +89,8 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   const [referenceRevision, setReferenceRevision] = useState(0);
   const [selectedTransportMode, setTransportMode] = useState<TransportMode>(addFrequentRoute ? 'bus' : 'all');
   const tramSelectionUnavailable = selectedTransportMode === 'tram' && !tramFeatureEnabled;
-  const transportMode = tramSelectionUnavailable ? 'all' : selectedTransportMode;
+  const transportMode = tramSelectionUnavailable || (selectedTransportMode === 'ferry' && !hkkfPreviewEnabled)
+    ? 'all' : selectedTransportMode;
   const [focusSearchOnMount, setFocusSearchOnMount] = useState(addFrequentRoute);
   const [query, setQuery] = useState('');
   const normalizedQuery = normalizeBusQuery(query);

@@ -12,7 +12,7 @@ export function useHomeTransitIntent() {
 export function homeTransitHref(href: Href, enabled: boolean): Href {
   if (!enabled) return href;
   const path = typeof href === 'string' ? href.split('?')[0] : href.pathname;
-  if (!path || !/^(?:\/transport$|\/(?:bus|mtr|light-rail|minibus)\/)/.test(path)) return href;
+  if (!path || !/^(?:\/transport$|\/(?:bus|mtr|light-rail|minibus|ferry)\/)/.test(path)) return href;
   if (typeof href === 'string') {
     return (href + (href.includes('?') ? '&' : '?') + 'intent=' + homeTransitIntent) as Href;
   }

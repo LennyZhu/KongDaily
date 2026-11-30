@@ -16,10 +16,16 @@ import type { Messages } from '@/i18n';
 import { useLanguage } from '@/language';
 import { useHomeEtaRefresh } from '@/home-eta-refresh';
 import { addHomeTransitHref } from '@/home-transit-intent';
+import { loadFerryFavorites, useFerryFavorites } from '@/ferry-favorites';
+import { hkkfPreviewEnabled } from '@/hkkf-preview';
+import { useHomeFerryClock } from '@/home-ferry-clock';
 import { homePinKey, homeTransportLimit, loadHomePins, useHomePins } from '@/home-transport-pins';
 import { loadGmbFavorites, useGmbFavorites } from '@/gmb-favorites';
 import { loadRailwayFavorites, useRailwayFavorites } from '@/railway-favorite-hooks';
 import { colors, homeColors, homeLayout, radius, space, touchTarget } from '@/theme';
+
+const ferryHome: typeof import('@/components/home-favorite-ferry') | undefined =
+  typeof __DEV__ !== 'undefined' && __DEV__ && hkkfPreviewEnabled ? require('@/components/home-favorite-ferry') : undefined;
 
 const facilityMap = { pathname: '/nearby', params: { category: 'all', view: 'map' } } satisfies Href;
 
@@ -55,9 +61,14 @@ export default function HomeScreen() {
   const { items, status } = useBusFavorites();
   const railway = useRailwayFavorites();
   const minibus = useGmbFavorites();
+  const ferry = useFerryFavorites();
   const homePins = useHomePins();
   const { refreshing, refresh, register } = useHomeEtaRefresh();
+  const ferryCount = homePins.pins.filter(({ mode }) => mode === 'ferry').length;
+  const reserved = hkkfPreviewEnabled ? 0 : ferryCount;
+  const ferryNow = useHomeFerryClock(!!ferryHome && ferryCount > 0, register);
   const cards = useMemo(() => {
+    const ferriesById = new Map(ferry.items.map((favorite) => [favorite.id, favorite]));
     const busesById = new Map(items.map((favorite) => [favorite.id, favorite]));
     const minibusesById = new Map(minibus.items.map((favorite) => [favorite.id, favorite]));
     const railwaysByKey = new Map(railway.items.map((favorite) => [homePinKey(favorite), favorite]));
@@ -66,15 +77,16 @@ export default function HomeScreen() {
       return pin.mode === 'bus'
         ? { key, bus: busesById.get(pin.id) }
         : pin.mode === 'gmb' ? { key, gmb: minibusesById.get(pin.id) }
+          : pin.mode === 'ferry' ? { key, sailing: ferriesById.get(pin.id) }
           : { key, rail: railwaysByKey.get(key) };
-    }).filter(({ bus, rail, gmb }) => bus || rail || gmb);
-  }, [homePins.pins, items, railway.items, minibus.items]);
+    }).filter(({ bus, rail, gmb, sailing }) => bus || rail || gmb || sailing);
+  }, [homePins.pins, items, railway.items, minibus.items, ferry.items]);
   const buses = useMemo(() => cards.flatMap(({ bus }) => bus ? [bus] : []), [cards]);
   const unavailable = useUnavailableFavorites(buses);
   const hasMinibusPin = homePins.pins.some(({ mode }) => mode === 'gmb');
-  const waiting = status === 'loading' || railway.status === 'loading' || (hasMinibusPin && minibus.status === 'loading') || homePins.status === 'loading';
-  const hasError = status === 'error' || railway.status === 'error' || (hasMinibusPin && minibus.status === 'error') || homePins.status === 'error';
-  const canAddTransport = !waiting && !hasError && cards.length < homeTransportLimit;
+  const waiting = status === 'loading' || railway.status === 'loading' || (hasMinibusPin && minibus.status === 'loading') || (ferryCount > reserved && ferry.status === 'loading') || homePins.status === 'loading';
+  const hasError = status === 'error' || railway.status === 'error' || (hasMinibusPin && minibus.status === 'error') || (ferryCount > reserved && ferry.status === 'error') || homePins.status === 'error';
+  const canAddTransport = !waiting && !hasError && cards.length + reserved < homeTransportLimit;
 
   return (
     <Screen contentStyle={styles.screenContent} topBackgroundColor={homeColors.harbourSky}
@@ -85,19 +97,21 @@ export default function HomeScreen() {
         <WeatherWarningLink compact />
 
         <HomeSection title={home.buses} icon="bus" action={{ label: copy.homeRailway.viewSaved, href: '/saved?category=all' }}>
-          {cards.map(({ key, bus, rail, gmb }) => {
+          {cards.map(({ key, bus, rail, gmb, sailing }) => {
+            if (sailing && ferryHome) return <ferryHome.HomeFavoriteFerry key={key} favorite={sailing} now={ferryNow} />;
             if (bus) return <HomeFavoriteBus key={key} favorite={bus} unavailable={unavailable.has(bus.id)} registerRefresh={register} />;
             if (gmb) return <HomeFavoriteGmb key={key} favorite={gmb} registerRefresh={register} />;
             return rail ? <HomeFavoriteRailway key={key} favorite={rail} registerRefresh={register} /> : null;
           })}
+          {reserved > 0 && <AppText variant="caption" tone="muted">{copy.ferry.reservedPins(reserved)}</AppText>}
           {waiting && <AppText variant="detail" tone="muted">{copy.homePins.loading}</AppText>}
           {hasError && <>
             <AppText variant="detail" tone="error">{copy.homePins.loadError}</AppText>
             <BusAction label={copy.bus.retry} onPress={() => {
-              void Promise.all([loadBusFavorites(), loadRailwayFavorites(), loadGmbFavorites(), loadHomePins()]);
+              void Promise.all([loadBusFavorites(), loadRailwayFavorites(), loadGmbFavorites(), loadFerryFavorites(), loadHomePins()]);
             }} />
           </>}
-          {cards.length === 0 && !waiting && !hasError && (
+          {cards.length === 0 && !reserved && !waiting && !hasError && (
             <EmptyState icon="pin" title={copy.homePins.empty} detail={copy.homePins.emptyDetail} />
           )}
           {canAddTransport && (

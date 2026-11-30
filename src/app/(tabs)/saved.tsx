@@ -11,16 +11,20 @@ import { AppText, EmptyState, Filters, Icon, PageHeading, Screen } from '@/compo
 import { loadFacilityFavorites, removeSavedFacility, useFacilityFavorites } from '@/facility-favorite-hooks';
 import { resolveFacilityFavorite } from '@/facility-favorites';
 import { facilityText, facilityType } from '@/facilities';
-import { gmbRouteHref } from '@/global-search-navigation';
+import { loadFerryFavorites, setFerryFavorite, useFerryFavorites } from '@/ferry-favorites';
+import { hkkfDirection, hkkfPierDisplayName, hkkfRouteName } from '@/hkkf-data';
+import { hkkfPreviewEnabled } from '@/hkkf-preview';
+import { gmbRouteHref, hkkfRouteHref } from '@/global-search-navigation';
 import { loadGmbFavorites, setGmbFavorite, useGmbFavorites } from '@/gmb-favorites';
-import { changeHomePin, homePinKey, homeTransportLimit, loadHomePins, useHomePins, type HomePin } from '@/home-transport-pins';
+import { changeHomePin, homePinKey, homeTransportLimit, isVisibleHomePin, loadHomePins, useHomePins, type HomePin } from '@/home-transport-pins';
 import { useLanguage } from '@/language';
 import { loadRailwayFavorites, removeSavedRailway, useRailwayFavorites } from '@/railway-favorite-hooks';
 import { railwayDirection, railwayDirectionLabel } from '@/railway-directions';
 import { railwayFavoriteHref, resolveRailwayService, type RailwayMode } from '@/railway-favorites';
 import { colors, radius, space, touchTarget } from '@/theme';
 
-const categories = ['all', 'buses', 'mtr', 'lightRail', 'minibus', 'places'] as const;
+const categories = (['all', 'buses', 'mtr', 'lightRail', 'minibus', 'ferry', 'places'] as const)
+  .filter((category) => category !== 'ferry' || hkkfPreviewEnabled);
 
 export default function SavedScreen() {
   const { copy } = useLanguage();
@@ -54,6 +58,7 @@ export default function SavedScreen() {
           <SavedRailways mode={category === 'all' ? undefined : category === 'mtr' ? 'mtr' : 'light_rail'} />
         )}
         {(category === 'all' || category === 'minibus') && <SavedMinibuses />}
+        {hkkfPreviewEnabled && (category === 'all' || category === 'ferry') && <SavedFerries />}
         {(category === 'all' || category === 'places') && <SavedFacilities />}
       </TabSwipeRegion>
     </Screen>
@@ -202,12 +207,55 @@ function SavedMinibuses() {
   );
 }
 
+function SavedFerries() {
+  const { copy, locale } = useLanguage();
+  const router = useRouter();
+  const { items, status } = useFerryFavorites();
+  return <View style={styles.list}>
+    <AppText variant="section" accessibilityRole="header">{copy.ferry.savedHeading}</AppText>
+    {status === 'loading' && <EmptyState icon="clock" title={copy.railwayFavorites.loading} />}
+    {status === 'error' && <>
+      <EmptyState icon="exclamationmark.circle" title={copy.railwayFavorites.read} />
+      <BusAction label={copy.bus.retry} onPress={() => void loadFerryFavorites()} />
+    </>}
+    {status === 'ready' && items.length === 0 && <EmptyState icon="bookmark" title={copy.ferry.emptySaved} />}
+    {items.map((favorite) => {
+      const { operatorId, routeId, directionId } = favorite;
+      const href = hkkfRouteHref(operatorId, String(routeId), directionId);
+      if (!href) return null;
+      const direction = hkkfDirection(routeId, directionId);
+      const name = hkkfRouteName(routeId)[locale];
+      const from = hkkfPierDisplayName(direction.originPierId)?.[locale];
+      const to = hkkfPierDisplayName(direction.destinationPierId)?.[locale];
+      return <View key={favorite.id} style={savedBusStyles.card}>
+        <View style={styles.transportLine}>
+          <Pressable accessibilityRole="button" style={({ pressed }) => [styles.facilityRow, pressed && styles.pressed]}
+            onPress={() => router.push(href)}>
+            <View style={styles.facilityBadge}><Icon name="ferry" size={18} /></View>
+            <View style={styles.facilityCopy}>
+              <AppText variant="homeCardTitle">{name}</AppText>
+              {!!to && <AppText variant="detail">{copy.ferry.directionTo(to)}</AppText>}
+              <AppText variant="caption" tone="muted">{copy.ferry.from} · {from}</AppText>
+              <HomePinPosition pin={favorite} />
+            </View>
+          </Pressable>
+          <TransportFavoriteActions pin={favorite} onRemove={() => setFerryFavorite(favorite, false)} />
+        </View>
+      </View>;
+    })}
+  </View>;
+}
+
 function HomePinSummary() {
   const { copy } = useLanguage();
   const { pins, status } = useHomePins();
   if (status === 'loading') return <AppText variant="caption" tone="muted">{copy.homePins.loading}</AppText>;
   if (status === 'error') return <BusAction label={copy.bus.retry} onPress={() => void loadHomePins()} />;
-  return <AppText variant="caption" tone="muted">{copy.busFavorites.pinCount(pins.length, homeTransportLimit)}</AppText>;
+  const reserved = pins.filter((pin) => !isVisibleHomePin(pin)).length;
+  return <View>
+    <AppText variant="caption" tone="muted">{copy.busFavorites.pinCount(pins.length, homeTransportLimit)}</AppText>
+    {reserved > 0 && <AppText variant="caption" tone="muted">{copy.ferry.reservedPins(reserved)}</AppText>}
+  </View>;
 }
 
 function HomePinPosition({ pin }: { pin: HomePin }) {
@@ -253,8 +301,8 @@ function TransportFavoriteActions({ pin, onRemove, busy = false, canPin = true, 
   function openMenu() {
     if (pending.current || busy || sheetOpen.current) return;
     const moves = pinned ? [
-      { label: labels.moveUp, disabled: pinsDisabled || index === 0, step: -1 as const },
-      { label: labels.moveDown, disabled: pinsDisabled || index === pins.length - 1, step: 1 as const },
+      { label: labels.moveUp, disabled: pinsDisabled || !pins.slice(0, index).some(isVisibleHomePin), step: -1 as const },
+      { label: labels.moveDown, disabled: pinsDisabled || !pins.slice(index + 1).some(isVisibleHomePin), step: 1 as const },
     ] : [];
     const removeIndex = moves.length;
     const options = [...moves.map(({ label }) => label), retryRemoval ? copy.bus.retry : labels.remove, copy.bus.cancel];

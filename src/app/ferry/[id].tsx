@@ -1,7 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 
+import { FavoriteButton } from '@/components/railway-favorite-action';
+import { HomeTransitPinAction, useHomeTransitSave } from '@/components/home-transit-save';
+import { ferryFavorite, loadFerryFavorites, setFerryFavorite, useFerryFavorites } from '@/ferry-favorites';
 import { GmbFeedback } from '@/components/gmb-status';
 import { AppText, EmptyState, Filters, Icon, PageHeading, Screen } from '@/components/ui';
 import { ferryEtaView, ferryDeparturesToday, type FerryDeparture, type FerryPierId, type FerryServiceDayType, type FerryTimetable } from '@/ferry-data';
@@ -126,6 +129,40 @@ function VesselArrivals({ id, bound, client }: { id: HkkfRouteId; bound: HkkfDir
   </View>;
 }
 
+function FerryFavoriteAction({ id, bound }: { id: HkkfRouteId; bound: HkkfDirectionId }) {
+  const { copy, locale } = useLanguage();
+  const favorite = ferryFavorite(id, bound);
+  const { items, status } = useFerryFavorites();
+  const saved = items.some((item) => item.id === favorite.id);
+  const action = useHomeTransitSave(favorite, saved, true);
+  const pending = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const destination = hkkfPierDisplayName(hkkfDirection(id, bound).destinationPierId)?.[locale];
+  const label = status === 'error' ? copy.bus.retry : saved ? copy.railwayFavorites.saved : copy.railwayFavorites.save;
+
+  async function toggle() {
+    if (pending.current || status === 'loading') return;
+    if (status === 'error') { await loadFerryFavorites(); return; }
+    if (!saved && action.enabled) { await action.save(); return; }
+    pending.current = true;
+    setBusy(true);
+    try {
+      if (await setFerryFavorite(favorite, !saved) === 'failed') Alert.alert(copy.busFavorites.saveError);
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
+  return <View style={styles.favorite}>
+    <FavoriteButton label={label} selected={saved} busy={busy || action.busy || status === 'loading'}
+      accessibilityLabel={[hkkfRouteName(id)[locale], destination && copy.ferry.directionTo(destination),
+        saved ? copy.busFavorites.remove : label].filter(Boolean).join(' · ')}
+      onPress={() => void toggle()} />
+    {status === 'ready' && <HomeTransitPinAction action={action} saved={saved} disabled={busy} />}
+  </View>;
+}
+
 function FerryRouteDetail({ id, client, initialDirection }: {
   id: HkkfRouteId; client: NonNullable<typeof hkkfPreviewClient>; initialDirection: HkkfDirectionId;
 }) {
@@ -150,7 +187,10 @@ function FerryRouteDetail({ id, client, initialDirection }: {
 
   return (
     <Screen hasHeader contentStyle={styles.content}>
-      <PageHeading title={hkkfRouteName(id)[locale]} description={hkkfSource.owner[locale]} />
+      <View style={styles.heading}>
+        <View style={styles.headingCopy}><PageHeading title={hkkfRouteName(id)[locale]} description={hkkfSource.owner[locale]} /></View>
+        <FerryFavoriteAction id={id} bound={bound} />
+      </View>
       <View style={styles.section}>
         <AppText variant="title" accessibilityRole="header">{ferry.direction}</AppText>
         <Filters options={directionOptions} selected={bound} onSelect={setBound} singleLine />
@@ -210,7 +250,7 @@ export default function FerryScreen() {
   const { id, operatorId, direction } = useLocalSearchParams<{ id?: string; operatorId?: string; direction?: string }>();
   const { copy: { ferry } } = useLanguage();
   const route = hkkfRouteParams(operatorId, id);
-  if (!hkkfPreviewClient || route === undefined) return <Screen hasHeader>
+  if (!hkkfPreviewClient || route === undefined || (direction !== undefined && !isHkkfDirection(direction))) return <Screen hasHeader>
     <EmptyState icon="ferry" title={ferry.unavailable} />
   </Screen>;
   const initialDirection = isHkkfDirection(direction) ? direction : 'outbound';
@@ -218,6 +258,9 @@ export default function FerryScreen() {
 }
 
 const styles = StyleSheet.create({
+  heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space.sm },
+  headingCopy: { flexBasis: 175, flexGrow: 1, flexShrink: 1, minWidth: 0 },
+  favorite: { flexShrink: 1, maxWidth: '100%', gap: space.xs },
   content: { gap: space.md },
   section: { gap: space.md },
   card: { gap: space.sm, padding: space.lg, borderRadius: radius.card, backgroundColor: colors.surface,
