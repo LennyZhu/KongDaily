@@ -1,0 +1,99 @@
+{
+  "version": "hkkf-preview-2026-11-30",
+  "capturedOn": "2026-11-30",
+  "provider": "Hong Kong & Kowloon Ferry Limited",
+  "dataset": "https://data.gov.hk/en-data/dataset/hkkf-hkkfdata-hkkf-eta-data",
+  "terms": [
+    "https://data.gov.hk/en/terms-and-conditions",
+    "https://hkkf.com.hk/en/hkkf-digital-services-terms-and-privacy-policy/"
+  ],
+  "authorization": "UNRESOLVED: development preparation only; not approved for production distribution",
+  "sources": [
+    {
+      "url": "https://www.hkkfeta.com/opendata/route/",
+      "sha256": "669938ddcc52a3dcc1bdf405ffb7e92106d8e27ce9be2c27f61b5a1080707205"
+    },
+    {
+      "url": "https://www.hkkfeta.com/opendata/pier/1",
+      "sha256": "24f3f02df7d4af072661fc3b8b2d81d174bc9db7af39785d17aa1b253d735a35"
+    },
+    {
+      "url": "https://www.hkkfeta.com/opendata/pier/2",
+      "sha256": "ae02a28ce2ab11dd1d0f335dae5da7eeb6560274d4da7f2376901a90c6bc3e24"
+    },
+    {
+      "url": "https://www.hkkfeta.com/opendata/pier/3",
+      "sha256": "85c858a163061804b69f0556412d56eb8c8a449d16e4caf15c2699e771712f0e"
+    },
+    {
+      "url": "https://www.hkkfeta.com/opendata/pier/4",
+      "sha256": "6203ef9e7d1e51b317384da2caa450ed91ff4b808f7f23a6915c90457601715e"
+    },
+    {
+      "url": "https://www.hkkfeta.com/opendata/pier/5",
+      "sha256": "63d3d375812d10cd4ddd25ff9358a45d9b829caa3d467eacabfda272f0da6d3c"
+    },
+    {
+      "url": "https://www.hkkfeta.com/opendata/pier/6",
+      "sha256": "e5a173ae7604d5d20ce12ed3d89f3894919a34c2b12044435585239f2242c858"
+    },
+    {
+      "url": "https://www.hkkfeta.com/opendata/time_table/1/inbound",
+      "sha256": "93e90b9daac49903d2da0d58ffc4c19009bde5e2a70a8b7ec939581e6ef12ad9"
+    },
+    {
+      "url": "https://www.hkkfeta.com/opendata/time_table/1/outbound",
+      "sha256": "bbfd356b95017717356a192d560684fe5345a7e269bc33d3fee723fa868f2d14"
+    },
+    {
+      "url": "https://www.hkkfeta.com/opendata/time_table/2/inbound",
+      "sha256": "e85221c748282caa4f8873a056ee28ddf3f3eddd473256ae781cb0d4a09cdc29"
+    },
+    {
+      "url": "https://www.hkkfeta.com/opendata/time_table/2/outbound",
+      "sha256": "e8b683c778542e03f3551dab2c2158266d8522b3e7bf99293e2f3e34443e4ff5"
+    },
+    {
+      "url": "https://www.hkkfeta.com/opendata/time_table/3/inbound",
+      "sha256": "403283a3fcf8caaf1e3346db426a63ef9a4d3a4c4e6c9f007bedaa4e49477263"
+    },
+    {
+      "url": "https://www.hkkfeta.com/opendata/time_table/3/outbound",
+      "sha256": "8d3b6cb8a4525a8513f62b8d11f8ef7fb19f09ccd6abcbafc4e219d1ed21c36b"
+    },
+    {
+      "url": "https://www.hkkfeta.com/opendata/time_table/4/inbound",
+      "sha256": "f64d1bb8b9c3ae4b828199654e9f484f1c8980c2415666c0d0fe1048c83007eb"
+    },
+    {
+      "url": "https://www.hkkfeta.com/opendata/time_table/4/outbound",
+      "sha256": "f5b73bf1518441453763faad391d4059d323f37e45048c66c0eacd9a224f6052"
+    }
+  ],
+  "coordinates": {
+    "hkkf:pier:1": {
+      "latitude": 22.288007,
+      "longitude": 114.158389
+    },
+    "hkkf:pier:2": {
+      "latitude": 22.287462,
+      "longitude": 114.16033
+    },
+    "hkkf:pier:3": {
+      "latitude": 22.22652,
+      "longitude": 114.109105
+    },
+    "hkkf:pier:4": {
+      "latitude": 22.284587,
+      "longitude": 114.037164
+    },
+    "hkkf:pier:5": {
+      "latitude": 22.206086,
+      "longitude": 114.131543
+    },
+    "hkkf:pier:6": {
+      "latitude": 22.2579923,
+      "longitude": 114.0277868
+    }
+  }
+}

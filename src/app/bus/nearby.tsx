@@ -73,8 +73,8 @@ function browseKey(item: ListItem) {
   return 'route' in item ? routeStopKey(item.route.target) : item.id;
 }
 
-function nearbyDistance(item: NearbyItem | NearbyRailwayRow | GmbNearbyResultRow) {
-  if ('kind' in item) return item.kind === 'nearby-railway' ? item.location.distance : item.distance;
+function nearbyDistance(item: NearbyItem | NearbyRailwayRow | GmbNearbyResultRow | FerryNearbyRow) {
+  if ('kind' in item) return item.kind === 'nearby-railway' ? item.location.distance : item.distance ?? Infinity;
   return 'route' in item ? item.stop.distance : item.stops[0].distance;
 }
 
@@ -209,19 +209,19 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   const showMinibuses = transport && (transportMode === 'all' || minibusMode);
   const gmbNearbyRows = useMemo(() => showMinibuses && !searching && nearbyReference
     ? nearbyGmbRows(nearbyReference.point, radiusMeters, view) : [], [showMinibuses, searching, nearbyReference, radiusMeters, view]);
+  const ferryRows = useMemo(() => {
+    if ((!ferryMode && transportMode !== 'all') || !ferryNearby) return [];
+    if (searching && ferryMode) return ferryNearby.searchHkkfNearbyCatalogue(normalizedQuery, ferryView);
+    return !searching && nearbyReference ? ferryNearby.nearbyHkkfRows(nearbyReference.point, radiusMeters, ferryMode ? ferryView : mode) : [];
+  }, [ferryMode, transportMode, searching, normalizedQuery, ferryView, nearbyReference, radiusMeters, mode]);
   const nearbyRows = useMemo(() => {
     if (minibusMode) return gmbNearbyRows;
     const buses = mode === 'routes' ? routeRows : stopGroups;
     if (!transport || transportMode === 'bus') return buses;
     if (transportMode !== 'all') return railRows;
-    return [...buses, ...railRows, ...gmbNearbyRows]
+    return [...buses, ...railRows, ...gmbNearbyRows, ...ferryRows]
       .sort((a, b) => nearbyDistance(a) - nearbyDistance(b) || browseKey(a).localeCompare(browseKey(b)));
-  }, [transport, transportMode, mode, routeRows, stopGroups, railRows, minibusMode, gmbNearbyRows]);
-  const ferryRows = useMemo(() => {
-    if (!ferryMode || !ferryNearby) return [];
-    if (searching) return ferryNearby.searchHkkfNearbyCatalogue(normalizedQuery, ferryView);
-    return reference ? ferryNearby.nearbyHkkfRows(reference.point, radiusMeters, ferryView) : [];
-  }, [ferryMode, searching, normalizedQuery, ferryView, reference, radiusMeters]);
+  }, [transport, transportMode, mode, routeRows, stopGroups, railRows, minibusMode, gmbNearbyRows, ferryRows]);
   const tramGroup = tramView === 'routes' ? transportMatches.routes : transportMatches.stops;
   const tramNearbyRows = useMemo(() => tramMode && !searching && reference
     ? nearbyTramRows(reference.point, radiusMeters, tramView) : [], [tramMode, searching, reference, radiusMeters, tramView]);

@@ -15,15 +15,9 @@ const routes: readonly FerryRoute[] = routeIds.map((id) => ({
   directions: [hkkfDirection(id, 'outbound'), hkkfDirection(id, 'inbound')],
 }));
 
-// Phase 4B0 official HKKF /opendata/pier/{pier_id} snapshot, 2026-11-22 HKT.
-const coordinates = {
-  'hkkf:pier:1': { latitude: 22.288007, longitude: 114.158389 },
-  'hkkf:pier:2': { latitude: 22.287462, longitude: 114.160330 },
-  'hkkf:pier:3': { latitude: 22.226520, longitude: 114.109105 },
-  'hkkf:pier:4': { latitude: 22.284587, longitude: 114.037164 },
-  'hkkf:pier:5': { latitude: 22.206086, longitude: 114.131543 },
-  'hkkf:pier:6': { latitude: 22.2579923, longitude: 114.0277868 },
-} satisfies Record<FerryPierId, Coordinates>;
+// This module is loaded only inside the development-preview branch.
+const snapshot: { coordinates: Record<FerryPierId, Coordinates> } = require('../assets/data/hkkf-preview.json');
+const coordinates = snapshot.coordinates;
 
 export const hkkfNearbyPiers: readonly Pier[] = (Object.keys(coordinates) as (keyof typeof coordinates)[]).flatMap((id) => {
   const name = hkkfPierDisplayName(id);

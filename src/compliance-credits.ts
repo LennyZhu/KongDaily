@@ -1,3 +1,4 @@
+import { hkkfPreviewEnabled } from './hkkf-preview';
 import type { ComplianceLocale, ComplianceSection } from './compliance-content';
 import { getExplorePlace, homeFeaturedPlaceIds } from './explore-places';
 import { messages, type Messages } from './i18n';
@@ -219,7 +220,13 @@ export function getComplianceCredits(locale: ComplianceLocale, photo?: string | 
   const photoId = photo === 'dragons-back' ? homeFeaturedPlaceIds.dragon : photo;
   const selected = explorePhotoCredits.find(({ id }) => id === photoId);
   const groups = selected ? [selected, ...sourceGroups.filter(({ id }) => id !== selected.id)] : sourceGroups;
-  return groups.map(({ id, title, paragraphs, links }) => ({
+  const visible = hkkfPreviewEnabled ? [...groups, { id: 'hkkf-preview', title: text('港九小輪（開發預覽）', 'HKKF (development preview)'),
+    paragraphs: [railwayText(c => c.ferry.attribution), railwayText(c => c.ferry.previewTerms)],
+    links: [source('https://data.gov.hk/en-data/dataset/hkkf-hkkfdata-hkkf-eta-data', 'DATA.GOV.HK'),
+      source('https://www.hkkfeta.com/datagovhk/HKKF_ETA_API_Specification.pdf', 'API'),
+      source('https://data.gov.hk/en/terms-and-conditions', 'DATA.GOV.HK 使用條款', 'DATA.GOV.HK terms'),
+      source('https://hkkf.com.hk/en/hkkf-digital-services-terms-and-privacy-policy/', '營辦商條款', 'Operator terms')] }] : groups;
+  return visible.map(({ id, title, paragraphs, links }) => ({
     id,
     title: title[locale],
     paragraphs: paragraphs.map((paragraph) => paragraph[locale]),

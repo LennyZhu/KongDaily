@@ -59,6 +59,7 @@ function mount(t, {
   let mtrServicesTree;
   let etaRoutes;
   let etaNow = 0;
+  const ferryStartedAt = ferryNow;
   let dismissals = 0;
   let catalogueReads = 0;
   let finishCatalogue;
@@ -256,7 +257,7 @@ function mount(t, {
 
   const ferryPaths = [];
   if (ferryPreview) {
-    const clock = () => ({ wall: ferryNow, monotonic: 100 });
+    const clock = () => ({ wall: ferryNow, monotonic: 100 + ferryNow - ferryStartedAt });
     mocks['@/next-train-time'] = { ...source('next-train-time'), nextTrainClock: clock };
     mocks['@/hkkf-preview'] = {
       hkkfPreviewEnabled: true,
@@ -265,6 +266,7 @@ function mount(t, {
         ferryPaths.push(path);
         const alternate = ferryResponse?.(path);
         if (alternate) return alternate;
+        if (path.startsWith('eta/')) return new Response(JSON.stringify(hkkfFixture.eta[path.slice(4)]));
         if (path === 'route') return new Response(JSON.stringify(hkkfFixture.routes));
         assert.ok(path.startsWith('time_table/'), 'Unexpected Ferry API call: ' + path);
         return new Response(hkkfFixture.schedules[path.slice(11)].csv);
@@ -407,7 +409,7 @@ function mount(t, {
       else if (name === 'LightRailStationServices') children = stationServicesTree;
       else if (name === 'MtrNextTrains') children = mtrServicesTree;
       else if (name?.startsWith('Transport')
-        || ['Loading', 'ListAction', 'MtrEntryRow', 'MtrSources', 'LightRailEntryRow', 'LightRailSources', 'GlobalSearchResultRow', 'GmbSearchNotice', 'HkkfSearchNotice', 'HkkfNearbyRouteCard', 'HkkfNearbyPierCard', 'TramNearbyRouteCard', 'TramNearbyStopCard', 'GmbFeedback', 'GmbNearbyRouteCard', 'GmbNearbyStopCard', 'RailwayStationHeading'].includes(name)) children = node.type(node.props);
+        || ['Loading', 'ListAction', 'MtrEntryRow', 'MtrSources', 'LightRailEntryRow', 'LightRailSources', 'GlobalSearchResultRow', 'GmbSearchNotice', 'HkkfSearchNotice', 'VesselArrivals', 'HkkfNearbyRouteCard', 'HkkfNearbyPierCard', 'TramNearbyRouteCard', 'TramNearbyStopCard', 'GmbFeedback', 'GmbNearbyRouteCard', 'GmbNearbyStopCard', 'RailwayStationHeading'].includes(name)) children = node.type(node.props);
     }
     return [node, ...elements(children, expand)];
   }
@@ -470,7 +472,8 @@ function mount(t, {
     calls, labels, landmarks, requests, queries, routes, settings, alerts, openedLinks, settle, press, shows, unmount, findAction,
     visibleElements, renderFilters: (props) => source('components/ui').Filters(props),
     transportCopy: copy.transport, tramCopy: copy.tram, busCopy: copy.bus, mtrCopy: copy.mtr, lightRailCopy: copy.lightRail,
-    ferryPaths, ferryCopy: copy.ferry, savedGmb, gmbPaths, gmbCopy: copy.minibus, catalogueRoutes, theme: source('theme'),
+    ferryPaths, ferryCopy: copy.ferry,
+    setFerryTime(value) { ferryNow = Date.parse(value); }, savedGmb, gmbPaths, gmbCopy: copy.minibus, catalogueRoutes, theme: source('theme'),
     mtr: () => source('mtr-static'),
     lightRail: () => source('light-rail-static'),
     geo: () => source('railway-station-geo'),
@@ -2531,7 +2534,7 @@ test('Ferry nearby uses the current fix, sorts departures by boarding distance a
   const detail = mount(t, { ferryPreview: true, ferryDetail: params, locale: 'en' });
   await detail.settle();
   assert.equal(detail.directionFilters().selected, 'inbound');
-  assert.deepEqual(detail.ferryPaths, ['time_table/3/inbound']);
+  assert.deepEqual(new Set(detail.ferryPaths), new Set(['time_table/3/inbound', 'eta/3/inbound']));
   assert.deepEqual(page.ferryPaths, []);
 });
 
@@ -2643,7 +2646,7 @@ test('Ferry direction buttons keep bilingual destination labels to one line and 
     const selected = page.renderFilters(directions()).props.children[1];
     assert.equal(selected.props.accessibilityState.selected, true);
     assert.equal(selected.props.children.props.tone, 'onPrimary');
-    assert.deepEqual(page.ferryPaths, ['time_table/1/outbound', 'time_table/1/inbound']);
+    assert.deepEqual(page.ferryPaths, ['time_table/1/outbound', 'eta/1/outbound', 'time_table/1/inbound', 'eta/1/inbound']);
   }
 });
 
@@ -2653,16 +2656,16 @@ test('Ferry detail shows verified harbour berths, Hong Kong midnight and selecte
   assert.ok(page.shows('Central Pier 6 (West Berth)'));
   assert.ok(page.shows('Peng Chau Pier'));
   assert.ok(page.shows(page.ferryCopy.scheduled));
-  assert.ok(page.shows(page.ferryCopy.next));
+  assert.ok(page.shows(page.ferryCopy.nextLabel));
   assert.ok(page.shows('00:30'));
   assert.ok(page.visibleElements().some(({ props }) => String(props.children).includes(page.ferryCopy.previousServiceDay)));
   chooseFerryFilter(page, 'mondayToSaturday');
   await page.settle();
   assert.ok(page.visibleElements().some(({ props }) => String(props.children).includes(page.ferryCopy.nextDay)));
-  assert.deepEqual(page.ferryPaths, ['time_table/3/outbound'], 'Changing the day type is local');
+  assert.deepEqual(page.ferryPaths, ['time_table/3/outbound', 'eta/3/outbound'], 'Changing the day type is local');
   chooseFerryFilter(page, 'inbound');
   await page.settle();
-  assert.deepEqual(page.ferryPaths, ['time_table/3/outbound', 'time_table/3/inbound']);
+  assert.deepEqual(page.ferryPaths, ['time_table/3/outbound', 'eta/3/outbound', 'time_table/3/inbound', 'eta/3/inbound']);
   assert.ok(page.shows('03:40'));
   assert.ok(!page.shows('00:30'));
   page.press(page.ferryCopy.calendarSource);
@@ -2680,7 +2683,7 @@ test('Ferry detail surfaces optional service, failed fetch, empty timetable and 
   chooseFerryFilter(page, 'inbound');
   await page.settle();
   assert.ok(page.shows(page.ferryCopy.calendarUnknown));
-  assert.ok(!page.shows(page.ferryCopy.next));
+  assert.ok(!page.shows(page.ferryCopy.nextLabel));
   chooseFerryFilter(page, 'sundayOrPublicHoliday');
   await page.settle();
   assert.ok(page.shows(page.ferryCopy.notes));
@@ -2695,7 +2698,7 @@ test('Ferry detail surfaces optional service, failed fetch, empty timetable and 
     ferryNow: Date.parse('2026-11-23T23:59:00+08:00') });
   await ended.settle();
   assert.ok(ended.shows(ended.ferryCopy.ended));
-  assert.ok(!ended.shows(ended.ferryCopy.next));
+  assert.ok(!ended.shows(ended.ferryCopy.nextLabel));
 });
 
 test('Ferry catalogue treats pending and failed requests separately from no matches', async (t) => {
@@ -2969,3 +2972,100 @@ for (const locale of ['zh-HK', 'en']) {
     assert.equal(page.searchInput().value, '乌溪沙');
   });
 }
+
+for (const locale of ['zh-HK', 'en']) test(`HKKF preview All includes the same pier departures and ETA stays separate (${locale})`, async t => {
+ const page = mount(t, {transport:true, ferryPreview:true, initialRadius:300, locale});
+ await page.settle(); const point={latitude:22.284587,longitude:114.037164}; page.fix(0,point); await page.settle();
+ for (const [view, label] of [['routes',page.labels.byRoute],['stops',page.labels.byStop]]) {
+  page.press(page.transportCopy.modes.all); await page.settle(); page.press(label); await page.settle();
+  assert.deepEqual(page.rows().filter(r=>/ferry/.test(r.kind??'')).map(r=>r.id), page.nearbyFerry().nearbyHkkfRows(point,300,view).map(r=>r.id));
+ }
+ const detail=mount(t,{ferryPreview:true,locale,ferryDetail:{id:'3',operatorId:'hkkf',direction:'outbound'},ferryNow:Date.parse('2026-11-22T23:00:12+08:00')});
+ await detail.settle(); assert.ok(detail.shows(detail.ferryCopy.arrivals)); assert.ok(detail.shows(detail.ferryCopy.scheduled)); assert.ok(detail.shows(detail.ferryCopy.arrivalNote));
+});
+
+for (const [status,label] of [[429,'etaLimited'],[500,'etaFailed']]) test(`Ferry ETA HTTP ${status} does not hide scheduled departures`,async t=>{
+ const page=mount(t,{ferryPreview:true,locale:'en',ferryDetail:{id:'3',operatorId:'hkkf'},ferryResponse:path=>path.startsWith('eta/')?new Response('',{status}):undefined});
+ await page.settle(); assert.ok(page.shows(page.ferryCopy[label])); assert.ok(page.shows(page.ferryCopy.scheduled));
+});
+for(const radius of [500,1000,2000]) test(`HKKF All and dedicated nearby agree at ${radius}m`,async t=>{
+ const page=mount(t,{transport:true,ferryPreview:true,locale:'en',initialRadius:radius}); await page.settle();
+ const point={latitude:22.288007,longitude:114.158389}; page.fix(0,point); await page.settle();
+ for(const [view,label] of [['routes',page.labels.byRoute],['stops',page.labels.byStop]]) {
+  page.press(label); await page.settle(); const rows=page.rows();
+  assert.deepEqual(rows.filter(r=>/ferry/.test(r.kind??'')).map(r=>r.id),page.nearbyFerry().nearbyHkkfRows(point,radius,view).map(r=>r.id));
+  const distance=r=>r.kind==='nearby-railway'?r.location.distance:'route' in r?r.stop.distance:'stops' in r?r.stops[0].distance:r.distance;
+  assert.ok(rows.every((r,i)=>distance(r)<=radius&&(!i||distance(rows[i-1])<=distance(r))));
+ }
+});
+test('HKKF offline All survives a failed bus nearby provider',async t=>{
+ const page=mount(t,{transport:true,ferryPreview:true,failBusNearby:true,initialRadius:300}); await page.settle();
+ page.fix(0,{latitude:22.284587,longitude:114.037164}); await page.settle();
+ assert.ok(page.rows().some(r=>r.kind==='nearby-ferry-route'));
+});
+
+for (const locale of ['zh-HK', 'en']) {
+  test(`Ferry detail prioritizes scheduled departures and folds earlier sailings (${locale})`, async (t) => {
+    const page = mount(t, { ferryPreview: true, locale, ferryDetail: { id: '3', operatorId: 'hkkf' },
+      ferryNow: Date.parse('2026-11-30T12:20:00+08:00') });
+    await page.settle();
+    const copy = page.ferryCopy;
+    const visible = page.visibleElements().map(({ props }) => props.children);
+    const positions = [copy.direction, copy.nextHeading, copy.scheduled, copy.arrivals, copy.notes, copy.source]
+      .map((label) => visible.indexOf(label));
+    assert.ok(positions.every((position, index) => position >= 0 && (index === 0 || position > positions[index - 1])));
+    assert.ok(page.shows('13:10') && page.shows(copy.departureIn(50)));
+    assert.ok(page.shows(copy.plannedTimeNote) && page.shows(copy.attribution) && page.shows(copy.previewTerms));
+    assert.equal(page.findAction(copy.showEarlier).props.accessibilityState.expanded, false);
+    assert.ok(!page.shows('07:10'));
+    page.press(copy.showEarlier);
+    await page.settle();
+    assert.ok(page.shows('07:10'));
+    assert.equal(page.findAction(copy.hideEarlier).props.accessibilityState.expanded, true);
+    page.press(copy.hideEarlier);
+    await page.settle();
+    assert.ok(!page.shows('07:10'));
+    chooseFerryFilter(page, 'mondayToSaturday');
+    await page.settle();
+    assert.ok(page.shows('07:10') && page.shows(copy.departureIn(50)));
+    assert.ok(!page.shows(copy.showEarlier));
+    chooseFerryFilter(page, 'inbound');
+    await page.settle();
+    assert.ok(page.shows(copy.departureIn(40)), 'Inbound next departure is 13:00');
+    const from = page.visibleElements().findIndex(({ props }) => props.children === copy.from);
+    assert.equal(page.visibleElements()[from + 1].props.children, locale === 'en' ? 'Peng Chau Pier' : '坪洲渡輪碼頭');
+  });
+}
+
+test('Ferry next departure advances after its planned time when returning to foreground', async (t) => {
+  const page = mount(t, { ferryPreview: true, locale: 'en', ferryDetail: { id: '3', operatorId: 'hkkf' },
+    ferryNow: Date.parse('2026-11-30T13:09:00+08:00') });
+  await page.settle();
+  assert.ok(page.shows(page.ferryCopy.departureIn(1)));
+  page.appState('background');
+  page.setFerryTime('2026-11-30T13:11:00+08:00');
+  page.appState('active');
+  await page.settle();
+  assert.ok(!page.shows('13:10'));
+  assert.ok(page.shows('13:45') && page.shows(page.ferryCopy.departureIn(34)));
+});
+
+test('Ferry arrival displays a cross-midnight date without changing the planned departure', async (t) => {
+  const eta = hkkfFixture.eta['3/outbound'];
+  const page = mount(t, { ferryPreview: true, locale: 'en', ferryDetail: { id: '3', operatorId: 'hkkf' },
+    ferryNow: Date.parse('2026-11-22T23:59:00+08:00'),
+    ferryResponse: (path) => path === 'eta/3/outbound' ? new Response(JSON.stringify({
+      ...eta, generated_timestamp: '2026-11-22T23:58:45+08:00',
+      data: [{ ...eta.data[0], ETA: '2026-11-23T00:17:00+08:00' }],
+    })) : undefined,
+  });
+  await page.settle();
+  assert.ok(page.shows('2026-11-23 00:17'));
+  assert.ok(page.shows(page.ferryCopy.ended), 'Today does not borrow a sailing from the next date');
+  assert.ok(!page.shows(page.ferryCopy.departureIn(18)));
+  const refresh = page.findAction(page.ferryCopy.refreshEta);
+  assert.ok(typeof refresh.props.onPress === 'function');
+  assert.equal(refresh.props.disabled, true, 'Refresh retains provider cooldown');
+  const buttonStyle = Object.assign({}, ...refresh.props.style.filter(Boolean));
+  assert.ok(buttonStyle.minHeight >= 44 && buttonStyle.minWidth >= 44);
+});

@@ -63,6 +63,7 @@ export function HkkfNearbyPierCard({ row, formatDistance, expanded, onToggle }: 
         </View>
         <Icon name={expanded ? 'chevron.up' : 'chevron.down'} size={13} />
       </Pressable>
+      {expanded && <AppText variant="caption" tone="muted" style={{ padding: space.md }}>{ferry.attribution} {ferry.previewTerms}</AppText>}
       {expanded && pier.sailings.map((sailing) => <HkkfNearbyRouteCard key={sailing.id} insidePier
         row={{ kind: 'nearby-ferry-route', id: sailing.id, sailing }} formatDistance={formatDistance} />)}
     </View>
