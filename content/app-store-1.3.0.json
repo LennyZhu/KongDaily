@@ -1,0 +1,87 @@
+{
+  "appVersion": "1.3.0",
+  "status": "prepared-for-review-not-uploaded",
+  "asoBaseline": "docs/RELEASE-1.2.0-RG02-REMEDIATION-ASO.md",
+  "locales": {
+    "zh-HK": {
+      "name": "KongDaily - 香港交通生活",
+      "subtitle": "巴士到站・港鐵輕鐵・天氣公廁",
+      "keywords": "專線小巴,車站搜尋,路線查詢,寵物公園,行山地點,即時班次,附近設施",
+      "promotionalText": "港九小輪加入 KongDaily！查航線、碼頭及計劃開航時間，收藏乘車方向，與巴士、港鐵、輕鐵及小巴共用四個首頁位置。支援簡繁中文搜尋、首頁下拉刷新及更順手的附近交通查詢。",
+      "description": "香港日常資訊，一個 App 輕鬆掌握。\n\nKongDaily 整合香港巴士、港鐵、輕鐵、綠色專線小巴及港九小輪資料，配合天氣、附近公共設施與精選探索地點，方便安排每日出行。毋須註冊或登入。\n\n【五種公共交通查詢】\n搜尋巴士路線及車站，查看預計到站時間；查閱港鐵列車和輕鐵月台預報，以及專線小巴路線、方向、站序與到站預報。可按附近路線或站點查詢，亦可全港搜尋。\n\n【港九小輪】\n支援港九小輪四條航線的航線、碼頭及附近出發方向查詢。查看計劃開航時間表，並在獨立區域查閱船舶抵達預報。可收藏去程或回程，置頂首頁查看下一班可確認的計劃開航時間。\n計劃開航時間並非即時開航預報；船舶抵達時間亦不代表可登船或開航時間。臨時安排及服務限制以營辦商公布為準。\n\n【四項常用交通】\n五種交通共用最多四個首頁置頂位置，並可跨交通調整順序。港鐵、輕鐵及渡輪支援方向收藏，方便區分去程和回程。從首頁「新增常用交通」加入服務，有名額時便會一併置頂；一般入口收藏後，可在「收藏」自行置頂。\n\n【搜尋與附近】\n以簡體、繁體或混合中文搜尋本機交通和地點資料，結果依 App 語言顯示。附近交通預設 300 米，可選 500 米、1 公里或 2 公里直線距離。允許定位即可使用目前位置，亦可手動選擇地標。\n\n【操作更順手】\n首頁下拉可刷新已置頂公共交通資料；左右滑動可切換首頁、附近、探索及收藏。保留簡潔交通卡片及詳情入口。\n\n【香港天氣與生活設施】\n查看香港天文台天氣、九天天氣預報及天氣警告。透過地圖或清單尋找公共廁所、公園及寵物公園，並使用外部地圖導航。瀏覽八個精選探索地點的照片、看點、交通提示及官方資料。\n\nKongDaily 支援繁體中文及英文。收藏和首頁置頂保存在裝置上。部分路線、站點及地點資料可離線查看；即時預報、最新天氣、線上地點搜尋及時間表更新需要網絡。過期渡輪時間表僅供參考。\n\n交通預報及計劃班次僅供參考，資料及知識產權屬相關供應者。港九小輪資料來自港九小輪有限公司及 DATA.GOV.HK。KongDaily 是獨立第三方應用程式，並非營辦商官方產品或合作夥伴。\n\n香港生活，簡單一點。\nKongDaily by Lenny Studio",
+      "whatsNew": "• 新增港九小輪航線、碼頭、附近查詢及計劃開航時間表，船舶抵達預報獨立顯示。\n• 支援渡輪方向收藏及首頁置頂，五種交通共用最多四個位置。\n• 港鐵及輕鐵可按乘車方向收藏，返回詳情時保留方向。\n• 簡體、繁體及混合中文都可搜尋本機交通和地點資料。\n• 首頁下拉刷新常用交通，左右滑動切換四個分頁。\n• 附近交通預設 300 米，保留多檔距離及手動地標。\n• 精簡首頁交通卡片，改善對齊及操作體驗。",
+      "reviewNotes": "毋須帳戶、註冊或登入。\n\n本次新增港九小輪四條航線、碼頭查詢、方向收藏及首頁置頂，不涵蓋其他渡輪營辦商。香港電車尚未開放。\n\n操作路徑：首頁 → 生活快捷入口的「交通查詢」→ 渡輪。搜尋「坪洲」或「中環」，開啟中環往來坪洲航線；切換方向可查看出發／目的地碼頭、計劃開航時間及獨立的船舶抵達預報。\n\n香港以外的審核人員毋須提供 GPS：在附近交通開啟參考位置／選項控制，選擇「選擇地標」→「中環碼頭」，再選渡輪及按航線／按碼頭。如有需要可將預設 300 米直線距離擴大至 1 公里。文字搜尋為全港搜尋，不需定位權限。\n\n在航線詳情收藏當前方向，再於「收藏」→ 渡輪使用「置頂首頁」及更多操作管理。五種交通共用四個首頁位置。從首頁「新增常用交通」進入的收藏流程有名額時會同時置頂，一般收藏則不會自動置頂。\n\n時間表為計劃開航，不是即時開航預報；船舶抵達預報不等於可登船或開航時間。資料按官方可用情況顯示，沒有抵達預報不代表停航。時間使用香港時區。\n\n初始時間表隨 App 提供，經核驗的官方更新會快取在本機並在重啟後恢復。可在詳情更新時間表，亦可在首頁下拉更新已置頂服務；請求遵守快取及冷卻機制。過期時間表僅供參考，成功更新前不會顯示為有效下一班倒計時。\n\n設定內可查閱私隱政策、資料來源及官方連結。港九小輪資料由其在 DATA.GOV.HK 公布的官方開放資料服務提供，知識產權屬供應者。KongDaily 為獨立第三方 App，並非官方產品，亦不代表營辦商合作或認可。定位僅在前台使用，拒絕後可選手動地標。App 不提供船票購買。"
+    },
+    "en": {
+      "name": "KongDaily - Hong Kong Transit",
+      "subtitle": "Bus & Rail Arrivals, Weather",
+      "keywords": "minibus,metro,light rail,nearby stops,route search,public toilets,parks,hiking,commute",
+      "promotionalText": "HKKF ferries join KongDaily. Check scheduled sailings, save directions and share four Home pins with buses, rail and minibuses. Chinese search and pull to refresh.",
+      "description": "Hong Kong’s everyday information, together in one app.\n\nKongDaily brings together buses, MTR, Light Rail, green minibuses and Hong Kong & Kowloon Ferry (HKKF), alongside weather, nearby public facilities and selected places to explore. No account or login is required.\n\nTRANSPORT SEARCH\nFind bus routes and stops with estimated arrivals. Check MTR trains, Light Rail platform forecasts, and green minibus routes, directions, stop sequences and predictions. Browse nearby services or search across Hong Kong.\n\nHKKF FERRIES\nFind four HKKF routes, their piers and nearby departure directions. Browse scheduled departure timetables and a separate section for estimated vessel arrivals. Save an outbound or return direction and pin it to Home for the next confirmed scheduled departure.\nScheduled departures are not live departure forecasts. Vessel arrival times are not boarding or departure times. Check the operator’s notices for temporary arrangements and service restrictions.\n\nFOUR HOME PINS\nAll five transport types share up to four Home pins, with one order across transport types. MTR, Light Rail and ferry favourites can keep your chosen direction. Services saved through Home’s Add frequent transport flow are also pinned when space is available. Services saved elsewhere can be pinned later in Saved.\n\nSEARCH AND NEARBY\nSearch local transport and place data with Simplified, Traditional or mixed Chinese input. Results follow your app language. Nearby transport starts at 300 m, with 500 m, 1 km and 2 km straight-line options. Use your location or choose a landmark manually.\n\nEVERYDAY CONTROLS\nPull down on Home to refresh pinned transport information. Swipe between Home, Nearby, Explore and Saved, with compact cards and access to full service details.\n\nWEATHER AND PUBLIC FACILITIES\nCheck Hong Kong Observatory weather, the nine-day forecast and warnings. Find public toilets, parks and pet parks on a map or list, then open directions in an external map app. Explore eight selected places with photos, highlights, transport tips and official sources.\n\nAvailable in Traditional Chinese and English. Favourites and Home pins stay on your device. Selected routes, stops and place information can be viewed offline. Live predictions, current weather, online place search and timetable updates need a connection. Expired ferry timetables are for reference only.\n\nPredictions and scheduled sailings are for reference. Data and intellectual property belong to the relevant providers. HKKF data comes from Hong Kong & Kowloon Ferry Limited and DATA.GOV.HK. KongDaily is an independent third-party app, not an official operator product or partner.\n\nHong Kong life, a little simpler.\nKongDaily by Lenny Studio",
+      "whatsNew": "• Added HKKF routes, piers, nearby search and scheduled departure timetables, with vessel arrival forecasts shown separately.\n• Save ferry directions and pin them to Home. All five transport types now share up to four pins.\n• Save a specific MTR or Light Rail direction and keep it when opening details.\n• Search local transport and place data with Simplified, Traditional or mixed Chinese input.\n• Pull down on Home to refresh pinned transport, and swipe between the four tabs.\n• Nearby transport starts at 300 m, with more distance options and manual landmarks.\n• Cleaner Home cards, improved alignment and smoother everyday controls.",
+      "reviewNotes": "No account, registration or login is required.\n\nThis update adds four Hong Kong & Kowloon Ferry (HKKF) routes, pier lookup, direction favourites and Home pins. It does not add other ferry operators. Hong Kong Tramways remains unavailable.\n\nFerry path: Home → Transport Search (under Quick links) → Ferry. Search “Peng Chau” or “Central” and open the Central–Peng Chau route. Switch its direction to inspect the origin and destination piers, scheduled departures and the separate vessel arrival section.\n\nFor reviewers outside Hong Kong, GPS is not required: in Nearby transport, open the reference-location / options control, choose “Choose a landmark”, then “Central Ferry Pier”. Select Ferry and By Route or By Pier. If needed, increase the straight-line radius from the default 300 m to 1 km. Text search is Hong Kong-wide and works without location permission.\n\nSave the selected ferry direction in route details. In Saved → Ferry, use Pin to Home and the More actions menu to manage it. All five transport types share four Home pins. Entering through Home → Add frequent transport saves and pins a service when space is available. Ordinary saves do not automatically pin it.\n\nFerry timetables show scheduled departure times, not live departure estimates. Estimated vessel arrival information is separate and does not indicate boarding or departure time. Data is shown only when available; no arrival forecast does not imply cancellation. Times use Hong Kong time.\n\nAn initial timetable is bundled. Validated official timetable updates are cached locally and restored after restart. Use Update timetable in route details, or pull down on Home for pinned services; requests respect caching and cooldowns. Expired timetables remain reference-only and do not supply a current next-departure countdown until a valid update succeeds.\n\nSettings → Privacy Policy and Data Sources provides the disclosures and official links. HKKF data is supplied through its official open data listed on DATA.GOV.HK. Intellectual property belongs to the provider. KongDaily is an independent third-party app; it does not claim operator partnership or endorsement.\n\nLocation is foreground-only, with manual landmarks available if permission is denied. No ferry ticket purchase is offered."
+    }
+  },
+  "screenshots": [
+    {
+      "order": 1,
+      "screen": "Home with four real mixed transport pins, including a ferry scheduled departure",
+      "zh-HK": {
+        "title": "四項常用交通，一眼掌握",
+        "message": "五種交通共用四個首頁位置；渡輪明確標示計劃開航。"
+      },
+      "en": {
+        "title": "Four services, one Home",
+        "message": "Keep your daily transport together, with ferry sailings labelled as scheduled."
+      }
+    },
+    {
+      "order": 2,
+      "screen": "HKKF Central–Peng Chau route details, direction selector and next scheduled departure",
+      "zh-HK": {
+        "title": "港九小輪，開航時間更清楚",
+        "message": "下一班計劃開航置於首屏，去回程方向可分別收藏。"
+      },
+      "en": {
+        "title": "Your next scheduled sailing",
+        "message": "Choose a ferry direction, check its timetable and save it for next time."
+      }
+    },
+    {
+      "order": 3,
+      "screen": "Nearby transport All at a real Central Ferry Pier manual landmark, with an honest chosen radius and distance order",
+      "zh-HK": {
+        "title": "附近有甚麼車，一起找",
+        "message": "真實直線距離排序，支援目前位置及手動地標。"
+      },
+      "en": {
+        "title": "Find transport nearby",
+        "message": "Browse by straight-line distance, with your location or a chosen landmark."
+      }
+    },
+    {
+      "order": 4,
+      "screen": "Saved with MTR or Light Rail direction favourites and compact pin actions",
+      "zh-HK": {
+        "title": "去程回程，分開收藏",
+        "message": "方向清楚，置頂和排序在同一處管理。"
+      },
+      "en": {
+        "title": "Save the direction you need",
+        "message": "Manage directions and Home pins together in Saved."
+      }
+    },
+    {
+      "order": 5,
+      "screen": "Search with an actual simplified-Chinese query such as 天水围 and the corresponding official Traditional Chinese result",
+      "zh-HK": {
+        "title": "簡體繁體，都能搜尋",
+        "message": "保留輸入文字，顯示官方站名。"
+      },
+      "en": {
+        "title": "Search in either Chinese script",
+        "message": "Keep your input and find official station names."
+      }
+    }
+  ]
+}

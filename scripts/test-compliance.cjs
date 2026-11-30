@@ -563,7 +563,38 @@ async function checkWebsite() {
   }
 }
 
-checkApp().then(checkWebsite).then(() => {
+
+function checkActualApprovedPolicy() {
+  const publication = content.getPolicyPublication();
+  assert.ok(publication, 'The actual shared policy must have approved release metadata');
+  assert.deepEqual(releaseIssues(require('../website/release.json')), []);
+  const directory = mkdtempSync(join(tmpdir(), 'kongdaily-actual-policy-'));
+  stubs['../content/compliance-policy'] = content;
+  cache.clear();
+  try {
+    buildSite(directory, require('../website/release.json'));
+    for (locale of ['zh-HK', 'en']) {
+      const screen = load(join(src, 'app/settings/privacy')).default();
+      const view = elements(screen.type(screen.props));
+      const html = readFileSync(join(directory, locale === 'en' ? 'en/privacy/index.html' : 'privacy/index.html'), 'utf8');
+      const labels = content.locales[locale];
+      assert.ok(!view.some(({ props }) => props.children === labels.reviewStatus));
+      assert.ok(!html.includes(`<strong>${labels.reviewStatus}</strong>`));
+      for (const [label, value] of [[labels.policyVersion, publication.version], [labels.effectiveDate, publication.effectiveOn], [labels.reviewDate, publication.updatedOn]]) {
+        assert.ok(view.some(({ props }) => Array.isArray(props.children) && props.children.includes(label) && props.children.includes(value)));
+        assert.ok(html.includes(value));
+      }
+      const escape = value => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+      for (const { paragraphs } of screen.props.sections) for (const paragraph of paragraphs) assert.ok(html.includes(`<p>${escape(paragraph)}</p>`));
+    }
+  } finally {
+    stubs['../content/compliance-policy'] = draftPolicy;
+    cache.clear();
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+checkApp().then(checkWebsite).then(checkActualApprovedPolicy).then(() => {
   console.log('PASS: bilingual policy, eight credits, seven downloadable JPEGs, source-only exclusion, static output allowlist and release gates.');
 }).catch((error) => {
   console.error(error);

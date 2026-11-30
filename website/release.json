@@ -2,6 +2,8 @@
   "origin": "https://kongdaily-site.vercel.app",
   "firstPublicDeploymentAt": "2026-11-20T11:49:55.999Z",
   "operatorVerificationReference": "Developer confirmation in REL-01C1B1, 2026-11-19 HKT: use the exact policy name Lenny for the individual developer.",
-  "approvalReference": "Developer instruction received 2026-11-23 HKT: approve the prepared RG-02 Traditional Chinese and English Privacy Policy v1.1 for formal publication, preserving the original effective date and existing contact details.",
-  "assetRightsApprovalReference": "REL-01C1B5 developer approval received 2026-11-20 HKT: REL-01C1B4 rights matrix, seven exact downloadable app JPEGs, and Unsplash original-source credit only for West Kowloon Art Park."
+  "approvalReference": "User approval in REL-02B-FINAL, 2026-11-30 HKT: approve both languages of Privacy Policy v1.2 for planned public publication on 2026-11-30 HKT, preserving effectiveOn 2026-11-20, identity, existing disclosures and URLs. Actual deployment and live verification remain pending; if publication occurs on another Hong Kong date, reconcile the shared updatedOn before the release build.",
+  "assetRightsApprovalReference": "REL-01C1B5 developer approval received 2026-11-20 HKT: REL-01C1B4 rights matrix, seven exact downloadable app JPEGs, and Unsplash original-source credit only for West Kowloon Art Park.",
+  "previousPolicyApprovalReference": "Developer instruction received 2026-11-23 HKT: approve the prepared RG-02 Traditional Chinese and English Privacy Policy v1.1 for formal publication, preserving the original effective date and existing contact details.",
+  "approvedPolicyVersion": "1.2"
 }
