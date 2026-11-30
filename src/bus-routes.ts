@@ -1,3 +1,5 @@
+import { indexSearchFields, rankSearchFields, searchQuery, type SearchFields } from '@/search-normalization';
+
 export const busSources = ['kmbLwb', 'citybus', 'nlb'] as const;
 export type BusSource = (typeof busSources)[number];
 export type BusDirection = 'outbound' | 'inbound' | 'listed';
@@ -144,12 +146,24 @@ export function compareBusRoutes(a: BusRoute, b: BusRoute) {
     || a.id.localeCompare(b.id);
 }
 
+const routeSearchIndexes = new WeakMap<BusRoute, { signature: string; index: SearchFields }>();
+function routeSearchIndex(route: BusRoute) {
+  const names = busRouteSearchNames(route);
+  const signature = JSON.stringify(names);
+  const cached = routeSearchIndexes.get(route);
+  if (cached?.signature === signature) return cached.index;
+  const index = indexSearchFields(names);
+  routeSearchIndexes.set(route, { signature, index });
+  return index;
+}
+
 export function matchBusRoutes(routes: BusRoute[], input: string) {
   const query = normalizeBusQuery(input);
   if (!query) return [];
 
   const routeQuery = query.replace(/ /g, '');
   const matchNames = !/^(?:[A-Z]{0,2}\d+[A-Z]{0,2}|[A-Z])$/.test(routeQuery);
+  const nameQuery = matchNames ? searchQuery(input) : undefined;
   const matches = [];
   for (const route of routes) {
     if (route.number === routeQuery) {
@@ -158,8 +172,9 @@ export function matchBusRoutes(routes: BusRoute[], input: string) {
       matches.push({ route, rank: 1 });
     } else if (route.number.includes(routeQuery)) {
       matches.push({ route, rank: 2 });
-    } else if (matchNames && busRouteSearchNames(route).some((term) => normalizeBusQuery(term).includes(query))) {
-      matches.push({ route, rank: 3 });
+    } else if (nameQuery) {
+      const rank = rankSearchFields(routeSearchIndex(route), nameQuery, { words: false, details: false });
+      if (rank !== undefined) matches.push({ route, rank: 3 + rank });
     }
   }
 

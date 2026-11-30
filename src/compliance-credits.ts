@@ -199,6 +199,20 @@ const sourceGroups = [
       source('https://unsplash.com/license', 'Unsplash 授權', 'Unsplash licence'),
     ],
   },
+  {
+    id: 'opencc-search',
+    title: text('離線簡繁搜尋 · OpenCC', 'Offline Chinese search · OpenCC'),
+    get paragraphs() {
+      const notices = require('../assets/licenses/opencc-js.json') as typeof import('../assets/licenses/opencc-js.json');
+      return [
+        text('搜尋匹配使用 opencc-js 1.4.2（The nk2028 Project，MIT）及其 opencc-data 衍生字典（Apache-2.0）。轉換在裝置離線執行，不改動官方名稱或介面語言。以下保留原始授權與第三方聲明。',
+          'Search matching uses opencc-js 1.4.2 (The nk2028 Project, MIT) and its dictionaries derived from opencc-data (Apache-2.0). Conversion runs offline on your device and does not change official names or the interface language. Original licence and third-party notices follow.'),
+        text(notices.codeLicense, notices.codeLicense),
+        text(notices.dictionaryNotice, notices.dictionaryNotice),
+      ];
+    },
+    links: [source('https://github.com/nk2028/opencc-js/tree/v1.4.2', 'OpenCC 原始碼與授權', 'OpenCC source and licences')],
+  },
 ];
 
 export function getComplianceCredits(locale: ComplianceLocale, photo?: string | string[]): readonly ComplianceSection[] {

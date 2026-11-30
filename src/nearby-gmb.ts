@@ -1,6 +1,7 @@
 import { normalizeBusQuery } from '@/bus-routes';
 import type { GmbRegion, GmbRouteSeq, GmbText, GmbVisit, GmbVisitKey } from '@/gmb-data';
 import { distanceBetween, isNearHongKong, type BusSearchRadius, type Coordinates } from '@/nearby-bus-data';
+import { indexSearchFields, rankSearchFields, searchQuery } from '@/search-normalization';
 
 type SnapshotDirection = [routeId: number, seq: GmbRouteSeq, region: GmbRegion, code: string,
   originZh: string, originEn: string, destinationZh: string, destinationEn: string];
@@ -98,19 +99,17 @@ export function nearbyGmbRows(
 }
 
 function indexedNames(stops: readonly GmbNearbyStop[]) {
-  return stops.map((stop) => ({ stop, names: [...new Set(stop.visits.flatMap(({ name }) => [name.tc ?? '', name.en ?? ''])
-    .map(normalizeBusQuery).filter(Boolean))] }));
+  return stops.map((stop) => ({ stop, ...indexSearchFields(stop.visits.flatMap(({ name }) => [name.tc ?? '', name.en ?? ''])) }));
 }
 
 export function searchGmbStopNames(query: string, stops?: readonly GmbNearbyStop[]): GmbNearbyStopRow[] {
   const text = normalizeBusQuery(query);
   if (!/\p{Script=Han}/u.test(text) && !/[A-Z]{2}/.test(text)) return [];
-  const words = text.split(' ');
+  const queryForm = searchQuery(query);
   const namesByStop = stops ? indexedNames(stops) : (nameIndex ??= indexedNames(index().stops));
-  const matches = namesByStop.flatMap(({ stop, names }) => {
-    const rank = names.includes(text) ? 0 : names.some((name) => name.startsWith(text)) ? 1
-      : names.some((name) => words.every((word) => name.includes(word))) ? 2 : undefined;
-    return rank === undefined ? [] : [{ rank, stop }];
+  const matches = namesByStop.flatMap((entry) => {
+    const rank = rankSearchFields(entry, queryForm, { details: false });
+    return rank === undefined ? [] : [{ rank, stop: entry.stop }];
   });
   return matches.sort((a, b) => a.rank - b.rank || a.stop.stopId - b.stop.stopId)
     .map(({ stop }) => ({ kind: 'nearby-gmb-stop', id: String(stop.stopId), stop }));

@@ -1,4 +1,5 @@
 import snapshot from '../assets/data/light-rail-static.json';
+import { indexSearchFields, rankSearchFields, searchQuery, type SearchFields } from '@/search-normalization';
 
 export type LightRailDirection = '1' | '2';
 type LightRailVisit = { stopId: string; sequence: number };
@@ -58,22 +59,16 @@ export function findLightRailStop(id: unknown) {
   return typeof id === 'string' ? stopsById.get(id) : undefined;
 }
 
-function normalize(value: string) {
-  return value.normalize('NFKC').trim().replace(/\s+/g, ' ').toUpperCase();
-}
-
-const searchIndex: { entry: LightRailEntry; terms: string[] }[] = [
-  ...lightRailRoutes.map((entry) => ({ entry, terms: [entry.id] })),
-  ...lightRailStops.map((entry) => ({ entry, terms: [entry.id, entry.code, entry.zh, entry.en].map(normalize) })),
+const searchIndex: (SearchFields & { entry: LightRailEntry })[] = [
+  ...lightRailRoutes.map((entry) => ({ entry, ...indexSearchFields([entry.id]) })),
+  ...lightRailStops.map((entry) => ({ entry, ...indexSearchFields([entry.id, entry.code, entry.zh, entry.en]) })),
 ];
 
 export function searchLightRail(input: string) {
-  const query = normalize(input);
-  if (!query) return [];
-  return searchIndex.flatMap(({ entry, terms }) => {
-    if (terms.includes(query)) return [{ entry, rank: 0 }];
-    if (terms.some((term) => term.startsWith(query))) return [{ entry, rank: 1 }];
-    if (terms.some((term) => term.includes(query))) return [{ entry, rank: 2 }];
-    return [];
+  const query = searchQuery(input);
+  if (!query.text) return [];
+  return searchIndex.flatMap((index) => {
+    const rank = rankSearchFields(index, query, { words: false, details: false });
+    return rank === undefined ? [] : [{ entry: index.entry, rank }];
   }).sort((a, b) => a.rank - b.rank).map(({ entry }) => entry);
 }

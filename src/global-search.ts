@@ -11,6 +11,8 @@ import { messages } from '@/i18n';
 import { searchLightRail, type LightRailEntry, type LightRailRoute, type LightRailStop } from '@/light-rail-static';
 import { searchMtr, type MtrEntry, type MtrLine, type MtrStation } from '@/mtr-static';
 import { readBusStopsForSearch } from '@/nearby-bus-data';
+import { indexSearchFields, normalizeSearchText, rankSearchFields, searchQuery, warmSearchFields,
+  type SearchFields, type SearchQuery, type SearchRank } from '@/search-normalization';
 import { tramFeatureEnabled } from '@/tram-feature';
 import { readTramCatalogue, type TramRouteSearchResult, type TramStopSearchResult } from '@/tram-search';
 
@@ -73,7 +75,7 @@ export type GlobalSearchGroup = TransportRouteGroup | TransportStopGroup
   | SearchGroup<FacilitySearchResult> | SearchGroup<ExploreSearchResult>;
 
 type CatalogueState = { feeds: BusFeeds; loading: boolean; failed: Partial<Record<BusSource, BusFeedFailure>> };
-type IndexedResult<Result> = { result: Result; names: string[]; fields: string[] };
+type IndexedResult<Result> = SearchFields & { result: Result };
 export type GlobalBusStopsState =
   | { status: Exclude<SourceStatus, 'ready'> }
   | { status: 'ready'; index: readonly IndexedResult<BusStopSearchResult>[] };
@@ -88,20 +90,16 @@ export type GlobalSearchOptions = {
   now?: number;
 };
 
-type SearchTerms = { text: string; words: string[]; routeNumber: string; matchNames: boolean; matchRouteNames: boolean };
+type SearchTerms = SearchQuery & { routeNumber: string; matchNames: boolean; matchRouteNames: boolean };
 type PreparedSearch =
   | { status: 'empty' | 'too_long' | 'too_short'; text: string }
   | { status: 'ready'; text: string; terms: SearchTerms };
 type SearchScope = 'preview' | 'category';
-type MatchRank = 0 | 1 | 2 | 3;
-
-function normalizeText(text: string) {
-  return text.normalize('NFKC').trim().replace(/\s+/gu, ' ').replace(/[‘’]/gu, "'").toLowerCase();
-}
+type MatchRank = SearchRank;
 
 export function prepareGlobalSearchQuery(input: string): PreparedSearch {
   if (input.length > globalSearchMaxLength) return { status: 'too_long', text: '' };
-  const text = normalizeText(input);
+  const text = normalizeSearchText(input);
   if (text.length > globalSearchMaxLength) return { status: 'too_long', text: '' };
   if (!text) return { status: 'empty', text };
   const matchNames = /\p{Script=Han}/u.test(text) || (text.match(/[\p{L}\p{N}]/gu)?.length ?? 0) >= 2;
@@ -110,7 +108,7 @@ export function prepareGlobalSearchQuery(input: string): PreparedSearch {
   const routeNumber = normalizeBusQuery(text).replace(/ /g, '');
   return {
     status: 'ready', text,
-    terms: { text, words: text.split(' '), routeNumber, matchNames,
+    terms: { ...searchQuery(text), routeNumber, matchNames,
       matchRouteNames: matchNames && !/^[A-Z]{0,2}\d+[A-Z]{0,2}$/.test(routeNumber) },
   };
 }
@@ -120,22 +118,17 @@ function bilingual(field?: Facility['name']) {
 }
 
 function indexResult<Result>(result: Result, names: (string | undefined)[], extra: (string | undefined)[]): IndexedResult<Result> {
-  const primary = [...new Set(names.map((name) => normalizeText(name ?? '')).filter(Boolean))];
-  const fields = [...new Set([...primary, ...extra.map((name) => normalizeText(name ?? '')).filter(Boolean)])];
-  return { result, names: primary, fields };
+  return { result, ...indexSearchFields(names, extra) };
 }
 
-function matchText(entry: IndexedResult<unknown>, { text, words }: SearchTerms): MatchRank | undefined {
-  if (entry.names.includes(text)) return 0;
-  if (entry.names.some((name) => name.startsWith(text))) return 1;
-  if (entry.names.some((name) => words.every((word) => name.includes(word)))) return 2;
-  if (words.every((word) => entry.fields.some((field) => field.includes(word)))) return 3;
+function matchText(entry: IndexedResult<unknown>, query: SearchTerms): MatchRank | undefined {
+  return rankSearchFields(entry, query);
 }
 
 function page<Result>(index: readonly IndexedResult<Result>[], terms: SearchTerms, limit: number,
   rank: (entry: IndexedResult<Result>, query: SearchTerms) => MatchRank | undefined = matchText): ResultPage<Result> {
   // The index already fixes tie order. Keep at most a page per rank while still counting all hits.
-  const buckets: Result[][] = [[], [], [], []];
+  const buckets: Result[][] = [[], [], [], [], []];
   let totalMatches = 0;
   for (const entry of index) {
     const priority = rank(entry, terms);
@@ -189,8 +182,8 @@ function matchRoute(entry: IndexedResult<BusRouteSearchResult>, terms: SearchTer
   if (number === routeNumber) return 0;
   // Number-like queries keep the route code semantics of the dedicated bus search.
   const nameRank = terms.matchRouteNames ? matchText(entry, terms) : undefined;
-  if (nameRank === 0) return 0;
-  if (number.startsWith(routeNumber)) return 1;
+  if (nameRank === 0 || nameRank === 1) return nameRank;
+  if (number.startsWith(routeNumber)) return 2;
   return nameRank;
 }
 
@@ -227,10 +220,12 @@ async function buildBusStopIndex(): Promise<GlobalBusStopsState> {
       // Give the next event-loop turn a chance to run during the first index build.
       if (i > 0 && i % 512 === 0) await new Promise<void>((resolve) => setTimeout(resolve, 0));
       const { source, stop_id, name_zh, name_en, street_zh, street_en } = row;
-      index.push(indexResult<BusStopSearchResult>({
+      const entry = indexResult<BusStopSearchResult>({
         kind: 'bus_stop', key: `bus_stop:${JSON.stringify([source, stop_id])}`, source, stopId: stop_id,
         name: { zh: name_zh, en: name_en }, street: { zh: street_zh, en: street_en }, etaContext: 'route_required',
-      }, [name_zh, name_en], [street_zh, street_en]));
+      }, [name_zh, name_en], [street_zh, street_en]);
+      warmSearchFields(entry);
+      index.push(entry);
     }
     return { status: 'ready', index };
   } catch {

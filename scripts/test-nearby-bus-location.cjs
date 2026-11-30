@@ -2940,3 +2940,32 @@ for (const locale of ['zh-HK', 'en']) {
     assert.ok(active.shows(note));
   });
 }
+
+for (const locale of ['zh-HK', 'en']) {
+  test(`Nearby Chinese search uses identical official IDs in All and each existing category (${locale})`, async (t) => {
+    const page = mount(t, { transport: true, permission: blocked, locale });
+    await page.settle();
+    const copy = page.transportCopy;
+    for (const [mode, simplified, traditional] of [
+      ['all', '洪水桥', '洪水橋'], ['bus', '深圳湾口岸', '深圳灣口岸'],
+      ['mtr', '天水围', '天水圍'], ['lightRail', '洪水桥', '洪水橋'], ['minibus', '洪水桥', '洪水橋'],
+    ]) {
+      page.press(copy.modes[mode]); await page.settle();
+      page.searchInput().onChangeText(simplified); await page.settle(); await page.waitStopSearch();
+      assert.equal(page.searchInput().value, simplified);
+      const signature = () => page.rows().map((row) => row.key ?? row.id).sort();
+      const simpleRows = signature();
+      assert(simpleRows.length > 0, `${mode}/${simplified}`);
+      page.searchInput().onChangeText(traditional); await page.settle();
+      assert.deepEqual(signature(), simpleRows);
+    }
+    page.press(copy.modes.mtr); await page.settle();
+    page.searchInput().onChangeText('乌溪沙'); await page.settle();
+    const index = page.rows().findIndex(({ id }) => id === 'WKS');
+    assert(index >= 0);
+    page.openResult(index);
+    assert.deepEqual(page.routes.at(-1), { pathname: '/mtr/[kind]', params: { kind: 'station', code: 'WKS' } });
+    page.focus(false); page.focus(true); await page.settle();
+    assert.equal(page.searchInput().value, '乌溪沙');
+  });
+}

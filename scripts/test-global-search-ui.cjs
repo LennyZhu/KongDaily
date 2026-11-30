@@ -769,6 +769,32 @@ async function verify() {
     }
   }
 
+  // Simplified input stays unchanged through debounce, navigation, back and clearing.
+  for (locale of ['zh-HK', 'en']) {
+    reset();
+    stopsTask = undefined;
+    screen = render();
+    input(screen).onChangeText('天水围');
+    screen = await complete();
+    assert.equal(input(screen).value, '天水围');
+    const item = list(screen).data.find(({ result }) => result?.key === 'mtr_station:TIS');
+    assert(item);
+    assert.equal(item.result.entry.zh, '天水圍');
+    pressRow(item).props.onPress();
+    assert.deepEqual(pushed.at(-1), { pathname: '/mtr/[kind]', params: { kind: 'station', code: 'TIS' } });
+    blur(); blur = focusEffect(); advance(16); screen = render();
+    assert.equal(input(screen).value, '天水围');
+    input(screen).onChangeText('洪水桥'); screen = render();
+    advance(90);
+    input(screen).onChangeText('龙脊'); screen = await complete();
+    assert.equal(input(screen).value, '龙脊');
+    assert(displayed(screen, 'explore_place').some(({ place }) => place.id === 'dragons-back-to-tei-wan-tai-tam-gap'));
+    assert(!resultItems(screen).some(({ key }) => key === 'light_rail_stop:380'));
+    tapText(screen, labels().search.clear); screen = render();
+    assert.equal(input(screen).value, '');
+    assert.equal(resultItems(screen).length, 0);
+  }
+
   // Keep the existing navigation and bilingual checks for the future reopening.
   tramFeature.tramFeatureEnabled = true;
   for (locale of ['zh-HK', 'en']) {

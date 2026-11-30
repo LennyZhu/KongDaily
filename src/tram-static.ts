@@ -1,7 +1,7 @@
 import staticData from '../assets/data/tram-static.json';
 import statusData from '../assets/data/tram-service-status.json';
 
-import { normalizeBusQuery } from '@/bus-routes';
+import { indexSearchFields, rankSearchFields, searchQuery } from '@/search-normalization';
 import { distanceBetween, isNearHongKong, type BusSearchRadius, type Coordinates } from '@/nearby-bus-data';
 
 type LocalizedNames = Readonly<{ 'zh-HK': string; en: string }>;
@@ -105,7 +105,7 @@ const routesById = new Map(routes.map((route) => [route.routeId, route]));
 const empty = Object.freeze([]);
 const unknownStatus = Object.freeze({ serviceStatus: 'unknown' } as const);
 const searchIndex = stops.map((stop) => ({
-  stop, names: Object.values(stop.localizedStopNames).map(normalizeBusQuery),
+  stop, ...indexSearchFields(Object.values(stop.localizedStopNames)),
 }));
 
 export function listTramRoutes(): readonly TramRoute[] {
@@ -138,12 +138,11 @@ export function getTramVisitsForStop(stopId: number): readonly TramVisit[] {
 }
 
 export function searchTramStops(input: string): readonly TramStop[] {
-  const query = normalizeBusQuery(input);
-  if (!/[\p{L}\p{N}]/u.test(query)) return empty;
-  const matches = searchIndex.flatMap(({ stop, names }) => {
-    const rank = names.includes(query) ? 0 : names.some((name) => name.startsWith(query)) ? 1
-      : names.some((name) => name.includes(query)) ? 2 : undefined;
-    return rank === undefined ? [] : [{ stop, rank }];
+  const query = searchQuery(input);
+  if (!/[\p{L}\p{N}]/u.test(query.text)) return empty;
+  const matches = searchIndex.flatMap((entry) => {
+    const rank = rankSearchFields(entry, query, { words: false, details: false });
+    return rank === undefined ? [] : [{ stop: entry.stop, rank }];
   });
   return Object.freeze(matches.sort((a, b) => a.rank - b.rank || a.stop.stopId - b.stop.stopId).map(({ stop }) => stop));
 }

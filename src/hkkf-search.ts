@@ -1,13 +1,13 @@
 import type { FerryRoute } from '@/ferry-data';
 import { hkkfPierDisplayName } from '@/hkkf-data';
+import { foldSearchText } from '@/search-normalization';
 
 export type HkkfSearchState = { status: 'loading' } | { status: 'failed' }
   | { status: 'ready'; routes: readonly FerryRoute[] };
 
 export function hkkfSearchText(value: string) {
-  return value.normalize('NFKC').toLowerCase()
-    .replace(/公衆/g, '公眾')
-    .replace(/渡輪碼頭/g, '碼頭')
+  return foldSearchText(value)
+    .replace(/渡轮码头/g, '码头')
     .replace(/[\s\p{P}\p{S}]+/gu, '');
 }
 

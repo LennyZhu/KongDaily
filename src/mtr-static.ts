@@ -1,4 +1,5 @@
 import snapshot from '../assets/data/mtr-static.json';
+import { indexSearchFields, rankSearchFields, searchQuery } from '@/search-normalization';
 
 type Names = { zh: string; en: string };
 export type MtrLineCode = keyof typeof snapshot.lines;
@@ -55,21 +56,15 @@ export function mtrName(entry: Names, locale: 'zh-HK' | 'en') {
   return locale === 'en' ? entry.en : entry.zh;
 }
 
-function normalize(value: string) {
-  return value.normalize('NFKC').trim().replace(/\s+/g, ' ').replace(/綫/g, '線').toLowerCase();
-}
-
 const searchIndex = [...mtrLines, ...mtrStations].map((entry) => ({
-  entry, names: [entry.id, entry.zh, entry.en].map(normalize),
+  entry, ...indexSearchFields([entry.id, entry.zh, entry.en]),
 }));
 
 export function searchMtr(input: string) {
-  const query = normalize(input);
-  if (!query) return [];
-  return searchIndex.flatMap(({ entry, names }) => {
-    if (names.includes(query)) return [{ entry, rank: 0 }];
-    if (names.some((name) => name.startsWith(query))) return [{ entry, rank: 1 }];
-    if (names.some((name) => name.includes(query))) return [{ entry, rank: 2 }];
-    return [];
+  const query = searchQuery(input);
+  if (!query.text) return [];
+  return searchIndex.flatMap((index) => {
+    const rank = rankSearchFields(index, query, { words: false, details: false });
+    return rank === undefined ? [] : [{ entry: index.entry, rank }];
   }).sort((a, b) => a.rank - b.rank).map(({ entry }) => entry);
 }

@@ -117,7 +117,7 @@ function checkRailwayCredits(sections, language) {
   };
   const byId = new Map(sections.map((section) => [section.id, section]));
   assert.deepEqual([...byId.keys()], ['bus', 'green-minibus', ...Object.keys(railwayResources), 'weather', 'facilities', 'geometry', 'explore', 'terms',
-    ...Object.keys(photoCredits), 'other-photos']);
+    ...Object.keys(photoCredits), 'other-photos', 'opencc-search']);
   const attribution = language === 'en' ? /MTR Corporation Limited.*provides.*owns its intellectual property rights.*DATA\.GOV\.HK.*HKSAR Government/
     : /香港鐵路有限公司提供.*知識產權屬香港鐵路有限公司.*香港特別行政區政府.*DATA\.GOV\.HK/;
   for (const [id, [resource, label]] of Object.entries(railwayResources)) {
@@ -156,6 +156,14 @@ async function checkApp() {
       if (page === 'credits') {
         assert.equal(doc.props.title, messages[locale].compliance.credits);
         checkRailwayCredits(doc.props.sections, locale);
+        const opencc = doc.props.sections.find(({ id }) => id === 'opencc-search');
+        const notices = require('../assets/licenses/opencc-js.json');
+        assert.ok(opencc.paragraphs.includes(notices.codeLicense));
+        assert.ok(opencc.paragraphs.includes(notices.dictionaryNotice));
+        assert.match(opencc.paragraphs[0], /MIT.*Apache-2.0/);
+        assert.ok(notices.codeLicense.includes('Copyright (c) 2020-2021 The nk2028 Project'));
+        assert.ok(notices.dictionaryNotice.includes('END OF TERMS AND CONDITIONS'));
+
         const minibus = doc.props.sections.find(({ id }) => id === 'green-minibus');
         assert.ok(minibus.paragraphs.some((line) => line.includes(gmbSource.capturedOn)
           && (locale === 'en' ? /intellectual property rights.*does not imply endorsement/ : /知識產權.*不代表運輸署認可/).test(line)));

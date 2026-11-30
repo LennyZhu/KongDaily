@@ -302,6 +302,61 @@ async function verify() {
   assert.equal(searchTransport('68x', { ...transportOptions, mode: 'bus', surface: 'transport' }).routes.totalMatches, 2,
     'The dedicated bus substring rule remains explicit in the shared adapter');
 
+  // Real packaged data: keep official display text and identity while matching either script.
+  const keys = (rows) => rows.map(({ key }) => key).sort();
+  for (const [simple, traditional, expected] of [
+    ['天水围', '天水圍', 'mtr_station:TIS'], ['乌溪沙', '烏溪沙', 'mtr_station:WKS'],
+    ['铜锣湾', '銅鑼灣', 'mtr_station:CAB'], ['洪水桥', '洪水橋', 'light_rail_stop:380'],
+  ]) {
+    const simplified = searchTransport(simple, transportOptions).stops;
+    const official = searchTransport(traditional, transportOptions).stops;
+    assert(simplified.results.some(({ key }) => key === expected), simple);
+    assert.deepEqual(keys(simplified.results), keys(official.results));
+    assert.equal(simplified.totalMatches, official.totalMatches);
+    assert.equal(new Set(simplified.results.map(({ key }) => key)).size, simplified.results.length);
+    for (const mode of ['mtr', 'lightRail', 'bus']) {
+      assert.deepEqual(keys(searchTransport(simple, { ...transportOptions, mode, surface: 'transport' }).stops.results),
+        keys(searchTransport(traditional, { ...transportOptions, mode, surface: 'transport' }).stops.results));
+    }
+  }
+  for (const query of ['天水围', '天水圍', '天水围', '天水圍', '天水围', '水围']) {
+    assert(searchTransport(query, transportOptions).stops.results.some(({ key }) => key === 'mtr_station:TIS'));
+  }
+  assert(searchTransport('港岛线', transportOptions).routes.results.some(({ key }) => key === 'mtr_line:ISL'));
+  assert(searchTransport('港島线', transportOptions).routes.results.some(({ key }) => key === 'mtr_line:ISL'));
+  assert.deepEqual(keys(stops('中央图书馆').results), keys(stops('中央圖書館').results));
+  assert.deepEqual(keys(bus('深圳湾口岸').results), keys(bus('深圳灣口岸').results));
+  assert(bus('深圳湾口岸').results.some(({ route }) => route.number === 'B2'));
+  assert.deepEqual(keys(stops('深圳湾口岸').results), keys(stops('深圳灣口岸').results));
+  for (const [simple, traditional] of [['宠物公园', '寵物公園'], ['香港公园', '香港公園'], ['公厕', '公廁']]) {
+    const a = searchFacilities(prepareGlobalSearchQuery(simple));
+    const b = searchFacilities(prepareGlobalSearchQuery(traditional));
+    assert(a.totalMatches > 0);
+    assert.deepEqual(keys(a.results), keys(b.results));
+    assert.equal(a.totalMatches, b.totalMatches);
+  }
+  assert.equal(searchExplorePlaces(prepareGlobalSearchQuery('龙脊')).results[0].place.id, 'dragons-back-to-tei-wan-tai-tam-gap');
+  assert.equal(searchGlobal('天水围').query, '天水围', 'Search metadata never rewrites the script the user typed');
+  const { searchNearbyPlaces } = load('nearby-place-search');
+  assert(searchNearbyPlaces('铜锣湾').landmarks.includes('causewayBay'));
+  assert(searchNearbyPlaces('洪水桥').landmarks.includes('hungShuiKiu'));
+  assert.equal(searchNearbyPlaces('宠物公园').facilityCount, searchNearbyPlaces('寵物公園').facilityCount);
+  assert(searchNearbyPlaces('香港公园').facilities.some(({ name }) => name['zh-HK'] === '香港公園'));
+  const gmbNames = load('nearby-gmb').searchGmbStopNames;
+  const minibusSimple = gmbNames('洪水桥');
+  const minibusOfficial = gmbNames('洪水橋');
+  assert(minibusSimple.length > 0);
+  assert.deepEqual(minibusSimple.map(({ id }) => id), minibusOfficial.map(({ id }) => id));
+  assert.equal(new Set(minibusSimple.map(({ id }) => id)).size, minibusSimple.length);
+  const mutable = parseBusCatalogue('citybus', { data: [citybusRecord('777')] })[0];
+  assert.equal(matchBusRoutes([mutable], '北角')[0], mutable);
+  mutable.origin = { zh: '新龍橋', en: 'New Dragon Bridge' };
+  assert.equal(matchBusRoutes([mutable], '新龙桥')[0], mutable, 'A changed feed record invalidates its prepared names');
+  assert.deepEqual(matchBusRoutes([mutable], '北角'), []);
+  const restoredStops = await loadGlobalBusStops();
+  assert.deepEqual(keys(searchBusStops(prepareGlobalSearchQuery('深圳湾口岸'), restoredStops).results), keys(stops('深圳灣口岸').results));
+  console.log('PASS: real simplified/traditional/mixed railway, B2/stop, facility, Dragon’s Back, manual landmark and minibus searches; collision IDs and source-rebuild safety');
+
   const inputs = ['公園', 'CENTRAL', '香港', 'TOILETS', '龍脊', 'LIBRARY', '268X', '西九', '站', 'PARK'];
   const durations = [];
   for (let i = 0; i < 200; i++) {
@@ -311,7 +366,7 @@ async function verify() {
   }
   durations.sort((a, b) => a - b);
   console.log(`Node timing | first stop SQLite load/index ${stopInitMs.toFixed(1)} ms | first facility index/query ${facilitiesInitMs.toFixed(1)} ms | 200 warm mixed queries median ${durations[100].toFixed(2)} ms, p95 ${durations[189].toFixed(2)} ms`);
-  assert.equal(stopReads, 3, 'Repeated queries use prepared indices');
+  assert.equal(stopReads, 4, 'Repeated queries use prepared indices; explicit restored-source reload rebuilds once');
   assert.equal(networkCalls, 0, 'Global search never fetches by keystroke');
   console.log('PASS: four groups, shared transport registry, all 187 railway entries, bilingual/code queries, stable IDs, failure isolation and offline reads');
 }
