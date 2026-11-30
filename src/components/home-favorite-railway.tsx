@@ -107,9 +107,7 @@ function RailwayCard({ favorite, notice, children }: {
     <View style={styles.copy}>
       <AppText variant="homeCardTitle">{station}</AppText>
       <AppText variant="caption" tone="primary">{mode} · {line}</AppText>
-      <AppText variant="caption" tone="muted">{direction
-        ? railwayDirectionLabel(direction, locale, copy.mtr.nextTrains.towards)
-        : favorite.directionId ? copy.railwayFavorites.unavailable : copy.railwayFavorites.legacyLabel}</AppText>
+      {!favorite.directionId && <AppText variant="caption" tone="muted">{copy.railwayFavorites.legacyLabel}</AppText>}
     </View>
   </>;
   return (
@@ -119,6 +117,7 @@ function RailwayCard({ favorite, notice, children }: {
         {heading}<Icon name="chevron.right" size={12} color={colors.muted} />
       </Pressable> : <View style={styles.heading}>{heading}</View>}
       <View style={styles.body}>
+        {!!notice && direction && <AppText variant="detail">{railwayDirectionLabel(direction, locale, copy.mtr.nextTrains.towards)}</AppText>}
         {!!notice && <AppText variant="detail" tone="muted">{notice}</AppText>}
         {children}
       </View>
@@ -126,12 +125,14 @@ function RailwayCard({ favorite, notice, children }: {
   );
 }
 
+const badgeSize = 32;
+const contentInset = badgeSize + space.sm;
 const styles = StyleSheet.create({
   card: { padding: space.md, gap: space.sm },
   heading: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touchTarget },
-  badge: { width: 32, height: 32, borderRadius: radius.control, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' },
+  badge: { width: badgeSize, height: badgeSize, borderRadius: radius.control, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' },
   copy: { flex: 1, minWidth: 0 },
-  body: { paddingTop: space.sm, gap: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  body: { paddingTop: space.sm, paddingStart: contentInset, gap: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   forecast: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   time: { flexShrink: 1, maxWidth: '38%', textAlign: 'right', fontVariant: ['tabular-nums'] },
   lightRailForecast: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xs },

@@ -92,7 +92,7 @@ function load(name) {
   const filename = existsSync(tsPath) ? tsPath : tsPath + 'x';
   const module = { exports: {} };
   modules.set(name, module);
-  const testExports = { 'app/bus/route-map': 'RouteMap', 'app/bus/route': 'RouteDetails', 'app/bus/nearby': 'RouteCard' }[name];
+  const testExports = { 'app/bus/route-map': 'RouteMap', 'app/bus/route': 'RouteDetails', 'app/bus/nearby': 'RouteCard', 'app/bus/eta': 'EtaDetails' }[name];
   const source = readFileSync(filename, 'utf8') + (testExports ? '\nexport { ' + testExports + ' };' : '');
   const { outputText } = ts.transpileModule(source, { compilerOptions: {
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS,
@@ -891,6 +891,80 @@ function checkAdultFares() {
   console.log('PASS: official full and boarding fares, exact route and visit identity, HKD cents, expiration, and bilingual cards');
 }
 
+function checkHomeBusPresentation() {
+  const hooks = load('bus-eta-hooks');
+  const original = hooks.useBusEta;
+  const favorites = stubs['@/bus-favorite-hooks'];
+  const oldUnavailable = favorites.useUnavailableFavorites;
+  let sample;
+  hooks.useBusEta = () => sample;
+  favorites.useUnavailableFavorites = () => new Set();
+  const { HomeFavoriteBus, FavoriteBusRow } = load('components/saved-bus-ui');
+  const { EtaDetails } = load('app/bus/eta');
+  const { describeEta } = load('bus-eta');
+  const { BusFeedError } = load('bus-data');
+  const now = Date.parse('2026-11-30T11:30:00+08:00');
+  const notes = {
+    'zh-HK': ['預計抵站時間會受實際交通狀況影響，請提早到達巴士站候車',
+      '預定班次根據總站開出時間表計算，實際開出時間可因車務安排調節'],
+    en: ['Actual arrival time can be affected by traffic conditions, please wait at the bus stop in advance',
+      'Scheduled arrival time is calculated from timetable, actual departure time may change subject to operational adjustment'],
+  };
+  const text = (tree) => elements(tree).filter(({ type }) => type === 'AppText').map(({ props }) => props.children).flat().join('\n');
+  try {
+    for (const language of ['zh-HK', 'en']) {
+      locale = language;
+      const labels = messages[locale].busEta;
+      const alert = locale === 'en' ? 'Service suspended' : '服務暫停';
+      for (const source of ['nlb', 'citybus', 'kmbLwb']) {
+        const favorite = { target: { source, number: 'B2', routeId: '37', stopId: '152', stopSeq: 12, direction: 'outbound', serviceType: '1' },
+          station: { zh: '深圳灣口岸', en: 'Shenzhen Bay Port' }, destination: { zh: '元朗', en: 'Yuen Long' } };
+        const originalMessage = notes[locale].join('\n');
+        const snapshot = { target: favorite.target, receivedAt: now, generatedAt: now, match: 'matched', message: originalMessage,
+          entries: [{ arrivalAt: now + 180_000 }, { arrivalAt: now + 360_000 }] };
+        sample = { snapshot, now, loading: false, refresh() {} };
+        const card = () => { state = {}; return elements(render(HomeFavoriteBus, { favorite, unavailable: false })).find(({ type }) => type.name === 'FavoriteBusRow'); };
+        let row = card();
+        assert.ok(!row.props.children, 'Healthy card has no generic-note footer, divider or spacer');
+        assert.ok(text(row.props.trailing).includes(labels.minutes.prefix + '3' + labels.minutes.suffix));
+        assert.ok(text(row.props.trailing).includes(labels.minutes.prefix + '6' + labels.minutes.suffix));
+        assert.equal(snapshot.message, originalMessage, 'Provider snapshot is not modified');
+        assert.deepEqual(describeEta(snapshot, undefined, now, false, locale, labels).notices, [originalMessage]);
+        state = {};
+        const details = text(render(EtaDetails, { initialTarget: favorite.target, station: favorite.station, destination: favorite.destination }));
+        for (const note of notes[locale]) assert.ok(details.includes(note), 'Details keep the full provider message');
+        assert.ok(details.includes(labels.source(messages[locale].bus.sources[source])));
+        assert.ok(details.includes(labels.estimate), 'Details retain the general ETA disclaimer');
+        state = {};
+        assert.ok(!text(render(FavoriteBusRow, row.props)).includes(messages[locale].busDetail.stopOrder(12)));
+        snapshot.message = originalMessage + '\n' + alert;
+        assert.ok(text(card().props.children).includes(alert));
+        assert.ok(!text(card().props.children).includes(notes[locale][0]));
+        // Unknown wording, including a sentence containing a generic note, is retained conservatively.
+        snapshot.message = originalMessage + ' · ' + alert;
+        assert.ok(text(card().props.children).includes(alert));
+        snapshot.message = originalMessage;
+        snapshot.entries = [];
+        assert.ok(text(card().props.children).includes(labels.empty));
+        for (const [error, loading, age, expected] of [
+          [undefined, false, 180_000, labels.stale],
+          [new BusFeedError('timeout'), false, 0, labels.errors.timeout],
+          [new BusFeedError('network'), false, 0, labels.errors.network],
+          [undefined, true, 0, labels.refreshing],
+        ]) {
+          sample = { snapshot, now: now + age, error, loading, refresh() {} };
+          assert.ok(text(card().props.children).includes(expected));
+        }
+      }
+    }
+  } finally {
+    hooks.useBusEta = original;
+    if (oldUnavailable === undefined) delete favorites.useUnavailableFavorites; else favorites.useUnavailableFavorites = oldUnavailable;
+    locale = 'zh-HK';
+  }
+  console.log('PASS: bilingual Home bus notes are compact; service states, two ETAs and full detail attribution remain');
+}
+
 async function checkHomeB2EtaSettlement() {
   delete stubs['@/components/saved-bus-ui'];
   const { HomeFavoriteBus, FavoriteBusRow } = load('components/saved-bus-ui');
@@ -1001,7 +1075,7 @@ async function checkHomeB2EtaSettlement() {
   console.log('PASS: Home B2 settles through real request, hook and card with parallel railway reads');
 }
 
-checkGeometryScreen().then(checkMapEtaPreview).then(checkLimitedServiceAndEtaStatus).then(checkAdultFares).then(checkHomeB2EtaSettlement).then(
+checkGeometryScreen().then(checkMapEtaPreview).then(checkLimitedServiceAndEtaStatus).then(checkAdultFares).then(checkHomeBusPresentation).then(checkHomeB2EtaSettlement).then(
   () => console.log('PASS: official geometry, selected-stop ETA requests, race isolation, retry, stale and unavailable states, and bilingual routing'),
   (error) => { console.error(error); process.exitCode = 1; },
 );

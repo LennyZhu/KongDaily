@@ -854,7 +854,11 @@ for (const locale of ['zh-HK', 'en']) {
     const forecastBody = (tree) => tree.find(({ type, props }) => type === 'View' && props.style?.borderTopWidth > 0);
     const bodyStyle = forecastBody(railNodes).props.style;
     assert.equal(bodyStyle, forecastBody(nodes).props.style, 'Light Rail and MTR use the same body style');
-    assert.equal(bodyStyle.paddingStart, undefined);
+    const badge = railNodes.find(({ type, props }) => type === 'View' && props.style?.width === 32);
+    const heading = railNodes.find(({ type }) => type === 'Pressable').props.style({ pressed: false })[0];
+    assert.equal(bodyStyle.paddingStart, badge.props.style.width + heading.gap,
+      'Every forecast starts at the station-name column, using the unchanged badge and gap');
+    assert.equal(bodyStyle.paddingEnd, undefined, 'The ETA right edge is unchanged');
     assert.equal(bodyStyle.paddingLeft, undefined);
     const forecasts = railNodes.filter(({ type, props }) => type === 'View' && props.style?.flexWrap === 'wrap');
     assert.equal(forecasts.length, 2);
@@ -902,6 +906,56 @@ for (const locale of ['zh-HK', 'en']) {
     const before = page.calls.length;
     assert.ok(text(page.render(homeFavorite('mtr', 'REMOVED', 'ADM'))).includes(page.copy.railwayFavorites.unavailable));
     assert.equal(page.calls.length, before, 'An orphaned favorite makes no request');
+  });
+}
+
+for (const locale of ['zh-HK', 'en']) {
+  test(`Home railway direction appears once below the header and survives non-ETA states (${locale})`, () => {
+    const page = homeRailUi(locale);
+    const textNodes = (nodes) => nodes.filter(({ type }) => type === 'AppText');
+    const mtr = { ...homeFavorite('mtr', 'ISL', 'ADM'), directionId: 'DOWN' };
+    const lr = { ...homeFavorite('light_rail', '751', '380'), directionId: '2' };
+    const cases = [
+      [mtr, locale === 'en' ? 'Kennedy Town' : '堅尼地城',
+        parseMtrForecast(body('ISL-ADM', [train('CHW')], [train('KET')]), 'ISL', 'ADM'),
+        parseMtrForecast(body('ISL-ADM'), 'ISL', 'ADM')],
+      [lr, locale === 'en' ? 'Yau Oi' : '友愛',
+        parseLightRailForecast(railBody(railPlatform(2, railTrain({ route_no: '751', dest_en: 'Yau Oi', dest_ch: '友愛' }))), '380'),
+        parseLightRailForecast(railBody(), '380')],
+    ];
+    for (const [favorite, destination, ready, empty] of cases) {
+      const label = page.copy.mtr.nextTrains.towards(destination);
+      const snapshots = [reading(ready), undefined, reading(empty), reading({ kind: 'failed' }),
+        reading({ kind: 'rateLimited' }), reading({ kind: 'unsupported' })];
+      for (const sample of snapshots) {
+        page.update(sample);
+        const nodes = page.render(favorite);
+        assert.equal(textNodes(nodes).filter(({ props }) => props.children === label).length, 1);
+        const header = nodes.find(({ type }) => type === 'Pressable');
+        const headerCopy = header.props.children[0].props.children[1];
+        assert.equal(headerCopy.props.children.filter((node) => node?.props).length, 2,
+          'Directed header contains only station and line; no empty caption container');
+        const lower = nodes.find(({ type, props }) => type === 'View' && props.style?.borderTopWidth > 0);
+        assert.ok(lower.props.style.paddingStart > 0);
+        assert.equal(lower.props.style.height, undefined);
+        assert.equal(lower.props.style.position, undefined);
+      }
+      page.update(reading(ready), clockAfter(180_000));
+      const stale = page.render(favorite);
+      assert.ok(textNodes(stale).some(({ props }) => props.children === label));
+      assert.ok(textNodes(stale).some(({ props }) => props.children === page.copy.homeRailway.status.stale));
+      page.resize(320, 2.5);
+      assert.ok(textNodes(stale).every(({ props }) => props.numberOfLines === undefined && props.maxFontSizeMultiplier === undefined));
+      // Legacy records remain undirected, with their compatibility marker instead of guessed direction.
+      page.update(reading(ready));
+      const legacy = page.render({ ...favorite, directionId: undefined });
+      assert.ok(textNodes(legacy).some(({ props }) => props.children === page.copy.railwayFavorites.legacyLabel));
+    }
+    page.update(reading(parseLightRailForecast(railBody(railPlatform(2,
+      railTrain({ route_no: '751', dest_en: 'Yau Oi', dest_ch: '友愛', stop: 1 }))), '380')));
+    const serviceIssue = page.render(lr);
+    assert.ok(textNodes(serviceIssue).some(({ props }) => props.children === page.copy.mtr.nextTrains.towards(locale === 'en' ? 'Yau Oi' : '友愛')));
+    assert.ok(textNodes(serviceIssue).some(({ props }) => props.children === page.copy.lightRail.nextTrains.serviceIssue));
   });
 }
 

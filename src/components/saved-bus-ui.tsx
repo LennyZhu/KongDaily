@@ -11,6 +11,18 @@ import { useHomeEtaRegistration, type RegisterHomeEtaRefresh } from '@/home-eta-
 import { useLanguage } from '@/language';
 import { colors, radius, space, touchTarget } from '@/theme';
 
+// Presentation only: keep the original provider notes in ETA details and source data.
+const routineEtaNotes = new Set([
+  '預計抵站時間會受實際交通狀況影響，請提早到達巴士站候車',
+  '預定班次根據總站開出時間表計算，實際開出時間可因車務安排調節',
+  'Actual arrival time can be affected by traffic conditions, please wait at the bus stop in advance',
+  'Scheduled arrival time is calculated from timetable, actual departure time may change subject to operational adjustment',
+]);
+
+function homeEtaNote(note: string | undefined) {
+  return note?.split(/\r?\n/).filter((line) => !routineEtaNotes.has(line.trim().replace(/[。.]$/, ''))).join('\n').trim();
+}
+
 export function FavoriteBusRow({ favorite, destination, trailing, children, compact = false, showServiceInfo = true }: {
   favorite: BusFavorite;
   destination?: string;
@@ -65,8 +77,10 @@ export function HomeFavoriteBus({ favorite, unavailable, registerRefresh }: {
   const [next, later] = unavailable ? [] : view.upcoming;
   const to = next?.destination && routePlaceName(next.destination, locale);
   const countdown = (minutes: number) => minutes === 0 ? eta.due : `${eta.minutes.prefix}${minutes}${eta.minutes.suffix}`;
-  const status = unavailable ? copy.busFavorites.unavailable : next ? undefined : view.status;
-  const note = unavailable ? undefined : view.notices[0] || (next && etaEntryNotes(next, locale));
+  const notices = view.notices.map(homeEtaNote).filter(Boolean);
+  const status = unavailable ? copy.busFavorites.unavailable : next ? undefined
+    : view.status === eta.remarksOnly && !notices.length ? eta.empty : view.status;
+  const note = unavailable ? undefined : notices[0] || (next && homeEtaNote(etaEntryNotes(next, locale)));
   const updating = loading && !!snapshot && !error && !unavailable;
   const errorText = unavailable ? undefined : view.errorText;
   const updateText = !next || errorText ? view.updateText : undefined;
