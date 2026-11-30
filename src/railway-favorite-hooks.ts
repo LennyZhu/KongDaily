@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
-import { listRailwayFavorites, railwayFavoriteId, resolveRailwayService, setRailwayFavorite,
+import { convertLegacyRailwayFavorite, listRailwayFavorites, railwayFavoriteId, resolveRailwayService, setRailwayFavorite,
   type RailwayFavorite, type RailwayFavoriteIdentity } from '@/railway-favorites';
 
 type State = {
@@ -84,4 +84,12 @@ export async function saveRailwayToHome(identity: RailwayFavoriteIdentity) {
     publish({ ...state, items: result.items, status: 'ready' });
     return result.outcome;
   } catch { return 'failed' as const; }
+}
+
+export async function convertSavedRailwayDirection(identity: RailwayFavoriteIdentity) {
+  try {
+    const items = await convertLegacyRailwayFavorite(identity);
+    publish({ ...state, items, status: 'ready' });
+    return true;
+  } catch { return false; }
 }

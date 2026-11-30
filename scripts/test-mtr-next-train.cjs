@@ -465,14 +465,15 @@ test('Home rail refresh follows the client retry deadline, pauses off-screen, an
 });
 
 function renderRailUi(locale, sample) {
-  let selected;
-  let initialized = false;
+  const states = [];
+  let cursor = 0;
   const requests = [];
   const copy = source('i18n').messages[locale];
   const load = sources({
     react: { useRef: (current) => ({ current }), useState(initial) {
-      if (!initialized) { initialized = true; selected = initial; }
-      return [selected, (value) => { selected = value; }];
+      const slot = cursor++;
+      if (!(slot in states)) states[slot] = initial;
+      return [states[slot], (value) => { states[slot] = value; }];
     } },
     'react-native': {
       ActivityIndicator: 'ActivityIndicator', Pressable: 'Pressable', View: 'View',
@@ -480,6 +481,7 @@ function renderRailUi(locale, sample) {
     },
     '@/components/ui': { AppText: 'AppText', Filters: 'Filters', Icon: 'Icon' },
     '@/components/railway-favorite-action': { RailwayStationHeading: 'RailwayStationHeading' },
+    '@/components/railway-direction-choice': { RailwayDirectionChoice: 'RailwayDirectionChoice' },
     '@/language': { useLanguage: () => ({ copy, locale }) },
     '@/mtr-next-train-hooks': { useMtrNextTrains(line, station) {
       requests.push([line, station]);
@@ -487,17 +489,70 @@ function renderRailUi(locale, sample) {
     } },
   });
   function elements(node) {
-    if (Array.isArray(node)) return node.flatMap(elements);
+    if (Array.isArray(node)) {
+      const keys = node.filter((child) => child?.key != null).map((child) => child.key);
+      assert.equal(new Set(keys).size, keys.length, `Duplicate sibling keys in rendered JSX: ${keys.join(', ')}`);
+      return node.flatMap(elements);
+    }
     if (!node?.props) return [];
-    return [node, ...elements(node.type.name === 'ForecastCard' ? node.type(node.props) : node.props.children)];
+    return [node, ...elements(['ForecastCard', 'RailwayForecastHeading'].includes(node.type.name) ? node.type(node.props) : node.props.children)];
   }
   return {
     requests, copy: copy.mtr.nextTrains,
-    render(stationCode, initialLine) {
-      return elements(load('components/mtr-next-trains').MtrNextTrains({ station: findMtrStation(stationCode), initialLine }));
+    render(stationCode, initialLine, initialDirection) {
+      cursor = 0;
+      return elements(load('components/mtr-next-trains').MtrNextTrains({ station: findMtrStation(stationCode), initialLine, initialDirection }));
     },
   };
 }
+
+test('railway sibling keys stay unique for legacy/new TML favorites and stable across direction changes', () => {
+  for (const locale of ['zh-HK', 'en']) {
+    for (const initialDirection of [undefined, 'UP', 'DOWN']) {
+      const ui = renderRailUi(locale, reading({ kind: 'failed' }));
+      let nodes = ui.render('TIS', 'TML', initialDirection);
+      if (initialDirection) {
+        assert.equal(nodes.some(({ type }) => type === 'RailwayDirectionChoice'), false);
+        const forecastKey = nodes.find(({ type }) => type.name === 'ForecastCard').key;
+        nodes.find(({ type }) => type.name === 'RailwayForecastHeading').props.onViewAll();
+        nodes = ui.render('TIS', 'TML', initialDirection);
+        assert.equal(nodes.find(({ type }) => type.name === 'ForecastCard').key, forecastKey);
+      }
+      const chooser = nodes.find(({ type }) => type === 'RailwayDirectionChoice');
+      const forecast = nodes.find(({ type }) => type.name === 'ForecastCard');
+      assert.notEqual(chooser.key, forecast.key);
+      assert.equal(chooser.props.selected, initialDirection);
+      const originalKeys = [chooser.key, forecast.key];
+      for (const direction of ['UP', 'DOWN', 'UP']) {
+        nodes.find(({ type }) => type === 'RailwayDirectionChoice').props.onSelect(direction);
+        nodes = ui.render('TIS', 'TML', initialDirection);
+        assert.deepEqual([nodes.find(({ type }) => type === 'RailwayDirectionChoice').key,
+          nodes.find(({ type }) => type.name === 'ForecastCard').key], originalKeys,
+        'Choosing a saved direction must not remount the selector or full forecast');
+        assert.deepEqual(nodes.find(({ type }) => type === 'RailwayStationHeading').props.identity,
+          { mode: 'mtr', lineId: 'TML', stationId: 'TIS', directionId: direction });
+      }
+      const otherStation = renderRailUi(locale, reading({ kind: 'failed' })).render('TUM', 'TML');
+      assert.notEqual(otherStation.find(({ type }) => type === 'RailwayDirectionChoice').key, originalKeys[0]);
+      assert.notEqual(otherStation.find(({ type }) => type.name === 'ForecastCard').key, originalKeys[1]);
+    }
+  }
+});
+
+test('railway sibling keys change with interchange line while direction selection resets', () => {
+  const ui = renderRailUi('en', reading({ kind: 'failed' }));
+  let before = ui.render('ADM', 'ISL', 'UP');
+  before.find(({ type }) => type.name === 'RailwayForecastHeading').props.onViewAll();
+  before = ui.render('ADM', 'ISL', 'UP');
+  before.find(({ type }) => type === 'Filters').props.onSelect('EAL');
+  const after = ui.render('ADM', 'ISL', 'UP');
+  for (const type of ['RailwayDirectionChoice', 'ForecastCard']) {
+    const row = (nodes) => nodes.find((node) => typeof node.type === 'string' ? node.type === type : node.type.name === type);
+    assert.notEqual(row(before).key, row(after).key);
+  }
+  assert.equal(after.find(({ type }) => type === 'RailwayDirectionChoice').props.selected, undefined);
+  assert.equal(after.find(({ type }) => type === 'RailwayStationHeading').props.identity, undefined);
+});
 
 test('rail preview asks for the line at shared stations and never fetches an invalid context', () => {
   const shared = renderRailUi('en', reading({ kind: 'failed' }));
@@ -785,8 +840,7 @@ for (const locale of ['zh-HK', 'en']) {
     const content = text(nodes);
     assert.ok(!content.includes(page.copy.mtr.nextTrains.title), 'Home omits the standalone ETA heading');
     assert.equal(nodes.filter(({ type }) => type === 'Pressable').length, 1);
-    for (const label of [page.copy.homeRailway.direction('UP'), page.copy.homeRailway.direction('DOWN'),
-      page.copy.mtr.nextTrains.arrival, page.copy.mtr.nextTrains.departure,
+    for (const label of [page.copy.mtr.nextTrains.arrival, page.copy.mtr.nextTrains.departure,
       locale === 'en' ? 'Hung Hom' : '紅磡', locale === 'en' ? 'Lo Wu' : '羅湖']) assert.ok(content.includes(label), label);
     nodes.find(({ type, props }) => type === 'Pressable' && !props.accessibilityLabel).props.onPress();
     assert.deepEqual(page.routes.at(-1), { pathname: '/mtr/[kind]', params: { kind: 'station', code: 'HUH', line: 'EAL' } });
@@ -1126,6 +1180,249 @@ if (process.env.LIGHT_RAIL_PROBE_DIR) {
       assert.ok(view.platforms.every(({ trains }) => trains.length > 0));
       if (id === '250') assert.deepEqual(view.platforms.map(({ trains }) => trains.length), [4, 5]);
       if (id === '920') assert.ok(view.platforms[0].trains.every(({ event, route }) => event === 'departure' && route.code === '505'));
+    }
+  });
+}
+
+test('direction catalog is independent of live ETA, with official MTR bounds, termini, branches and honest unresolved stations', () => {
+  const { railwayDirections } = source('railway-directions');
+  const directions = (mode, lineId, stationId) => railwayDirections({ mode, lineId, stationId });
+  assert.deepEqual(directions('mtr', 'TML', 'TIS').map(({ id, zh }) => [id, zh]), [['UP', '屯門'], ['DOWN', '烏溪沙']]);
+  assert.deepEqual(directions('mtr', 'ISL', 'KET').map(({ id }) => id), ['UP']);
+  assert.deepEqual(directions('mtr', 'ISL', 'CHW').map(({ id }) => id), ['DOWN']);
+  assert.deepEqual(directions('mtr', 'DRL', 'DIS').map(({ id, en }) => [id, en]), [['UP', 'Sunny Bay']]);
+  assert.equal(directions('mtr', 'EAL', 'ADM')[0].zh, '羅湖／落馬洲');
+  assert.deepEqual(directions('mtr', 'TKL', 'LHP').map(({ id, zh }) => [id, zh]), [['DOWN', '北角']]);
+  assert.deepEqual(directions('mtr', 'EAL', 'RAC'), [], 'No CSV station order at Racecourse: never invent one');
+  assert.deepEqual(directions('light_rail', '751', '380').map(({ id, zh }) => [id, zh]), [['1', '天逸'], ['2', '友愛']]);
+  assert.deepEqual(directions('light_rail', '610', '1').map(({ id }) => id), ['1']);
+  for (const code of ['705', '706']) {
+    for (const stationId of ['430', '500', '510']) assert.deepEqual(directions('light_rail', code, stationId).map(({ id }) => id), ['loop']);
+  }
+});
+
+test('direction-level Home previews never substitute an opposite direction and keep short-turn/platform/event semantics', () => {
+  const payload = parseMtrForecast(body('EAL-HUH', [train('SHT', '1', { timeType: 'D', plat: '3' })],
+    [train('ADM', '1', { timeType: 'A' })]), 'EAL', 'HUH');
+  const up = homeMtrPreview(reading(payload), start, { mode: 'mtr', lineId: 'EAL', stationId: 'HUH', directionId: 'UP' });
+  assert.deepEqual(up.groups.map(({ direction, trains }) => [direction, trains[0].destination, trains[0].timeType, trains[0].platform]), [['UP', 'SHT', 'departure', '3']]);
+  assert.deepEqual(homeMtrPreview(reading(payload), start, { mode: 'mtr', lineId: 'EAL', stationId: 'HUH', directionId: 'DOWN' }).groups.map(({ direction }) => direction), ['DOWN']);
+  const { mtrMatchesDirection } = source('railway-directions');
+  assert.equal(mtrMatchesDirection({ mode: 'mtr', lineId: 'EAL', stationId: 'SHT', directionId: 'UP' }, 'UP', 'SHT'), false, 'A train terminating here is not onward boarding');
+  assert.equal(mtrMatchesDirection({ mode: 'mtr', lineId: 'TKL', stationId: 'LHP', directionId: 'DOWN' }, 'DOWN', 'NOP'), true, 'Official branch joins continue in the same direction');
+  assert.equal(mtrMatchesDirection({ mode: 'mtr', lineId: 'TKL', stationId: 'TKO', directionId: 'UP' }, 'UP', 'LHP'), true);
+  assert.equal(mtrMatchesDirection({ mode: 'mtr', lineId: 'EAL', stationId: 'HUH', directionId: 'UP' }, 'UP', 'UNVERIFIED'), false);
+  const oppositeOnly = reading(parseMtrForecast(body('EAL-HUH', [], [train('ADM')]), 'EAL', 'HUH'));
+  assert.equal(homeMtrPreview(oppositeOnly, start, { mode: 'mtr', lineId: 'EAL', stationId: 'HUH', directionId: 'UP' }).kind, 'empty');
+  assert.equal(homeMtrPreview(reading(payload), clockAfter(60_000), { mode: 'mtr', lineId: 'EAL', stationId: 'HUH', directionId: 'UP' }).kind, 'stale');
+  const trainFor = (en, zh, route_no = '751', extra = {}) => railTrain({ route_no, dest_en: en, dest_ch: zh, ...extra });
+  const live = reading(parseLightRailForecast(railBody(
+    railPlatform(1, trainFor('Tin Yat', '天逸'), trainFor('Tin Yat', '天逸', '614')),
+    railPlatform(2, trainFor('Yau Oi', '友愛', '751', { arrival_departure: 'D' }))), '380'));
+  const service = { mode: 'light_rail', lineId: '751', stationId: '380', directionId: '1' };
+  const one = homeLightRailPreview(live, start, '751', service);
+  assert.deepEqual(one.platforms.map(({ id, train }) => [id, train.destination.zh, train.route.code]), [[1, '天逸', '751']]);
+  assert.deepEqual(homeLightRailPreview(live, start, '751', { ...service, directionId: '2' }).platforms.map(({ id, train }) => [id, train.event]), [[2, 'departure']]);
+  const { lightRailMatchesDirection } = source('railway-directions');
+  const parsed = (en, zh, extra = {}) => parseLightRailForecast(railBody(railPlatform(1, trainFor(en, zh, '751', extra))), '380').platforms[0].trains[0];
+  assert.equal(lightRailMatchesDirection(service, parsed('Tin Shui Wai', '天水圍')), true, 'A verified downstream short turn is retained');
+  assert.equal(lightRailMatchesDirection(service, parsed('Yau Oi', '友愛')), false);
+  assert.equal(lightRailMatchesDirection(service, parsed('Tin Yat', '友愛')), false, 'Conflicting bilingual destinations are not guessed');
+  assert.equal(lightRailMatchesDirection(service, parsed('Unknown terminal', '未知')), false);
+  assert.equal(lightRailMatchesDirection(service, parsed('Tin Yat', '天逸', { special: 1 })), false);
+  const onlyWrong = reading(parseLightRailForecast(railBody(railPlatform(2, trainFor('Yau Oi', '友愛'))), '380'));
+  assert.equal(homeLightRailPreview(onlyWrong, start, '751', service).kind, 'empty');
+});
+
+test('opposing saved directions share one request per MTR pair and Light Rail station', async () => {
+  let mtrRequests = 0;
+  const mtrRead = createMtrNextTrainClient({ clock: () => start, request: async () => {
+    mtrRequests++;
+    return new Response(JSON.stringify(body('ISL-ADM', [train('CHW')], [train('KET')])));
+  } });
+  const [mtrUp, mtrDown] = await Promise.all([mtrRead('ISL', 'ADM'), mtrRead('ISL', 'ADM')]);
+  assert.equal(mtrRequests, 1);
+  assert.equal(homeMtrPreview(mtrUp, start, { mode: 'mtr', lineId: 'ISL', stationId: 'ADM', directionId: 'UP' }).groups[0].trains[0].destination, 'CHW');
+  assert.equal(homeMtrPreview(mtrDown, start, { mode: 'mtr', lineId: 'ISL', stationId: 'ADM', directionId: 'DOWN' }).groups[0].trains[0].destination, 'KET');
+  let lrRequests = 0;
+  const lrRead = createLightRailNextTrainClient({ clock: () => start, request: async () => {
+    lrRequests++;
+    return new Response(JSON.stringify(railBody(
+      railPlatform(1, railTrain({ route_no: '751', dest_en: 'Tin Yat', dest_ch: '天逸' })),
+      railPlatform(2, railTrain({ route_no: '751', dest_en: 'Yau Oi', dest_ch: '友愛' })))));
+  } });
+  const [lrUp, lrDown] = await Promise.all([lrRead('380'), lrRead('380')]);
+  assert.equal(lrRequests, 1);
+  for (const [sample, directionId, terminal] of [[lrUp, '1', '天逸'], [lrDown, '2', '友愛']]) {
+    const service = { mode: 'light_rail', lineId: '751', stationId: '380', directionId };
+    assert.equal(homeLightRailPreview(sample, start, '751', service).platforms[0].train.destination.zh, terminal);
+  }
+  await lrRead('380');
+  assert.equal(lrRequests, 1, 'Both direction cards keep the existing station cache');
+});
+
+for (const locale of ['zh-HK', 'en']) {
+  test(`direction Home cards keep readable bilingual labels and scoped navigation (${locale})`, () => {
+    const page = homeRailUi(locale, reading(parseMtrForecast(body('ISL-ADM', [train('CHW')], [train('KET')]), 'ISL', 'ADM')));
+    const favorite = { ...homeFavorite('mtr', 'ISL', 'ADM'), directionId: 'DOWN' };
+    const texts = (nodes) => nodes.filter(({ type }) => type === 'AppText').map(({ props }) => props.children).join('\n');
+    const nodes = page.render(favorite);
+    const text = texts(nodes);
+    assert.ok(text.includes(locale === 'en' ? 'Kennedy Town' : '堅尼地城'));
+    assert.ok(!text.includes(locale === 'en' ? 'Chai Wan' : '柴灣'));
+    assert.ok(!/\bUP\b|\bDOWN\b/.test(text));
+    nodes.find(({ type }) => type === 'Pressable').props.onPress();
+    assert.deepEqual(page.routes.at(-1).params, { kind: 'station', code: 'ADM', line: 'ISL', direction: 'DOWN' });
+    page.resize(320, 2.5);
+    assert.ok(page.render(favorite).filter(({ type }) => type === 'AppText').every(({ props }) => props.numberOfLines === undefined));
+    page.update(reading(parseLightRailForecast(railBody(
+      railPlatform(1, railTrain({ route_no: '751', dest_en: 'Tin Yat', dest_ch: '天逸' })),
+      railPlatform(2, railTrain({ route_no: '751', dest_en: 'Yau Oi', dest_ch: '友愛' }))), '380')));
+    const lr = { ...homeFavorite('light_rail', '751', '380'), directionId: '2' };
+    const lrNodes = page.render(lr);
+    assert.ok(texts(lrNodes).includes(locale === 'en' ? 'Yau Oi' : '友愛'));
+    assert.ok(!texts(lrNodes).includes(locale === 'en' ? 'Tin Yat' : '天逸'));
+    assert.ok(!lrNodes.some(({ type, props }) => type === 'Pressable' && props.accessibilityLabel === page.copy.lightRail.nextTrains.refresh));
+    lrNodes.find(({ type }) => type === 'Pressable').props.onPress();
+    assert.deepEqual(page.routes.at(-1).params, { kind: 'stop', id: '380', route: '751', direction: '2' });
+  });
+}
+
+for (const locale of ['zh-HK', 'en']) {
+  test(`confirmed TML navigation scopes detail forecasts and offers a non-mutating all-directions view (${locale})`, () => {
+    const sample = reading(parseMtrForecast(body('TML-TIS', [train('TUM', '1'), train('TUM', '2')], [train('WKS')]), 'TML', 'TIS'));
+    const labels = source('i18n').messages[locale];
+    const texts = (nodes) => nodes.filter(({ type }) => type === 'AppText').map(({ props }) => props.children).flat().join('\n');
+    for (const [directionId, destination, opposite] of [['UP', 'Tuen Mun', 'Wu Kai Sha'], ['DOWN', 'Wu Kai Sha', 'Tuen Mun']]) {
+      const ui = renderRailUi(locale, sample);
+      let nodes = ui.render('TIS', 'TML', directionId);
+      const heading = nodes.find(({ type }) => type === 'RailwayStationHeading');
+      assert.equal(heading.props.identity.directionId, directionId);
+      assert.ok(heading.props.context.includes(locale === 'en' ? destination : directionId === 'UP' ? '屯門' : '烏溪沙'));
+      assert.ok(!nodes.some(({ type }) => type === 'RailwayDirectionChoice' || type === 'Filters'));
+      assert.ok(texts(nodes).includes(locale === 'en' ? destination : directionId === 'UP' ? '屯門' : '烏溪沙'));
+      assert.ok(!texts(nodes).includes(locale === 'en' ? opposite : directionId === 'UP' ? '烏溪沙' : '屯門'));
+      const all = nodes.find(({ type, props }) => type === 'Pressable' && props.accessibilityLabel === labels.railwayFavorites.viewAllDirections);
+      assert.ok(all.props.style.minHeight >= 44 && all.props.style.minWidth >= 44);
+      const forecastKey = nodes.find(({ type }) => type.name === 'ForecastCard').key;
+      all.props.onPress();
+      nodes = ui.render('TIS', 'TML', directionId);
+      assert.equal(nodes.find(({ type }) => type.name === 'ForecastCard').key, forecastKey);
+      assert.ok(texts(nodes).includes(locale === 'en' ? destination : directionId === 'UP' ? '屯門' : '烏溪沙'));
+      assert.ok(texts(nodes).includes(locale === 'en' ? opposite : directionId === 'UP' ? '烏溪沙' : '屯門'));
+      assert.equal(nodes.find(({ type }) => type === 'RailwayDirectionChoice').props.selected, directionId);
+      assert.equal(nodes.find(({ type }) => type === 'RailwayStationHeading').props.identity.directionId, directionId);
+      nodes.find(({ type }) => type === 'RailwayDirectionChoice').props.onSelect(directionId === 'UP' ? 'DOWN' : 'UP');
+      nodes = ui.render('TIS', 'TML', directionId);
+      assert.equal(nodes.find(({ type }) => type === 'RailwayStationHeading').props.identity.directionId, directionId === 'UP' ? 'DOWN' : 'UP');
+      assert.equal(nodes.find(({ type }) => type.name === 'ForecastCard').props.directionService, undefined,
+        'Ordinary mode retains full forecasts while the user chooses a different favorite');
+    }
+  });
+}
+
+test('detail direction validation rejects invalid termini, Racecourse and direction-only parameters without guessing', () => {
+  const { railwayPatternDirection, railwayDirections } = source('railway-directions');
+  const pair = (mode, lineId, stationId) => ({ mode, lineId, stationId });
+  assert.equal(railwayPatternDirection(pair('mtr', 'TML', 'TIS'), 'UT'), 'UP');
+  assert.equal(railwayPatternDirection(pair('mtr', 'TML', 'TIS'), 'DT'), 'DOWN');
+  assert.equal(railwayPatternDirection(pair('mtr', 'TML', 'TUM'), 'UT'), undefined);
+  assert.equal(railwayPatternDirection(pair('mtr', 'EAL', 'RAC'), 'UT'), undefined);
+  assert.equal(railwayPatternDirection(pair('mtr', 'EAL', 'ADM'), 'LMC-UT'), 'UP');
+  assert.equal(railwayPatternDirection(pair('light_rail', '751', '380'), '1'), '1');
+  assert.equal(railwayPatternDirection(pair('light_rail', '751', '380'), '2'), '2');
+  for (const route of ['705', '706']) for (const pattern of ['1', '2']) {
+    const station = source('light-rail-static').findLightRailRoute(route).patterns.find(({ direction }) => direction === pattern).visits[0].stopId;
+    assert.equal(railwayPatternDirection(pair('light_rail', route, station), pattern), 'loop');
+  }
+  assert.equal(railwayPatternDirection(pair('light_rail', '761P', '550'), '2'), undefined,
+    'Consecutive duplicate terminal visits do not establish onward boarding');
+  assert.deepEqual(railwayDirections(pair('light_rail', '761P', '550')).map(({ id }) => id), ['1']);
+  for (const [station, line, direction] of [['TUM', 'TML', 'UP'], ['RAC', 'EAL', 'DOWN'], ['ADM', 'AEL', 'UP'], ['TIS', undefined, 'UP']]) {
+    const nodes = renderRailUi('en').render(station, line, direction);
+    assert.equal(nodes.find(({ type }) => type === 'RailwayStationHeading').props.identity, undefined);
+    assert.equal(nodes.find(({ type }) => type.name === 'RailwayForecastHeading').props.onViewAll, undefined);
+  }
+  // No live ETA is needed to inherit a verified boarding direction, including a one-direction origin.
+  const valid = renderRailUi('en').render('DIS', 'DRL', 'UP');
+  assert.equal(valid.find(({ type }) => type === 'RailwayStationHeading').props.identity.directionId, 'UP');
+  assert.ok(!valid.some(({ type }) => type === 'RailwayDirectionChoice'));
+});
+
+test('direction detail projections preserve complete matching trains, route strictness, empty/failed/stale semantics', () => {
+  const { mtrDirectionView, lightRailDirectionView } = source('railway-directions');
+  const mtr = { mode: 'mtr', lineId: 'EAL', stationId: 'HUH', directionId: 'UP' };
+  const view = mtrForecastView(reading(parseMtrForecast(body('EAL-HUH', [train('LOW', '1'), train('SHT', '2')], [train('ADM')]), 'EAL', 'HUH')), start);
+  assert.equal(mtrDirectionView(view, mtr).groups[0].trains.length, 2, 'Details do not inherit Home’s one-train limit');
+  assert.equal(mtrDirectionView({ ...view, groups: view.groups.filter(({ direction }) => direction === 'DOWN') }, mtr).kind, 'empty');
+  assert.equal(mtrDirectionView(view), view);
+  const rail = { mode: 'light_rail', lineId: '751', stationId: '380', directionId: '1' };
+  const lr = lightRailForecastView(reading(parseLightRailForecast(railBody(
+    railPlatform(1, railTrain({ route_no: '751', dest_ch: '天逸', dest_en: 'Tin Yat' }),
+      railTrain({ route_no: '751', dest_ch: '天水圍', dest_en: 'Tin Shui Wai' }),
+      railTrain({ route_no: '751', dest_ch: '天逸', dest_en: 'Tin Yat', special: 1 })),
+    railPlatform(2, railTrain({ route_no: '751', dest_ch: '友愛', dest_en: 'Yau Oi' }),
+      railTrain({ route_no: '614', dest_ch: '天逸', dest_en: 'Tin Yat' }))), '380')), start);
+  assert.deepEqual(lightRailDirectionView(lr, rail).platforms.map(({ id, trains }) => [id, trains.length]), [[1, 2]]);
+  assert.equal(lightRailDirectionView(lr), lr);
+  assert.equal(lightRailDirectionView({ ...lr, platforms: lr.platforms.filter(({ id }) => id === 2) }, rail).kind, 'empty');
+  for (const status of [{ kind: 'failed' }, { kind: 'stale' }, { kind: 'rateLimited' }, { kind: 'special' }, { kind: 'suspended' }]) {
+    assert.equal(mtrDirectionView(status, mtr), status);
+    assert.equal(lightRailDirectionView(status, rail), status);
+  }
+});
+
+for (const locale of ['zh-HK', 'en']) {
+  test(`Light Rail confirmed details filter by actual route/direction while keeping View all and refresh (${locale})`, () => {
+    const copy = source('i18n').messages[locale];
+    let all = 0;
+    let refreshed = 0;
+    let sample = reading(parseLightRailForecast(railBody(
+      railPlatform(1, railTrain({ route_no: '751', dest_en: 'Tin Yat', dest_ch: '天逸' })),
+      railPlatform(2, railTrain({ route_no: '751', dest_en: 'Yau Oi', dest_ch: '友愛', arrival_departure: 'D' }),
+        railTrain({ route_no: '614', dest_en: 'Tin Yat', dest_ch: '天逸' }))), '380'));
+    const load = sources({
+      'react-native': { ActivityIndicator: 'ActivityIndicator', Pressable: 'Pressable', View: 'View', StyleSheet: { create: (value) => value } },
+      '@/components/ui': { AppText: 'AppText', Icon: 'Icon' },
+      '@/language': { useLanguage: () => ({ copy, locale }) },
+      '@/light-rail-next-train-hooks': { useLightRailNextTrains(station) {
+        assert.equal(station, '380');
+        return { reading: sample, now: start, busy: false, refresh() { refreshed++; } };
+      } },
+    });
+    function elements(node) {
+      if (Array.isArray(node)) {
+        const keys = node.filter((row) => row?.key != null).map((row) => row.key);
+        assert.equal(new Set(keys).size, keys.length);
+        return node.flatMap(elements);
+      }
+      if (!node?.props) return [];
+      return [node, ...elements(node.type.name === 'RailwayForecastHeading' ? node.type(node.props) : node.props.children)];
+    }
+    const text = (nodes) => nodes.filter(({ type }) => type === 'AppText').map(({ props }) => props.children).flat().join('\n');
+    const view = (directionService) => elements(load('components/light-rail-next-trains').LightRailNextTrains({
+      stationId: '380', selectedRoute: '751', directionService, ...(directionService ? { onViewAll: () => { all++; } } : {}),
+    }));
+    const service = { mode: 'light_rail', lineId: '751', stationId: '380', directionId: '2' };
+    let nodes = view(service);
+    assert.ok(text(nodes).includes(locale === 'en' ? 'Yau Oi' : '友愛'));
+    assert.ok(!text(nodes).includes(locale === 'en' ? 'Tin Yat' : '天逸'));
+    assert.ok(!text(nodes).includes('614'));
+    assert.ok(!text(nodes).includes(copy.railwayFavorites.routeContext('751')));
+    assert.ok(text(nodes).includes(copy.lightRail.nextTrains.platform(2)));
+    assert.ok(text(nodes).includes(copy.lightRail.nextTrains.departure));
+    nodes.find(({ type, props }) => type === 'Pressable' && props.accessibilityLabel === copy.railwayFavorites.viewAllDirections).props.onPress();
+    assert.equal(all, 1);
+    nodes.find(({ type, props }) => type === 'Pressable' && props.accessibilityLabel === copy.lightRail.nextTrains.refresh).props.onPress();
+    assert.equal(refreshed, 1);
+    nodes = view();
+    assert.ok(text(nodes).includes(locale === 'en' ? 'Yau Oi' : '友愛'));
+    assert.ok(text(nodes).includes(locale === 'en' ? 'Tin Yat' : '天逸'));
+    assert.ok(text(nodes).includes('614'));
+    for (const kind of ['failed', 'rateLimited', 'stale', 'empty']) {
+      sample = reading(kind === 'empty' ? parseLightRailForecast(railBody(), '380') : { kind });
+      nodes = view(service);
+      assert.ok(text(nodes).includes(kind === 'empty' ? copy.railwayFavorites.noDirectionPredictions : copy.lightRail.nextTrains[kind]));
     }
   });
 }

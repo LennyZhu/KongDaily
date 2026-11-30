@@ -11,12 +11,13 @@ import { useHomeEtaRegistration, type RegisterHomeEtaRefresh } from '@/home-eta-
 import { useLanguage } from '@/language';
 import { colors, radius, space, touchTarget } from '@/theme';
 
-export function FavoriteBusRow({ favorite, destination, trailing, children, compact = false }: {
+export function FavoriteBusRow({ favorite, destination, trailing, children, compact = false, showServiceInfo = true }: {
   favorite: BusFavorite;
   destination?: string;
   trailing?: ReactNode;
   children?: ReactNode;
   compact?: boolean;
+  showServiceInfo?: boolean;
 }) {
   const router = useRouter();
   const { copy, locale } = useLanguage();
@@ -35,10 +36,12 @@ export function FavoriteBusRow({ favorite, destination, trailing, children, comp
         <View style={[styles.copy, compact && styles.compactCopy]}>
           <AppText variant="homeCardTitle">{compact ? `${target.number} · ${stop}` : stop}</AppText>
           <AppText variant="detail">{to ? copy.busDetail.towards(to) : direction}</AppText>
-          <AppText variant="brandSubtitle" tone="muted">
+          {showServiceInfo && <AppText variant="brandSubtitle" tone="muted">
             {operator} · {copy.busDetail.stopOrder(target.stopSeq)}
             {target.source === 'kmbLwb' && target.serviceType !== '1' ? ` · ${copy.bus.service(target.serviceType)}` : ''}
-          </AppText>
+          </AppText>}
+          {!showServiceInfo && target.source === 'kmbLwb' && target.serviceType !== '1' &&
+            <AppText variant="brandSubtitle" tone="muted">{copy.bus.service(target.serviceType)}</AppText>}
           {compact && children}
         </View>
         {trailing}
@@ -70,7 +73,7 @@ export function HomeFavoriteBus({ favorite, unavailable, registerRefresh }: {
 
   return (
     <View style={savedBusStyles.card}>
-      <FavoriteBusRow favorite={favorite} destination={to} trailing={next && (
+      <FavoriteBusRow favorite={favorite} showServiceInfo={false} destination={to} trailing={next && (
         <View style={styles.arrivals}>
           <AppText variant="title" tone="primary" style={styles.countdown}>{countdown(next.minutes)}</AppText>
           {later && <AppText variant="brandSubtitle" tone="muted" style={styles.countdown}>{countdown(later.minutes)}</AppText>}

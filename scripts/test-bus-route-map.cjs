@@ -893,7 +893,7 @@ function checkAdultFares() {
 
 async function checkHomeB2EtaSettlement() {
   delete stubs['@/components/saved-bus-ui'];
-  const { HomeFavoriteBus } = load('components/saved-bus-ui');
+  const { HomeFavoriteBus, FavoriteBusRow } = load('components/saved-bus-ui');
   const { createMtrNextTrainClient } = load('mtr-next-train-client');
   const target = { source: 'nlb', number: 'B2', routeId: '37', stopId: '152', stopSeq: 3 };
   const props = { favorite: { target, station: { zh: '測試站', en: 'Test stop' }, destination: { zh: '總站', en: 'Terminus' } }, unavailable: false };
@@ -906,11 +906,28 @@ async function checkHomeB2EtaSettlement() {
     global.__DEV__ = false;
     locale = 'zh-HK';
     mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: Date.parse('2026-11-22T15:00:00+08:00') });
+    // Home suppresses the auxiliary row for every operator; Saved/detail defaults remain intact.
+    for (const language of ['zh-HK', 'en']) {
+      locale = language;
+      for (const source of ['nlb', 'citybus', 'kmbLwb']) {
+        const favorite = { ...props.favorite, target: { ...target, source, direction: 'outbound', serviceType: '1' } };
+        const texts = (tree) => elements(tree).filter(({ type }) => type === 'AppText').map(({ props }) => props.children).flat().join('');
+        const full = texts(render(FavoriteBusRow, { favorite }));
+        const home = texts(render(FavoriteBusRow, { favorite, showServiceInfo: false }));
+        assert.ok(full.includes(messages[locale].bus.sources[source]));
+        assert.ok(!home.includes(messages[locale].bus.sources[source]));
+        assert.ok(!home.includes(messages[locale].busDetail.stopOrder(target.stopSeq)));
+        assert.ok(home.includes(favorite.station[locale === 'en' ? 'en' : 'zh']));
+        assert.deepEqual(favorite.target.stopSeq, target.stopSeq);
+      }
+    }
+    locale = 'zh-HK';
     const labels = messages[locale].busEta;
     const countdown = labels.minutes.prefix + '3' + labels.minutes.suffix;
     const flush = () => new Promise(setImmediate);
     const cardText = () => {
       const row = elements(render(HomeFavoriteBus, props)).find(({ type }) => type.name === 'FavoriteBusRow');
+      assert.equal(row.props.showServiceInfo, false);
       return elements([row.props.trailing, row.props.children]).filter(({ type }) => type === 'AppText').map(({ props }) => props.children);
     };
     for (const [scenario, expected] of [

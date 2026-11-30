@@ -4,6 +4,7 @@ import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Icon } from '@/components/ui';
 import { useLanguage } from '@/language';
 import { findLightRailStop, type LightRailEntry, type LightRailPattern, type LightRailStop } from '@/light-rail-static';
+import { railwayDirection } from '@/railway-directions';
 import { colors, radius, space, touchTarget } from '@/theme';
 
 export function lightRailEndpoints(pattern: LightRailPattern, locale: 'zh-HK' | 'en') {
@@ -12,8 +13,8 @@ export function lightRailEndpoints(pattern: LightRailPattern, locale: 'zh-HK' | 
   if (first && last) return locale === 'en' ? `${first.en} → ${last.en}` : `${first.zh} → ${last.zh}`;
 }
 
-export function LightRailEntryRow({ entry, sequence, nearby, routeId }: {
-  entry: LightRailEntry; sequence?: number; nearby?: { boarding: LightRailStop; distance: string }; routeId?: string;
+export function LightRailEntryRow({ entry, sequence, nearby, routeId, directionId }: {
+  entry: LightRailEntry; sequence?: number; nearby?: { boarding: LightRailStop; distance: string }; routeId?: string; directionId?: string;
 }) {
   const { copy, locale } = useLanguage();
   const router = useHomeTransitRouter();
@@ -22,6 +23,7 @@ export function LightRailEntryRow({ entry, sequence, nearby, routeId }: {
   const title = isRoute ? labels.route(entry.id) : locale === 'en' ? entry.en : entry.zh;
   const detail = isRoute ? (entry.circular ? labels.circular : lightRailEndpoints(entry.patterns[0], locale))
     : locale === 'en' ? entry.zh : entry.en;
+  const direction = !isRoute && routeId ? railwayDirection({ mode: 'light_rail', lineId: routeId, stationId: entry.id, directionId }) : undefined;
 
   return (
     <Pressable accessibilityRole="button" onPress={() => {
@@ -29,6 +31,7 @@ export function LightRailEntryRow({ entry, sequence, nearby, routeId }: {
       router.push({ pathname: '/light-rail/[kind]', params: {
         kind: isRoute ? 'route' : 'stop', id: entry.id,
         ...(!isRoute && routeId && entry.routes.includes(routeId) ? { route: routeId } : {}),
+        ...(direction ? { direction: direction.id } : {}),
       } });
     }} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       {sequence === undefined

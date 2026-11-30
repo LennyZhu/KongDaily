@@ -1,10 +1,13 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Icon } from '@/components/ui';
+import { RailwayForecastHeading } from '@/components/railway-forecast-heading';
 import type { Messages } from '@/i18n';
 import { useLanguage } from '@/language';
 import { useLightRailNextTrains } from '@/light-rail-next-train-hooks';
 import { lightRailForecastView, type LightRailTrain } from '@/light-rail-realtime';
+import { lightRailDirectionView } from '@/railway-directions';
+import type { RailwayFavoriteIdentity } from '@/railway-favorites';
 import { formatHongKongTime } from '@/next-train-time';
 import { colors, radius, space, touchTarget } from '@/theme';
 
@@ -22,19 +25,21 @@ export function lightRailTimeText(train: LightRailTrain, labels: Labels) {
   }
 }
 
-export function LightRailNextTrains({ stationId, selectedRoute }: { stationId: string; selectedRoute?: string }) {
+export function LightRailNextTrains({ stationId, selectedRoute, directionService, onViewAll }: {
+  stationId: string; selectedRoute?: string; directionService?: RailwayFavoriteIdentity; onViewAll?: () => void;
+}) {
   const { copy, locale } = useLanguage();
   const labels = copy.lightRail.nextTrains;
   const { reading, now, busy, refresh } = useLightRailNextTrains(stationId);
-  const view = reading ? lightRailForecastView(reading, now) : undefined;
+  const view = reading ? lightRailDirectionView(lightRailForecastView(reading, now), directionService) : undefined;
   const kind = view?.kind ?? 'loading';
   const updatedAt = view && 'updatedAt' in view ? view.updatedAt : undefined;
   const disabled = busy || kind === 'unsupported' || Boolean(reading && now.monotonic < reading.retryAt);
 
   return (
     <View style={styles.section}>
-      <AppText variant="homeHeading" accessibilityRole="header">{labels.title}</AppText>
-      {selectedRoute && <AppText variant="detail" tone="primary">{copy.railwayFavorites.routeContext(selectedRoute)}</AppText>}
+      <RailwayForecastHeading title={labels.title} onViewAll={onViewAll} />
+      {selectedRoute && !directionService && <AppText variant="detail" tone="primary">{copy.railwayFavorites.routeContext(selectedRoute)}</AppText>}
       <View style={styles.card}>
         <View style={styles.toolbar}>
           <AppText variant="caption" tone="muted" style={styles.copy}>{labels.provider}</AppText>
@@ -45,7 +50,9 @@ export function LightRailNextTrains({ stationId, selectedRoute }: { stationId: s
             <AppText variant="detail" tone="primary" style={styles.actionText}>{labels.refresh}</AppText>
           </Pressable>
         </View>
-        {kind !== 'ready' && <AppText variant="detail" tone="muted" accessibilityLiveRegion="polite">{labels[kind]}</AppText>}
+        {kind !== 'ready' && <AppText variant="detail" tone="muted" accessibilityLiveRegion="polite">
+          {kind === 'empty' && directionService ? copy.railwayFavorites.noDirectionPredictions : labels[kind]}
+        </AppText>}
         {view?.kind === 'ready' && view.platforms.map(({ id, trains }) => (
           <View key={id} style={styles.group}>
             <AppText variant="homeCardTitle" accessibilityRole="header">{labels.platform(id)}</AppText>

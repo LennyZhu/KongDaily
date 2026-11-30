@@ -20,7 +20,7 @@ const encodeIndex = (index) => JSON.stringify({ ...index, recordsSha256: digest(
   (_key, value) => value && typeof value === 'object' && !Array.isArray(value)
     ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, value[key]])) : value)) });
 
-function loadApp(file, { failAfterV8 = false, failAfterV9 = false, failAfterV10 = false, failAfterV11 = false, failAfterV12 = false, changeCatalog, registry, beforeQuery, stubs = {} } = {}) {
+function loadApp(file, { failAfterV8 = false, failAfterV9 = false, failAfterV10 = false, failAfterV11 = false, failAfterV12 = false, failAfterV13 = false, changeCatalog, registry, beforeQuery, stubs = {} } = {}) {
   const loaded = new Map();
   let connection;
   function databaseAdapter(db, afterExec) {
@@ -64,6 +64,9 @@ function loadApp(file, { failAfterV8 = false, failAfterV9 = false, failAfterV10 
             if (failAfterV10 && sql.includes('PRAGMA user_version = 10')) {
               throw new Error('Injected failure after v10 DDL');
             }
+            if (failAfterV13 && sql.includes('PRAGMA user_version = 13')) {
+              failAfterV13 = false; throw new Error('Injected failure after v13 DDL');
+            }
             if (failAfterV12 && sql.includes('PRAGMA user_version = 12')) {
               failAfterV12 = false;
               throw new Error('Injected failure after v12 DDL');
@@ -88,6 +91,7 @@ function loadApp(file, { failAfterV8 = false, failAfterV9 = false, failAfterV10 
       'components/facility-selection-card': 'FacilitySummary',
       'app/(tabs)/saved': 'SavedBuses, SavedFacilities, SavedRailways, SavedMinibuses, TransportFavoriteActions',
       'app/light-rail/[kind]': 'LightRailStationServices, LightRailRouteStops',
+      'app/mtr/[kind]': 'MtrLineStations',
       'app/bus/route': 'SelectedStopCard',
       'app/bus/eta': 'EtaDetails',
     }[name];
@@ -117,13 +121,21 @@ function loadApp(file, { failAfterV8 = false, failAfterV9 = false, failAfterV10 
   return { load, close() { connection?.close(); connection = undefined; } };
 }
 
+function legacyColumns(rows) {
+  return rows.map((row) => { const { direction_id, ...old } = row; return Object.assign(Object.create(null), old); });
+}
+
 function version(db) {
   return db.prepare('PRAGMA user_version').get().user_version;
 }
 
 function elements(node) {
   if (!node || typeof node !== 'object') return [];
-  if (Array.isArray(node)) return node.flatMap(elements);
+  if (Array.isArray(node)) {
+    const keys = node.filter((child) => child?.key != null).map((child) => child.key);
+    assert.equal(new Set(keys).size, keys.length, `Duplicate sibling keys in rendered JSX: ${keys.join(', ')}`);
+    return node.flatMap(elements);
+  }
   return [node, ...elements(node.props?.children)];
 }
 
@@ -223,7 +235,7 @@ async function test() {
   const fresh = join(scratch, 'fresh.db');
   const freshApp = loadApp(fresh);
   const freshDb = await freshApp.load('database').getDatabase();
-  assert.equal((await freshDb.getFirstAsync('PRAGMA user_version')).user_version, 12);
+  assert.equal((await freshDb.getFirstAsync('PRAGMA user_version')).user_version, 13);
   assert.equal(await freshApp.load('database').readLanguage(), 'system');
   freshApp.close();
 
@@ -253,7 +265,7 @@ async function test() {
   assert.equal(rolledBack.prepare("SELECT 1 FROM sqlite_schema WHERE name='facility_favorites'").get(), undefined);
   rolledBack.close();
   assert.deepEqual(inspectV7Data(file), before);
-  assert.equal((await (await db.getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 12);
+  assert.equal((await (await db.getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 13);
   assert.equal(await db.readLanguage(), 'en');
   assert.deepEqual(inspectV7Data(file), before);
 
@@ -1176,7 +1188,7 @@ async function testRailwayFavorites() {
   } });
   const repository = app.load('railway-favorites');
   const hooks = app.load('railway-favorite-hooks');
-  const pair = (mode, lineId, stationId) => ({ mode, lineId, stationId });
+  const pair = (mode, lineId, stationId) => ({ mode, lineId, stationId, directionId: mode === 'mtr' ? 'UP' : ['705', '706'].includes(lineId) ? 'loop' : '1' });
   const isl = pair('mtr', 'ISL', 'ADM');
   const eal = pair('mtr', 'EAL', 'ADM');
   const lr610 = pair('light_rail', '610', '380');
@@ -1196,7 +1208,7 @@ async function testRailwayFavorites() {
   const hasText = (tree, value) => tree.some(({ props }) => props?.children === value || props?.title === value);
   try {
     const db = await app.load('database').getDatabase();
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 12);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 13);
     assert.deepEqual(await db.getAllAsync('SELECT * FROM facility_favorites'), originalFacilities);
     const oldBus = await app.load('bus-favorites').readBusFavorites();
     assert.equal(oldBus[0].id, 'legacy-bus');
@@ -1218,8 +1230,8 @@ async function testRailwayFavorites() {
       assert.equal(repository.railwayFavoriteHref(identity), undefined);
       await assert.rejects(repository.setRailwayFavorite(identity, true), /Unavailable/);
     }
-    assert.deepEqual(repository.railwayFavoriteHref(eal), { pathname: '/mtr/[kind]', params: { kind: 'station', code: 'ADM', line: 'EAL' } });
-    assert.deepEqual(repository.railwayFavoriteHref(lr706), { pathname: '/light-rail/[kind]', params: { kind: 'stop', id: '430', route: '706' } });
+    assert.deepEqual(repository.railwayFavoriteHref(eal), { pathname: '/mtr/[kind]', params: { kind: 'station', code: 'ADM', line: 'EAL', direction: 'UP' } });
+    assert.deepEqual(repository.railwayFavoriteHref(lr706), { pathname: '/light-rail/[kind]', params: { kind: 'stop', id: '430', route: '706', direction: 'loop' } });
     await repository.setRailwayFavorite(isl, false);
     assert.ok((await list()).some(({ id }) => id === repository.railwayFavoriteId(eal)));
     await repository.setRailwayFavorite(isl, true);
@@ -1272,6 +1284,8 @@ async function testRailwayFavorites() {
       const savedAction = header.find(({ type }) => type === action);
       return savedAction ? favoriteButton(savedAction.props.identity) : buttonProps(header);
     };
+    const directionChoice = app.load('components/railway-direction-choice').RailwayDirectionChoice;
+    const chooseDirection = (tree, id) => tree.find(({ type }) => type === directionChoice).props.onSelect(id);
     const mtrState = [];
     const scrolls = [];
     const scrollRef = { current: { scrollTo: (request) => scrolls.push(request) } };
@@ -1287,12 +1301,18 @@ async function testRailwayFavorites() {
     assert.equal(mtr.some(({ type }) => type === action), false);
     mtr.find(({ type }) => type === 'Filters').props.onSelect('ISL');
     mtr = render(MtrNextTrains, mtrProps, mtrState);
+    assert.equal(headingProps(mtr).identity, undefined, 'Changing route clears the selected direction');
+    chooseDirection(mtr, 'UP');
+    mtr = render(MtrNextTrains, mtrProps, mtrState);
     assert.deepEqual(headingProps(mtr).identity, isl);
     assert.equal(titleButton(mtr).accessibilityState.selected, true);
     assert.ok(titleButton(mtr).accessibilityLabel.includes('港島綫'));
     assert.ok(mtr.findIndex(({ type }) => type === heading) < mtr.findIndex(({ type }) => type === 'Filters'));
     assert.equal(mtr.some(({ type }) => type === action), false, 'No standalone favorite remains between filters and forecast');
     mtr.find(({ type }) => type === 'Filters').props.onSelect('EAL');
+    mtr = render(MtrNextTrains, mtrProps, mtrState);
+    assert.equal(headingProps(mtr).identity, undefined, 'Changing route clears the selected direction');
+    chooseDirection(mtr, 'UP');
     mtr = render(MtrNextTrains, mtrProps, mtrState);
     assert.deepEqual(headingProps(mtr).identity, eal);
     for (const language of ['zh-HK', 'en']) {
@@ -1311,8 +1331,14 @@ async function testRailwayFavorites() {
       // Switching from saved East Rail to now-unsaved Island Line must update the title immediately.
       mtr.find(({ type }) => type === 'Filters').props.onSelect('ISL');
       mtr = render(MtrNextTrains, mtrProps, mtrState);
+      assert.equal(headingProps(mtr).identity, undefined, 'Changing route clears the selected direction');
+      chooseDirection(mtr, 'UP');
+      mtr = render(MtrNextTrains, mtrProps, mtrState);
       assert.equal(titleButton(mtr).accessibilityState.selected, false);
       mtr.find(({ type }) => type === 'Filters').props.onSelect('EAL');
+      mtr = render(MtrNextTrains, mtrProps, mtrState);
+      assert.equal(headingProps(mtr).identity, undefined, 'Changing route clears the selected direction');
+      chooseDirection(mtr, 'UP');
       mtr = render(MtrNextTrains, mtrProps, mtrState);
       assert.equal(titleButton(mtr).accessibilityState.selected, true);
       assert.equal(hooks.useRailwayFavorite(eal).saved, true, 'Toggling Island Line does not remove East Rail at Admiralty');
@@ -1322,6 +1348,26 @@ async function testRailwayFavorites() {
       const buttonTree = render(action, { identity: isl });
       assert.ok(buttonTree.some(({ props }) => props?.label === copy().railwayFavorites.saved));
     }
+    // Explicit selection changes only that direction's saved state, never another direction.
+    const opposite = { ...isl, directionId: 'DOWN' };
+    const explicitMtrState = [];
+    const explicitMtrProps = { station: findMtrStation('ADM'), initialLine: 'ISL', initialDirection: 'UP' };
+    let explicitMtr = render(MtrNextTrains, explicitMtrProps, explicitMtrState);
+    assert.deepEqual(headingProps(explicitMtr).identity, isl);
+    explicitMtr.find(({ type }) => type.name === 'RailwayForecastHeading').props.onViewAll();
+    explicitMtr = render(MtrNextTrains, explicitMtrProps, explicitMtrState);
+    chooseDirection(explicitMtr, 'DOWN');
+    explicitMtr = render(MtrNextTrains, explicitMtrProps, explicitMtrState);
+    assert.deepEqual(headingProps(explicitMtr).identity, opposite);
+    assert.equal(titleButton(explicitMtr).accessibilityState.selected, false);
+    titleButton(explicitMtr).onPress();
+    await new Promise(setImmediate);
+    assert.equal(titleButton(explicitMtr).accessibilityState.selected, true);
+    assert.equal(hooks.useRailwayFavorite(isl).saved, true);
+    titleButton(explicitMtr).onPress();
+    await new Promise(setImmediate);
+    assert.equal(hooks.useRailwayFavorite(opposite).saved, false);
+    assert.equal(hooks.useRailwayFavorite(isl).saved, true);
     const invalidMtr = render(MtrNextTrains, { station: findMtrStation('ADM'), initialLine: 'AEL' });
     assert.equal(headingProps(invalidMtr).identity, undefined);
 
@@ -1339,6 +1385,9 @@ async function testRailwayFavorites() {
     assert.equal(lr.filter(({ type }) => type === 'Filters').length, 1);
     lr.find(({ type }) => type === 'Filters').props.onSelect('610');
     lr = render(LightRailStationServices, lrProps, lrState);
+    assert.equal(headingProps(lr).identity, undefined, 'Changing route clears the selected direction');
+    chooseDirection(lr, '1');
+    lr = render(LightRailStationServices, lrProps, lrState);
     assert.deepEqual(headingProps(lr).identity, lr610);
     assert.equal(lr.find(({ type }) => type === 'LightRailNextTrains').props.selectedRoute, '610');
     assert.ok(lr.findIndex(({ type }) => type === heading) < lr.findIndex(({ type }) => type === 'Filters'));
@@ -1350,10 +1399,16 @@ async function testRailwayFavorites() {
       assert.equal(titleButton(lr).accessibilityState.selected, false);
       lr.find(({ type }) => type === 'Filters').props.onSelect('614');
       lr = render(LightRailStationServices, lrProps, lrState);
+      assert.equal(headingProps(lr).identity, undefined, 'Changing route clears the selected direction');
+      chooseDirection(lr, '1');
+      lr = render(LightRailStationServices, lrProps, lrState);
       assert.deepEqual(headingProps(lr).identity, lr614);
       assert.equal(titleButton(lr).accessibilityState.selected, true);
       assert.ok(titleButton(lr).accessibilityLabel.includes('614'));
       lr.find(({ type }) => type === 'Filters').props.onSelect('610');
+      lr = render(LightRailStationServices, lrProps, lrState);
+      assert.equal(headingProps(lr).identity, undefined, 'Changing route clears the selected direction');
+      chooseDirection(lr, '1');
       lr = render(LightRailStationServices, lrProps, lrState);
       assert.equal(titleButton(lr).accessibilityState.selected, false);
       titleButton(lr).onPress();
@@ -1372,8 +1427,109 @@ async function testRailwayFavorites() {
     render(stationRow.type, stationRow.props).find(({ type }) => type === 'Pressable').props.onPress();
     assert.deepEqual(opened.at(-1), repository.railwayFavoriteHref(lr610));
 
+    // Follow the actual line/route list row into station parameters, including the independent add-Home intent.
+    const originalParams = params;
+    locale = 'zh-HK';
+    const { MtrLineStations } = app.load('app/mtr/[kind]');
+    const { findMtrLine } = app.load('mtr-static');
+    const viewAllMtr = (tree) => tree.find(({ type }) => type.name === 'RailwayForecastHeading').props.onViewAll;
+    const navigationWrites = writes;
+    const navigationPins = await app.load('home-transport-pins').readHomePins();
+    const navigationFavorites = await list();
+    for (const intent of [undefined, 'add-home-transit']) {
+      params = intent ? { intent } : {};
+      for (const [pattern, expectedDirection] of [['UT', 'UP'], ['DT', 'DOWN']]) {
+        const state = [];
+        let list = render(MtrLineStations, { line: findMtrLine('TML') }, state);
+        list.find(({ type }) => type === 'Filters').props.onSelect(pattern);
+        list = render(MtrLineStations, { line: findMtrLine('TML') }, state);
+        const row = list.find(({ props }) => props?.entry?.id === 'TIS');
+        render(row.type, row.props).find(({ type }) => type === 'Pressable').props.onPress();
+        assert.deepEqual(opened.at(-1), { pathname: '/mtr/[kind]', params: { kind: 'station', code: 'TIS', line: 'TML', direction: expectedDirection,
+          ...(intent ? { intent } : {}) } });
+        const savedParams = params;
+        params = opened.at(-1).params;
+        const detail = render(app.load('app/mtr/[kind]').default);
+        const detailProps = detail.find(({ type }) => type === MtrNextTrains).props;
+        assert.equal(detailProps.initialDirection, expectedDirection);
+        const detailState = [];
+        let stationView = render(MtrNextTrains, detailProps, detailState);
+        assert.deepEqual(headingProps(stationView).identity, { mode: 'mtr', lineId: 'TML', stationId: 'TIS', directionId: expectedDirection });
+        assert.equal(stationView.some(({ type }) => type === directionChoice), false);
+        assert.ok(headingProps(stationView).context.includes(expectedDirection === 'UP' ? '屯門' : '烏溪沙'));
+        viewAllMtr(stationView)();
+        stationView = render(MtrNextTrains, detailProps, detailState);
+        assert.equal(stationView.find(({ type }) => type === directionChoice).props.selected, expectedDirection);
+        params = savedParams;
+      }
+      for (const direction of ['1', '2']) {
+        const state = [];
+        let list = render(LightRailRouteStops, { route: findLightRailRoute('751') }, state);
+        list.find(({ type }) => type === 'Filters').props.onSelect(direction);
+        list = render(LightRailRouteStops, { route: findLightRailRoute('751') }, state);
+        const row = list.find(({ props }) => props?.entry?.id === '380');
+        render(row.type, row.props).find(({ type }) => type === 'Pressable').props.onPress();
+        assert.deepEqual(opened.at(-1), { pathname: '/light-rail/[kind]', params: { kind: 'stop', id: '380', route: '751', direction,
+          ...(intent ? { intent } : {}) } });
+        const savedParams = params;
+        params = opened.at(-1).params;
+        const root = render(app.load('app/light-rail/[kind]').default);
+        assert.equal(root.find(({ type }) => type === LightRailStationServices).props.initialDirection, direction);
+        params = savedParams;
+      }
+    }
+    params = originalParams;
+    for (const language of ['zh-HK', 'en']) {
+      locale = language;
+      for (const initialDirection of ['1', '2']) {
+        const state = [];
+        const props = { station: findLightRailStop('380'), initialRoute: '751', initialDirection };
+        let inherited = render(LightRailStationServices, props, state);
+        assert.equal(inherited.some(({ type }) => type === directionChoice || type === 'Filters'), false);
+        assert.equal(headingProps(inherited).identity.directionId, initialDirection);
+        assert.ok(headingProps(inherited).context.includes('751'));
+        const forecast = inherited.find(({ type }) => type === 'LightRailNextTrains');
+        assert.equal(forecast.props.directionService.directionId, initialDirection);
+        forecast.props.onViewAll();
+        inherited = render(LightRailStationServices, props, state);
+        assert.equal(inherited.find(({ type }) => type === directionChoice).props.selected, initialDirection);
+        assert.equal(inherited.find(({ type }) => type === 'LightRailNextTrains').props.directionService, undefined);
+        inherited.find(({ type }) => type === 'Filters').props.onSelect('610');
+        inherited = render(LightRailStationServices, props, state);
+        assert.equal(headingProps(inherited).identity, undefined, 'Changing route after View all clears old direction');
+      }
+      for (const props of [
+        { station: findLightRailStop('380'), initialDirection: '1' },
+        { station: findLightRailStop('550'), initialRoute: '751', initialDirection: '1' },
+        { station: findLightRailStop('430'), initialRoute: '705', initialDirection: '2' },
+      ]) {
+        const invalid = render(LightRailStationServices, props);
+        assert.equal(headingProps(invalid).identity, undefined);
+        assert.equal(invalid.find(({ type }) => type === 'LightRailNextTrains').props.directionService, undefined);
+      }
+      const circular = render(LightRailStationServices, { station: findLightRailStop('430'), initialRoute: '705', initialDirection: 'loop' });
+      assert.equal(headingProps(circular).identity.directionId, 'loop');
+      assert.equal(circular.some(({ type }) => type === directionChoice), false);
+    }
+    assert.equal(writes, navigationWrites, 'Direction inheritance and View all never save, pin or convert a favorite');
+    assert.deepEqual(await app.load('home-transport-pins').readHomePins(), navigationPins);
+    assert.deepEqual(await list(), navigationFavorites);
+    locale = 'zh-HK';
+    const directProps = { station: findMtrStation('TIS'), initialLine: 'TML', initialDirection: 'DOWN' };
+    const directState = [];
+    let direct = render(MtrNextTrains, directProps, directState);
+    assert.equal(titleButton(direct).accessibilityState.selected, false);
+    titleButton(direct).onPress();
+    await new Promise(setImmediate);
+    direct = render(MtrNextTrains, directProps, directState);
+    assert.equal(titleButton(direct).accessibilityState.selected, true);
+    assert.ok((await list()).some(({ lineId, stationId, directionId }) => lineId === 'TML' && stationId === 'TIS' && directionId === 'DOWN'));
+    titleButton(direct).onPress();
+    await new Promise(setImmediate);
+    assert.equal(titleButton(render(MtrNextTrains, directProps, directState)).accessibilityState.selected, false);
+
     // Missing static records retain readable snapshots and are removable, never navigable.
-    await db.runAsync(`INSERT INTO railway_favorites VALUES ('mtr', 'REMOVED', 'ADM', '舊路線', 'Old line', '金鐘', 'Admiralty', 1, 1)`);
+    await db.runAsync(`INSERT INTO railway_favorites VALUES ('mtr', 'REMOVED', 'ADM', 'UP', '舊路線', 'Old line', '金鐘', 'Admiralty', 1, 1)`);
     app.close();
     const persisted = loadApp(file);
     const restartItems = await persisted.load('railway-favorites').listRailwayFavorites();
@@ -1424,6 +1580,34 @@ async function testRailwayFavorites() {
       const railItems = newHooks.useRailwayFavorites().items;
       const islFavorite = railItems.find(({ id }) => id === repository.railwayFavoriteId(isl));
       const lrFavorite = railItems.find(({ id }) => id === repository.railwayFavoriteId(lr610));
+      // Render the real Home/Saved list JSX with a legacy save and both explicit directions
+      // at the same station. They must remain three distinct children, with no dropped record.
+      const originalRailwayHook = newHooks.useRailwayFavorites;
+      const originalPinHook = pinStore.useHomePins;
+      const previousOverride = homeRailwayOverride;
+      try {
+        for (const [favorite, directions] of [[islFavorite, [undefined, 'UP', 'DOWN']], [lrFavorite, [undefined, '1', '2']]]) {
+          const mixed = directions.map((directionId) => {
+            const identity = { ...favorite, directionId };
+            return { ...identity, id: repository.railwayFavoriteId(identity) };
+          });
+          const snapshot = { status: 'ready', items: mixed, operations: new Map() };
+          homeRailwayOverride = snapshot;
+          newHooks.useRailwayFavorites = () => snapshot;
+          pinStore.useHomePins = () => ({ status: 'ready', pins: mixed });
+          const homeCards = render(HomeScreen).filter(({ type }) => type.name === 'HomeFavoriteRailway');
+          assert.deepEqual(homeCards.map(({ key }) => key), mixed.map(pinStore.homePinKey));
+          assert.deepEqual(homeCards.map(({ props }) => props.favorite.directionId), directions);
+          const savedCards = render(SavedRailways).filter(({ type, key }) => type === 'View' && mixed.some(({ id }) => id === key));
+          assert.deepEqual(savedCards.map(({ key }) => key), mixed.map(({ id }) => id));
+          assert.equal(new Set(homeCards.map(({ key }) => key)).size, 3);
+          assert.equal(new Set(savedCards.map(({ key }) => key)).size, 3);
+        }
+      } finally {
+        newHooks.useRailwayFavorites = originalRailwayHook;
+        pinStore.useHomePins = originalPinHook;
+        homeRailwayOverride = previousOverride;
+      }
       const scenarios = [
         { buses: oldBus, rails: [], order: [busPin], expected: [oldBus[0]] },
         { buses: [], rails: [islFavorite], order: [isl], expected: [islFavorite] },
@@ -1705,8 +1889,8 @@ async function testHomePinMigration() {
     const store = migrated.load('home-transport-pins');
     assert.deepEqual(await store.readHomePins(), order);
     const db = new DatabaseSync(file);
-    assert.equal(version(db), 12);
-    assert.deepEqual(['bus_favorites', 'railway_favorites'].map((table) => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()), before);
+    assert.equal(version(db), 13);
+    assert.deepEqual(['bus_favorites', 'railway_favorites'].map((table) => legacyColumns(db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all())), before);
     db.close();
     if (count === 1) {
       assert.equal(await store.changeHomePin({ type: 'pin', pin: lightRail }), 'ok');
@@ -1759,7 +1943,7 @@ async function testMinibusV11Migration() {
     const v10Write = seed.prepare('INSERT INTO home_transport_pins (position, mode, bus_id, line_id, station_id) VALUES (?, ?, ?, ?, ?)');
     [valid[0], orphan, valid[1]].forEach((pin, index) => v10Write.run(index + 1, pin.mode, pin.id ?? null, pin.lineId ?? null, pin.stationId ?? null));
     const preserved = ['bus_favorites', 'railway_favorites'];
-    const readOriginal = (db) => preserved.map((table) => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all());
+    const readOriginal = (db) => preserved.map((table) => legacyColumns(db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()));
     const original = readOriginal(seed);
     const oldPins = seed.prepare('SELECT * FROM home_transport_pins ORDER BY position').all();
     seed.close();
@@ -1789,7 +1973,7 @@ async function testMinibusV11Migration() {
       assert.deepEqual(await store.readHomePins(), valid);
       const database = await app.load('database').getDatabase();
       const check = new DatabaseSync(file);
-      assert.equal(version(check), 12);
+      assert.equal(version(check), 13);
       assert.deepEqual(readOriginal(check), original);
       check.close();
       assert.deepEqual((await database.getAllAsync('SELECT position FROM home_transport_pins ORDER BY position')).map(({ position }) => position), [1, 2]);
@@ -1909,7 +2093,7 @@ async function testPublishedV8Upgrade() {
   put.run(oldPins[1], '215', 5, 1, 1, 3);
   put.run(identity('216', 6), '216', 6, 3, 3, null);
   const tables = ['user_settings','bus_search_history','bus_favorites','facility_favorites'];
-  const select = (db) => tables.map((table) => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all());
+  const select = (db) => tables.map((table) => legacyColumns(db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()));
   const before = select(fixtureDb);
   fixtureDb.close();
   const stagedV8 = join(scratch, 'v8-backup.db');
@@ -1931,7 +2115,7 @@ async function testPublishedV8Upgrade() {
       assert.equal((await app.load('bus-favorites').readBusFavorites()).length, 3);
       assert.deepEqual(await app.load('gmb-favorites').listGmbFavorites(), []);
       const after = new DatabaseSync(file);
-      assert.equal(version(after), 12);
+      assert.equal(version(after), 13);
       assert.deepEqual(select(after), before);
       assert.equal(after.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
       after.close();
@@ -1963,7 +2147,7 @@ async function testV12FourPins() {
       VALUES (2, 'mtr', 'ISL', 'ADM'), (3, 'light_rail', '610', '380');
   `);
   const tables = seed.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name").all().map(({ name }) => name);
-  const contents = (db) => tables.map((table) => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all());
+  const contents = (db) => tables.map((table) => legacyColumns(db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()));
   const before = contents(seed);
   const pins = [{ mode: 'bus', id: 'bus' }, { mode: 'mtr', lineId: 'ISL', stationId: 'ADM' },
     { mode: 'light_rail', lineId: '610', stationId: '380' }, { mode: 'gmb', id: '2009246:2:3:10' }];
@@ -1977,7 +2161,7 @@ async function testV12FourPins() {
   const upgraded = loadApp(file);
   const database = await upgraded.load('database').getDatabase();
   const check = new DatabaseSync(file);
-  assert.equal(version(check), 12);
+  assert.equal(version(check), 13);
   assert.deepEqual(contents(check), before);
   check.close();
   const store = upgraded.load('home-transport-pins');
@@ -2047,8 +2231,8 @@ async function testHomeAddTransit() {
       station: { zh: '站', en: 'Stop' }, destination: { zh: '總站', en: 'Terminus' } });
     const services = [
       { mode: 'bus', visit: busVisit(1) },
-      { mode: 'mtr', lineId: 'ISL', stationId: 'ADM' },
-      { mode: 'light_rail', lineId: '610', stationId: '380' },
+      { mode: 'mtr', lineId: 'ISL', stationId: 'ADM', directionId: 'UP' },
+      { mode: 'light_rail', lineId: '610', stationId: '380', directionId: '1' },
       { mode: 'gmb', id: '2009246:2:3:10', routeId: 2009246, routeSeq: 2, stopSeq: 3, stopId: 10,
         region: 'KLN', routeCode: '2', stopName: { 'zh-HK': '站', en: 'Stop' }, destination: { 'zh-HK': '總站', en: 'Terminus' } },
     ];
@@ -2126,7 +2310,7 @@ async function testHomeAddTransit() {
     assert.ok(!bus.useBusFavorites().items.some(({ id }) => id === identity(failure).id));
     assert.deepEqual(await pins.readHomePins(), beforePins);
     failPins = true;
-    assert.equal(await rail.saveRailwayToHome({ mode: 'mtr', lineId: 'EAL', stationId: 'ADM' }), 'failed');
+    assert.equal(await rail.saveRailwayToHome({ mode: 'mtr', lineId: 'EAL', stationId: 'ADM', directionId: 'UP' }), 'failed');
     failPins = false;
     assert.ok(!(await app.load('railway-favorites').listRailwayFavorites()).some(({ lineId }) => lineId === 'EAL'));
     assert.deepEqual(await pins.readHomePins(), beforePins);
@@ -2152,8 +2336,115 @@ async function testHomeAddTransit() {
   } finally { app.close(); }
 }
 
+async function testV13RailDirections() {
+  const file = join(scratch, 'direction-v12-upgrade.db');
+  const released = execFileSync('git', ['show', '2603934:src/database.ts'], { cwd: root, encoding: 'utf8' });
+  const historical = [...released.matchAll(/transaction\.execAsync\(`([^\x60]+)`\)/g)].map((match) => match[1]);
+  assert.equal(historical.length, 12);
+  assert.deepEqual(sqlFromSource.slice(0, 12), historical, 'All historical migrations are immutable');
+  const seed = new DatabaseSync(file);
+  seed.exec(historical.join('\n'));
+  seed.exec(`INSERT INTO railway_favorites VALUES
+    ('mtr', 'ISL', 'ADM', '港島綫', 'Island Line', '金鐘', 'Admiralty', 1, 2),
+    ('mtr', 'EAL', 'ADM', '東鐵綫', 'East Rail Line', '金鐘', 'Admiralty', 3, 4),
+    ('light_rail', '610', '380', '610', '610', '洪水橋', 'Hung Shui Kiu', 5, 6),
+    ('light_rail', '705', '430', '705', '705', '天水圍', 'Tin Shui Wai', 7, 8);
+    INSERT INTO home_transport_pins (position, mode, line_id, station_id) VALUES
+    (1, 'mtr', 'ISL', 'ADM'), (2, 'mtr', 'EAL', 'ADM'), (3, 'light_rail', '610', '380'), (4, 'light_rail', '705', '430');
+    INSERT INTO user_settings VALUES (1, 'en');`);
+  const contents = (db) => ['railway_favorites', 'home_transport_pins', 'user_settings'].map((table) => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all());
+  const before = contents(seed);
+  seed.close();
+  const broken = loadApp(file, { failAfterV13: true });
+  await assert.rejects(broken.load('database').getDatabase(), /v13 DDL/);
+  const unchanged = new DatabaseSync(file);
+  assert.equal(version(unchanged), 12);
+  assert.deepEqual(contents(unchanged), before, 'v13 DDL and data writes roll back as one transaction');
+  unchanged.close();
+  let failConversion = false;
+  const app = loadApp(file, { beforeQuery(sql) {
+    if (failConversion && sql.startsWith('DELETE FROM railway_favorites')) throw Error('Conversion failure');
+  }, stubs: { react: { useEffect() {}, useSyncExternalStore: (_subscribe, get) => get() } } });
+  try {
+    const db = await app.load('database').getDatabase();
+    const repo = app.load('railway-favorites');
+    const pins = app.load('home-transport-pins');
+    const hooks = app.load('railway-favorite-hooks');
+    const legacy = await repo.listRailwayFavorites();
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 13);
+    assert.equal(legacy.length, 4);
+    assert.ok(legacy.every((favorite) => !favorite.directionId));
+    assert.deepEqual((await db.getAllAsync('SELECT direction_id FROM railway_favorites')).map((row) => row.direction_id), Array(4).fill('legacy'));
+    assert.deepEqual((await db.getAllAsync('SELECT position FROM home_transport_pins ORDER BY position')).map((row) => row.position), [1, 2, 3, 4]);
+    const oldOrder = await pins.readHomePins();
+    await assert.rejects(repo.setRailwayFavorite(oldOrder[0], true), /direction/);
+    const up = { ...oldOrder[0], directionId: 'UP' };
+    const down = { ...up, directionId: 'DOWN' };
+    await hooks.loadRailwayFavorites();
+    assert.equal(await hooks.convertSavedRailwayDirection(up), true);
+    assert.deepEqual(await pins.readHomePins(), [up, ...oldOrder.slice(1)]);
+    assert.equal(hooks.useRailwayFavorite(up).saved, true);
+    assert.equal(hooks.useRailwayFavorite(oldOrder[0]).saved, false);
+    assert.equal((await repo.setRailwayFavorite(down, true, true)).outcome, 'limit');
+    assert.equal((await repo.listRailwayFavorites()).length, 5, 'Full Home still permits a separate opposite-direction save');
+    assert.equal(await pins.changeHomePin({ type: 'unpin', pin: oldOrder[1] }), 'ok');
+    assert.equal(await pins.changeHomePin({ type: 'pin', pin: down }), 'ok');
+    await pins.changeHomePin({ type: 'move', pin: down, step: -1 });
+    assert.equal((await pins.readHomePins()).length, 4);
+    const lrDirection = { ...oldOrder[2], directionId: '2' };
+    await repo.setRailwayFavorite(lrDirection, true);
+    await pins.changeHomePin({ type: 'unpin', pin: oldOrder[3] });
+    await pins.changeHomePin({ type: 'pin', pin: lrDirection });
+    const bothPinned = await pins.readHomePins();
+    const legacyIndex = bothPinned.findIndex((pin) => pins.homePinKey(pin) === pins.homePinKey(oldOrder[2]));
+    const converted = await repo.convertLegacyRailwayFavorite(lrDirection);
+    const expected = bothPinned.flatMap((pin, i) => i === legacyIndex ? [lrDirection]
+      : pins.homePinKey(pin) === pins.homePinKey(lrDirection) ? [] : [pin]);
+    assert.deepEqual(await pins.readHomePins(), expected, 'Duplicate merge keeps the legacy slot and all unrelated relative order');
+    assert.equal(converted.filter((favorite) => favorite.mode === 'light_rail' && favorite.lineId === '610').length, 1);
+    const lrOpposite = { ...lrDirection, directionId: '1' };
+    await repo.setRailwayFavorite(lrOpposite, true);
+    assert.equal((await repo.listRailwayFavorites()).filter((favorite) => favorite.mode === 'light_rail' && favorite.lineId === '610').length, 2);
+    const pinnedBeforeCancel = await pins.readHomePins();
+    await repo.setRailwayFavorite(lrOpposite, false);
+    assert.deepEqual(await pins.readHomePins(), pinnedBeforeCancel, 'Cancelling one Light Rail direction preserves the other direction and pin');
+    assert.ok((await repo.listRailwayFavorites()).some((favorite) => repo.railwayFavoriteId(favorite) === repo.railwayFavoriteId(lrDirection)));
+
+    const beforePins = await pins.readHomePins();
+    const beforeFavorites = await repo.listRailwayFavorites();
+    const loop = { ...oldOrder[3], directionId: 'loop' };
+    failConversion = true;
+    await assert.rejects(repo.convertLegacyRailwayFavorite(loop), /Conversion/);
+    failConversion = false;
+    assert.deepEqual(await pins.readHomePins(), beforePins);
+    assert.deepEqual(await repo.listRailwayFavorites(), beforeFavorites);
+    await repo.convertLegacyRailwayFavorite(loop);
+    for (const invalid of [{ ...up, directionId: '1' }, { ...loop, directionId: '2' }, { ...up, stationId: 'CHW' }]) {
+      await assert.rejects(repo.setRailwayFavorite(invalid, true), /Unavailable/);
+    }
+    await Promise.all(Array.from({ length: 5 }, () => repo.setRailwayFavorite(up, true)));
+    assert.equal((await repo.listRailwayFavorites()).filter((favorite) => repo.railwayFavoriteId(favorite) === repo.railwayFavoriteId(up)).length, 1);
+    const endPins = await pins.readHomePins();
+    await assert.rejects(db.runAsync("INSERT INTO home_transport_pins (position, mode, line_id, station_id, direction_id) VALUES (4, 'mtr', 'TML', 'TIS', 'UP')"), /Missing home pin target/);
+    await assert.rejects(db.runAsync("UPDATE railway_favorites SET direction_id = 'legacy' WHERE mode = 'mtr' AND line_id = 'ISL' AND direction_id = 'UP'"), /pinned railway identity/);
+    assert.equal((await db.getFirstAsync('PRAGMA integrity_check')).integrity_check, 'ok');
+    app.close();
+    const restarted = loadApp(file);
+    try {
+      assert.deepEqual(await restarted.load('home-transport-pins').readHomePins(), endPins);
+      const reopened = restarted.load('railway-favorites');
+      await reopened.setRailwayFavorite(up, false);
+      assert.ok((await reopened.listRailwayFavorites()).some((favorite) => reopened.railwayFavoriteId(favorite) === reopened.railwayFavoriteId(down)));
+      assert.ok(!(await restarted.load('home-transport-pins').readHomePins()).some((pin) => pins.homePinKey(pin) === pins.homePinKey(up)));
+      assert.equal((await (await restarted.load('database').getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 13);
+    } finally { restarted.close(); }
+    console.log('PASS: exact v12→v13, atomic rollback, explicit directions, legacy compatibility/conversion/duplicate merge, pin slots/order, single-direction removal and restart');
+  } finally { app.close(); }
+}
+
 test().then(testNearbyFavoriteButtons).then(testSavedFacilityIntegration).then(testRouteStopQuickFavorite).then(testRailwayFavorites).then(testHomePinMigration).then(testMinibusV11Migration)
   .then(testHomeAddTransit)
+  .then(testV13RailDirections)
   .then(testV12FourPins)
   .then(testPublishedV8Upgrade)
   .then(() => console.log('PASS: registry, SQLite v11, facility favorites, nearby bilingual filters, bus and railway favorites and shared Home pins'))

@@ -5,11 +5,13 @@ import { AppText, Icon, PageHeading } from '@/components/ui';
 import { useLanguage } from '@/language';
 import { useRailwayFavorite } from '@/railway-favorite-hooks';
 import { resolveRailwayService, type RailwayFavoriteIdentity } from '@/railway-favorites';
+import { railwayDirection, railwayDirectionLabel } from '@/railway-directions';
 import { colors, radius, space, touchTarget } from '@/theme';
 
-export function RailwayStationHeading({ title, description, identity, onChooseService, chooseHint }: {
+export function RailwayStationHeading({ title, description, context, identity, onChooseService, chooseHint }: {
   title: string;
   description: string;
+  context?: string;
   identity?: RailwayFavoriteIdentity;
   onChooseService: () => void;
   chooseHint: string;
@@ -17,7 +19,10 @@ export function RailwayStationHeading({ title, description, identity, onChooseSe
   const { copy } = useLanguage();
   return (
     <View style={styles.heading}>
-      <View style={styles.headingCopy}><PageHeading title={title} description={description} /></View>
+      <View style={styles.headingCopy}>
+        <PageHeading title={title} description={description} />
+        {context && <AppText variant="detail" tone="muted">{context}</AppText>}
+      </View>
       <View style={styles.headingAction}>
         {identity ? <RailwayFavoriteAction identity={identity} /> : (
           <FavoriteButton label={copy.railwayFavorites.save} accessibilityLabel={`${title} · ${copy.railwayFavorites.save}`}
@@ -36,12 +41,13 @@ export function RailwayFavoriteAction({ identity }: { identity: RailwayFavoriteI
   if (!service) return null;
   const labels = copy.railwayFavorites;
   const line = identity.mode === 'light_rail' ? copy.lightRail.route(identity.lineId) : service.line[locale === 'en' ? 'en' : 'zh'];
+  const direction = railwayDirection(identity);
   return (
     <View style={styles.favorite}>
       <FavoriteButton
         label={busy ? copy.busFavorites.stopLoading : issue === 'read' ? copy.bus.retry : saved ? labels.saved : labels.save}
         selected={issue === 'read' ? undefined : saved}
-        accessibilityLabel={`${service.station[locale === 'en' ? 'en' : 'zh']} · ${line} · ${busy ? labels.loading
+        accessibilityLabel={`${service.station[locale === 'en' ? 'en' : 'zh']} · ${line} · ${direction ? railwayDirectionLabel(direction, locale, copy.mtr.nextTrains.towards) : labels.legacyLabel} · ${busy ? labels.loading
           : issue === 'read' ? copy.bus.retry : saved ? copy.busFavorites.remove : copy.busFavorites.save}`}
         busy={busy || homeSave.busy} onPress={() => {
           if (homeSave.enabled && !saved && !issue) void homeSave.save(); else void onPress();
@@ -73,7 +79,7 @@ function FavoriteButton({ label, selected, busy = false, accessibilityLabel, acc
 
 const styles = StyleSheet.create({
   heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space.md },
-  headingCopy: { flexBasis: 200, flexGrow: 1, flexShrink: 1, minWidth: 0 },
+  headingCopy: { flexBasis: 200, flexGrow: 1, flexShrink: 1, minWidth: 0, gap: space.xs },
   headingAction: { marginLeft: 'auto', maxWidth: '100%' },
   favorite: { maxWidth: '100%', flexShrink: 1, alignItems: 'flex-start', gap: space.xs },
   button: {

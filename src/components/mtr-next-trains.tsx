@@ -3,14 +3,18 @@ import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View, type Sc
 
 import { AppText, Filters, Icon } from '@/components/ui';
 import { RailwayStationHeading } from '@/components/railway-favorite-action';
+import { RailwayDirectionChoice } from '@/components/railway-direction-choice';
+import { RailwayForecastHeading } from '@/components/railway-forecast-heading';
+import { mtrDirectionView, railwayDirection, railwayDirectionLabel } from '@/railway-directions';
+import type { RailwayFavoriteIdentity } from '@/railway-favorites';
 import { useLanguage } from '@/language';
 import { useMtrNextTrains } from '@/mtr-next-train-hooks';
 import { formatHongKongTime, mtrForecastView, mtrServiceAlertUrl, supportsMtrForecast } from '@/mtr-realtime';
 import { findMtrLine, findMtrStation, mtrName, type MtrStation } from '@/mtr-static';
 import { colors, radius, space, touchTarget } from '@/theme';
 
-export function MtrNextTrains({ station, initialLine, scrollRef }: {
-  station: MtrStation; initialLine?: string; scrollRef?: RefObject<ScrollView | null>;
+export function MtrNextTrains({ station, initialLine, initialDirection, scrollRef }: {
+  station: MtrStation; initialLine?: string; initialDirection?: string; scrollRef?: RefObject<ScrollView | null>;
 }) {
   const { copy, locale } = useLanguage();
   const labels = copy.mtr.nextTrains;
@@ -18,6 +22,12 @@ export function MtrNextTrains({ station, initialLine, scrollRef }: {
     station.memberships.some(({ lineCode }) => lineCode === initialLine) ? initialLine
       : station.memberships.length === 1 ? station.memberships[0].lineCode : undefined,
   );
+  const service = { mode: 'mtr' as const, lineId: line ?? '', stationId: station.id };
+  const inherited = initialLine === line ? railwayDirection({ ...service, directionId: initialDirection }) : undefined;
+  const [direction, selectDirection] = useState(inherited?.id);
+  const [focused, setFocused] = useState(Boolean(inherited));
+  const selectedDirection = railwayDirection({ ...service, directionId: direction });
+  const directionService = focused && selectedDirection ? { ...service, directionId: selectedDirection.id } : undefined;
   const chooserY = useRef(0);
   const options = station.memberships.flatMap(({ lineCode }) => {
     const entry = findMtrLine(lineCode);
@@ -27,28 +37,35 @@ export function MtrNextTrains({ station, initialLine, scrollRef }: {
   return (
     <>
       <RailwayStationHeading title={mtrName(station, locale)} description={mtrName(station, locale === 'en' ? 'zh-HK' : 'en')}
-        identity={line === undefined ? undefined : { mode: 'mtr', lineId: line, stationId: station.id }}
-        chooseHint={labels.chooseLine}
+        context={directionService && `${mtrName(findMtrLine(line)!, locale)} · ${railwayDirectionLabel(selectedDirection!, locale, labels.towards)}`}
+        identity={selectedDirection ? { ...service, directionId: selectedDirection.id } : undefined}
+        chooseHint={line ? copy.railwayFavorites.chooseDirection : labels.chooseLine}
         onChooseService={() => scrollRef?.current?.scrollTo({ y: chooserY.current, animated: false })} />
       <View style={styles.section} onLayout={({ nativeEvent }) => { chooserY.current = nativeEvent.layout.y; }}>
-        <AppText variant="homeHeading" accessibilityRole="header">{labels.title}</AppText>
-        {options.length > 1 && <Filters options={options} selected={line ?? ''} onSelect={selectLine} />}
+        <RailwayForecastHeading title={labels.title} onViewAll={directionService ? () => setFocused(false) : undefined} />
+        {initialDirection && !inherited && !direction && line === initialLine &&
+          <AppText variant="detail" tone="muted">{copy.railwayFavorites.invalidDirection}</AppText>}
+        {!directionService && options.length > 1 && <Filters options={options} selected={line ?? ''}
+          onSelect={(id) => { setFocused(false); selectDirection(undefined); selectLine(id); }} />}
+        {!directionService && line && <RailwayDirectionChoice key={JSON.stringify(['mtr-directions', station.id, line])}
+          service={service} selected={direction} onSelect={selectDirection} />}
         {line === undefined ? <AppText variant="detail" tone="muted">{labels.chooseLine}</AppText>
-          : supportsMtrForecast(line, station.id) ? <ForecastCard key={line} line={line} station={station.id} />
+          : supportsMtrForecast(line, station.id) ? <ForecastCard key={JSON.stringify(['mtr-forecast', station.id, line])}
+            line={line} station={station.id} directionService={directionService} />
             : <AppText variant="detail" tone="muted">{labels.unsupported}</AppText>}
       </View>
     </>
   );
 }
 
-function ForecastCard({ line, station }: { line: string; station: string }) {
+function ForecastCard({ line, station, directionService }: { line: string; station: string; directionService?: RailwayFavoriteIdentity }) {
   const { copy, locale } = useLanguage();
   const labels = copy.mtr.nextTrains;
   const { reading, now, busy, refresh } = useMtrNextTrains(line, station);
-  const view = reading ? mtrForecastView(reading, now) : undefined;
+  const view = reading ? mtrDirectionView(mtrForecastView(reading, now), directionService) : undefined;
   const disabled = busy || Boolean(reading && now.monotonic < reading.retryAt);
   const kind = view?.kind ?? 'loading';
-  const notice = kind === 'ready' ? undefined : labels[kind];
+  const notice = kind === 'ready' ? undefined : kind === 'empty' && directionService ? copy.railwayFavorites.noDirectionPredictions : labels[kind];
   const updatedAt = view && 'updatedAt' in view ? view.updatedAt : undefined;
 
   function destinationName(code: string) {

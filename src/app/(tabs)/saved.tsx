@@ -16,6 +16,7 @@ import { loadGmbFavorites, setGmbFavorite, useGmbFavorites } from '@/gmb-favorit
 import { changeHomePin, homePinKey, homeTransportLimit, loadHomePins, useHomePins, type HomePin } from '@/home-transport-pins';
 import { useLanguage } from '@/language';
 import { loadRailwayFavorites, removeSavedRailway, useRailwayFavorites } from '@/railway-favorite-hooks';
+import { railwayDirection, railwayDirectionLabel } from '@/railway-directions';
 import { railwayFavoriteHref, resolveRailwayService, type RailwayMode } from '@/railway-favorites';
 import { colors, radius, space, touchTarget } from '@/theme';
 
@@ -121,6 +122,7 @@ function SavedRailways({ mode }: { mode?: RailwayMode }) {
         const nameKey = locale === 'en' ? 'en' : 'zh';
         const line = favorite.mode === 'mtr' ? names.line[nameKey] : copy.lightRail.route(favorite.lineId);
         const station = names.station[nameKey];
+        const direction = railwayDirection(favorite);
         const href = railwayFavoriteHref(favorite);
         const operation = operations.get(favorite.id);
         const busy = operation === 'saving';
@@ -130,6 +132,9 @@ function SavedRailways({ mode }: { mode?: RailwayMode }) {
             <AppText variant="caption" tone="primary">{copy.saved.categories[favorite.mode === 'mtr' ? 'mtr' : 'lightRail']}</AppText>
             <AppText variant="homeCardTitle">{line}</AppText>
             <AppText variant="detail">{station}</AppText>
+            <AppText variant="caption" tone="muted">{direction ? railwayDirectionLabel(direction, locale, copy.mtr.nextTrains.towards)
+              : favorite.directionId ? labels.unavailable : labels.legacyLabel}</AppText>
+            {!favorite.directionId && <AppText variant="caption" tone="primary">{labels.editLegacy}</AppText>}
             <HomePinPosition pin={favorite} />
             {!resolved && <AppText variant="detail" tone="muted">{labels.unavailable}</AppText>}
           </View>

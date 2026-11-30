@@ -8,10 +8,11 @@ import { AppText, EmptyState, Filters, Icon, PageHeading, Screen } from '@/compo
 import { useLanguage } from '@/language';
 import { mtrForecastSource } from '@/mtr-realtime';
 import { findMtrLine, findMtrStation, mtrName, mtrSource, type MtrLine } from '@/mtr-static';
+import { railwayPatternDirection } from '@/railway-directions';
 import { space, touchTarget } from '@/theme';
 
 export default function MtrDetailsScreen() {
-  const { kind, code, line } = useLocalSearchParams();
+  const { kind, code, line, direction } = useLocalSearchParams();
   const { copy, locale } = useLanguage();
   const scrollRef = useRef<ScrollView>(null);
   const entry = kind === 'line' ? findMtrLine(code) : kind === 'station' ? findMtrStation(code) : undefined;
@@ -30,7 +31,8 @@ export default function MtrDetailsScreen() {
         </>
       ) : (
         <>
-          <MtrNextTrains key={JSON.stringify([entry.id, lineContext])} station={entry} initialLine={lineContext} scrollRef={scrollRef} />
+          <MtrNextTrains key={JSON.stringify([entry.id, lineContext, direction])} station={entry} initialLine={lineContext}
+            initialDirection={typeof direction === 'string' ? direction : undefined} scrollRef={scrollRef} />
           <View style={styles.rows}>
             {entry.supplemental && <AppText variant="detail" tone="muted">{copy.mtr.racecourse}</AppText>}
             <AppText variant="homeHeading" accessibilityRole="header">{copy.mtr.lines}</AppText>
@@ -66,7 +68,8 @@ function MtrLineStations({ line }: { line: MtrLine }) {
           <Filters options={options} selected={pattern.direction} onSelect={setDirection} />
           {pattern.stations.map((code, index) => {
             const station = findMtrStation(code);
-            return station && <MtrEntryRow key={code} entry={station} sequence={index + 1} lineCode={line.id} />;
+            return station && <MtrEntryRow key={code} entry={station} sequence={index + 1} lineCode={line.id}
+              directionId={railwayPatternDirection({ mode: 'mtr', lineId: line.id, stationId: code }, pattern.direction)} />;
           })}
         </>
       ) : <EmptyState icon="tram.fill.tunnel" title={copy.mtr.noDirectory} />}

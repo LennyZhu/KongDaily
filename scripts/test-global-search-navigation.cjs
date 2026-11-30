@@ -196,6 +196,7 @@ async function main() {
     { pathname: '/bus/route', params: { routeId: 'NLB:37', stopId: '152', stopSeq: '3' } },
     { pathname: '/bus/eta', params: { source: 'nlb', number: 'B2', routeId: '37', stopId: '152', stopSeq: '3' } },
     { pathname: '/mtr/[kind]', params: { kind: 'station', code: 'ADM', line: 'ISL' } },
+    { pathname: '/mtr/[kind]', params: { kind: 'station', code: 'TIS', line: 'TML', direction: 'DOWN' } },
     { pathname: '/light-rail/[kind]', params: { kind: 'stop', id: '380', route: '610' } },
     { pathname: '/minibus/[id]', params: { id: '2009246', routeSeq: '2', stopId: '10', stopSeq: '3' } },
   ];
@@ -216,6 +217,11 @@ async function main() {
   const { railwayFavoriteHref } = load('railway-favorites');
   for (const identity of [
     { mode: 'mtr', lineId: 'ISL', stationId: 'ADM' }, { mode: 'mtr', lineId: 'EAL', stationId: 'ADM' },
+    { mode: 'mtr', lineId: 'TML', stationId: 'TIS', directionId: 'UP' },
+    { mode: 'mtr', lineId: 'TML', stationId: 'TIS', directionId: 'DOWN' },
+    { mode: 'light_rail', lineId: '751', stationId: '380', directionId: '1' },
+    { mode: 'light_rail', lineId: '751', stationId: '380', directionId: '2' },
+    { mode: 'light_rail', lineId: '705', stationId: '430', directionId: 'loop' },
     { mode: 'light_rail', lineId: '705', stationId: '430' }, { mode: 'light_rail', lineId: '706', stationId: '430' },
   ]) {
     const category = identity.mode === 'mtr' ? 'mtr' : 'lightRail';

@@ -4,10 +4,12 @@ import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Icon } from '@/components/ui';
 import { useLanguage } from '@/language';
 import { findMtrLine, mtrName, type MtrEntry, type MtrLineCode, type MtrStation } from '@/mtr-static';
+import { railwayDirection } from '@/railway-directions';
 import { colors, radius, space, touchTarget } from '@/theme';
 
-export function MtrEntryRow({ entry, sequence, lineCode, nearby }: {
+export function MtrEntryRow({ entry, sequence, lineCode, directionId, nearby }: {
   entry: MtrEntry; sequence?: number; lineCode?: MtrLineCode;
+  directionId?: string;
   nearby?: { boarding: MtrStation; distance: string };
 }) {
   const { copy, locale } = useLanguage();
@@ -19,13 +21,15 @@ export function MtrEntryRow({ entry, sequence, lineCode, nearby }: {
     return line ? [mtrName(line, locale)] : [];
   });
   const type = isLine ? copy.mtr.lineType : copy.mtr.stationType;
+  const direction = !isLine && lineCode ? railwayDirection({ mode: 'mtr', lineId: lineCode, stationId: entry.id, directionId }) : undefined;
 
   return (
     <Pressable accessibilityRole="button" onPress={() => {
       Keyboard.dismiss();
       router.push({
         pathname: '/mtr/[kind]',
-        params: { kind: isLine ? 'line' : 'station', code: entry.id, ...(!isLine && lineCode ? { line: lineCode } : {}) },
+        params: { kind: isLine ? 'line' : 'station', code: entry.id, ...(!isLine && lineCode ? { line: lineCode } : {}),
+          ...(direction ? { direction: direction.id } : {}) },
       });
     }} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       {sequence === undefined

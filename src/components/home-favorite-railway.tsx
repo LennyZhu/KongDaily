@@ -12,6 +12,7 @@ import { useLightRailNextTrains } from '@/light-rail-next-train-hooks';
 import { useMtrNextTrains } from '@/mtr-next-train-hooks';
 import { findMtrStation, mtrName } from '@/mtr-static';
 import { railwayFavoriteHref, resolveRailwayService, type RailwayFavorite } from '@/railway-favorites';
+import { railwayDirection, railwayDirectionLabel } from '@/railway-directions';
 import { colors, radius, space, touchTarget } from '@/theme';
 
 type HomeRailwayProps = { favorite: RailwayFavorite; registerRefresh?: RegisterHomeEtaRefresh };
@@ -28,10 +29,11 @@ function HomeMtrFavorite({ favorite, registerRefresh }: HomeRailwayProps) {
   const { lineId, stationId } = favorite;
   const { reading, now, busy, refresh } = useMtrNextTrains(lineId, stationId, true);
   useHomeEtaRegistration(registerRefresh, refresh);
-  const view = reading ? homeMtrPreview(reading, now) : undefined;
+  const view = reading ? homeMtrPreview(reading, now, favorite) : undefined;
   const kind = view?.kind ?? (busy === false ? 'failed' : 'loading');
   const labels = copy.mtr.nextTrains;
-  const notice = kind === 'ready' ? undefined : { ...labels, ...copy.homeRailway.status }[kind];
+  const notice = kind === 'ready' ? undefined : kind === 'empty' && favorite.directionId ? copy.railwayFavorites.noDirectionPredictions
+    : { ...labels, ...copy.homeRailway.status }[kind];
   return (
     <RailwayCard favorite={favorite} notice={notice}>
       {view?.kind === 'ready' && view.groups.map(({ direction, trains: [train] }) => {
@@ -43,7 +45,7 @@ function HomeMtrFavorite({ favorite, registerRefresh }: HomeRailwayProps) {
             <View style={styles.copy}>
               <AppText variant="detail">{labels.towards(name)}</AppText>
               <AppText variant="caption" tone="muted">
-                {[copy.homeRailway.direction(direction), labels[train.timeType],
+                {[labels[train.timeType],
                   train.platform && labels.platform(train.platform), train.viaRacecourse && labels.viaRacecourse]
                   .filter(Boolean).join(' · ')}
               </AppText>
@@ -63,10 +65,10 @@ function HomeLightRailFavorite({ favorite, registerRefresh }: HomeRailwayProps) 
   const { copy, locale } = useLanguage();
   const { reading, now, busy, refresh } = useLightRailNextTrains(favorite.stationId, true);
   useHomeEtaRegistration(registerRefresh, refresh);
-  const view = reading ? homeLightRailPreview(reading, now, favorite.lineId) : undefined;
+  const view = reading ? homeLightRailPreview(reading, now, favorite.lineId, favorite) : undefined;
   const labels = copy.lightRail.nextTrains;
   const kind = view?.kind ?? (busy === false ? 'failed' : 'loading');
-  const notice = kind === 'ready' ? undefined : kind === 'empty' ? copy.homeRailway.noMatching
+  const notice = kind === 'ready' ? undefined : kind === 'empty' ? favorite.directionId ? copy.railwayFavorites.noDirectionPredictions : copy.homeRailway.noMatching
     : { ...labels, ...copy.homeRailway.status }[kind];
   return (
     <RailwayCard favorite={favorite} notice={notice}>
@@ -99,11 +101,15 @@ function RailwayCard({ favorite, notice, children }: {
   const station = names.station[nameKey];
   const href = railwayFavoriteHref(favorite);
   const mode = copy.saved.categories[favorite.mode === 'mtr' ? 'mtr' : 'lightRail'];
+  const direction = railwayDirection(favorite);
   const heading = <>
     <View style={styles.badge}><Icon name={favorite.mode === 'mtr' ? 'tram.fill.tunnel' : 'train.side.front.car'} size={18} /></View>
     <View style={styles.copy}>
       <AppText variant="homeCardTitle">{station}</AppText>
       <AppText variant="caption" tone="primary">{mode} · {line}</AppText>
+      <AppText variant="caption" tone="muted">{direction
+        ? railwayDirectionLabel(direction, locale, copy.mtr.nextTrains.towards)
+        : favorite.directionId ? copy.railwayFavorites.unavailable : copy.railwayFavorites.legacyLabel}</AppText>
     </View>
   </>;
   return (
