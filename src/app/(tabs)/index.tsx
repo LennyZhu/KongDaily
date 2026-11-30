@@ -1,5 +1,5 @@
 import type { Href } from 'expo-router';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 
 import { loadBusFavorites, useBusFavorites, useUnavailableFavorites } from '@/bus-favorite-hooks';
@@ -25,7 +25,7 @@ import { loadRailwayFavorites, useRailwayFavorites } from '@/railway-favorite-ho
 import { colors, homeColors, homeLayout, radius, space, touchTarget } from '@/theme';
 
 const ferryHome: typeof import('@/components/home-favorite-ferry') | undefined =
-  typeof __DEV__ !== 'undefined' && __DEV__ && hkkfPreviewEnabled ? require('@/components/home-favorite-ferry') : undefined;
+  hkkfPreviewEnabled ? require('@/components/home-favorite-ferry') : undefined;
 
 const facilityMap = { pathname: '/nearby', params: { category: 'all', view: 'map' } } satisfies Href;
 
@@ -66,7 +66,6 @@ export default function HomeScreen() {
   const { refreshing, refresh, register } = useHomeEtaRefresh();
   const ferryCount = homePins.pins.filter(({ mode }) => mode === 'ferry').length;
   const reserved = hkkfPreviewEnabled ? 0 : ferryCount;
-  const ferryNow = useHomeFerryClock(!!ferryHome && ferryCount > 0, register);
   const cards = useMemo(() => {
     const ferriesById = new Map(ferry.items.map((favorite) => [favorite.id, favorite]));
     const busesById = new Map(items.map((favorite) => [favorite.id, favorite]));
@@ -81,6 +80,11 @@ export default function HomeScreen() {
           : { key, rail: railwaysByKey.get(key) };
     }).filter(({ bus, rail, gmb, sailing }) => bus || rail || gmb || sailing);
   }, [homePins.pins, items, railway.items, minibus.items, ferry.items]);
+  const sailings = useMemo(() => cards.flatMap(({ sailing }) => sailing ? [sailing] : []), [cards]);
+  const refreshFerryTables = useCallback(async (manual: boolean, signal?: AbortSignal) => {
+    await ferryHome?.refreshHomeFerryTimetables(sailings, manual, signal);
+  }, [sailings]);
+  const ferryNow = useHomeFerryClock(!!ferryHome && sailings.length > 0, register, refreshFerryTables);
   const buses = useMemo(() => cards.flatMap(({ bus }) => bus ? [bus] : []), [cards]);
   const unavailable = useUnavailableFavorites(buses);
   const hasMinibusPin = homePins.pins.some(({ mode }) => mode === 'gmb');

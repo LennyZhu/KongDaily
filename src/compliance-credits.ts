@@ -220,7 +220,7 @@ export function getComplianceCredits(locale: ComplianceLocale, photo?: string | 
   const photoId = photo === 'dragons-back' ? homeFeaturedPlaceIds.dragon : photo;
   const selected = explorePhotoCredits.find(({ id }) => id === photoId);
   const groups = selected ? [selected, ...sourceGroups.filter(({ id }) => id !== selected.id)] : sourceGroups;
-  const visible = hkkfPreviewEnabled ? [...groups, { id: 'hkkf-preview', title: text('港九小輪（開發預覽）', 'HKKF (development preview)'),
+  const visible = hkkfPreviewEnabled ? [...groups, { id: 'hkkf-preview', title: text('港九小輪', 'HKKF'),
     paragraphs: [railwayText(c => c.ferry.attribution), railwayText(c => c.ferry.previewTerms)],
     links: [source('https://data.gov.hk/en-data/dataset/hkkf-hkkfdata-hkkf-eta-data', 'DATA.GOV.HK'),
       source('https://www.hkkfeta.com/datagovhk/HKKF_ETA_API_Specification.pdf', 'API'),

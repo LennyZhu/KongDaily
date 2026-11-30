@@ -117,7 +117,7 @@ function checkRailwayCredits(sections, language) {
   };
   const byId = new Map(sections.map((section) => [section.id, section]));
   assert.deepEqual([...byId.keys()], ['bus', 'green-minibus', ...Object.keys(railwayResources), 'weather', 'facilities', 'geometry', 'explore', 'terms',
-    ...Object.keys(photoCredits), 'other-photos', 'opencc-search']);
+    ...Object.keys(photoCredits), 'other-photos', 'opencc-search', 'hkkf-preview']);
   const attribution = language === 'en' ? /MTR Corporation Limited.*provides.*owns its intellectual property rights.*DATA\.GOV\.HK.*HKSAR Government/
     : /香港鐵路有限公司提供.*知識產權屬香港鐵路有限公司.*香港特別行政區政府.*DATA\.GOV\.HK/;
   for (const [id, [resource, label]] of Object.entries(railwayResources)) {

@@ -23,7 +23,7 @@ function backoff(headers: Headers, reference: number) {
   return delay > etaRefresh ? delay : etaRefresh;
 }
 
-/** Deliberate opt-in for approved consumers. No feature registry or app entry point imports this client. */
+/** Explicitly enabled by the central HKKF gate. Timetable and ETA caches remain independent. */
 export function createHkkfClient({ enabled = false, request = fetch, clock = nextTrainClock, timeoutMs = 8_000 } = {}) {
   let nextRequestAt = 0;
   let blocked = !enabled;

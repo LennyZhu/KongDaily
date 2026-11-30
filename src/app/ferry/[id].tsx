@@ -10,6 +10,8 @@ import { AppText, EmptyState, Filters, Icon, PageHeading, Screen } from '@/compo
 import { ferryEtaView, ferryDeparturesToday, type FerryDeparture, type FerryPierId, type FerryServiceDayType, type FerryTimetable } from '@/ferry-data';
 import { hkkfDirection, hkkfOfficialTimetableUrl, hkkfPierDisplayName, hkkfRouteName, hkkfRouteParams, hkkfSource, isHkkfDirection, type HkkfDirectionId, type HkkfRouteId } from '@/hkkf-data';
 import { hkkfPreviewClient } from '@/hkkf-preview';
+import { useHkkfTimetable } from '@/hkkf-timetable-hooks';
+import { hkkfTableExpired } from '@/hkkf-timetable-store';
 import { hongKongHolidaySource, isHongKongPublicHoliday } from '@/hong-kong-public-holidays';
 import { useLanguage } from '@/language';
 import { useNextTrainReading } from '@/next-train-hooks';
@@ -61,7 +63,7 @@ function DepartureRemarks({ entry, fromPreviousDay }: { entry: FerryDeparture; f
   return remarks.length ? <AppText variant="detail" tone="muted" style={styles.wrap}>{remarks.join(' · ')}</AppText> : null;
 }
 
-function Timetable({ table, dayView, today, now }: { table: FerryTimetable; dayView: DayView; today?: TodaySchedule; now: number }) {
+function Timetable({ table, dayView, today, now, referenceOnly = false }: { table: FerryTimetable; dayView: DayView; today?: TodaySchedule; now: number; referenceOnly?: boolean }) {
   const { copy: { ferry } } = useLanguage();
   const [showEarlier, setShowEarlier] = useState(false);
   const isToday = dayView === 'today';
@@ -72,7 +74,7 @@ function Timetable({ table, dayView, today, now }: { table: FerryTimetable; dayV
     : table.entries.filter((entry) => entry.dayType === dayView)
       .sort((a, b) => (a.dayOffset ?? 2) - (b.dayOffset ?? 2) || a.time.localeCompare(b.time));
   const todayDate = formatHongKongTime(now).slice(0, 10);
-  const next = isToday && today?.kind === 'ready' ? today.next : undefined;
+  const next = !referenceOnly && isToday && today?.kind === 'ready' ? today.next : undefined;
 
   return (
     <>
@@ -177,11 +179,11 @@ function FerryRouteDetail({ id, client, initialDirection }: {
     const pier = directionPiers[option.destinationPierId] ?? hkkfPierDisplayName(option.destinationPierId)?.[locale];
     return [candidate, pier ? ferry.directionTo(pier) : option.name[locale]] as const;
   });
-  const read = useCallback((signal: AbortSignal) => client.readTimetable(id, bound, signal), [client, id, bound]);
-  const { reading, busy, now, refresh } = useNextTrainReading(`${direction.routeId}:${bound}`, read);
-  const table = reading?.payload.kind === 'ready' ? reading.payload.data : undefined;
-  const today = table ? ferryDeparturesToday(table, now.wall, isHongKongPublicHoliday) : undefined;
-  const next = today?.kind === 'ready' ? today.next : undefined;
+  const { record, busy, issue, now, refresh } = useHkkfTimetable(id, bound);
+  const table = record.table;
+  const expired = hkkfTableExpired(record, now.wall);
+  const today = ferryDeparturesToday(table, now.wall, isHongKongPublicHoliday);
+  const next = !expired && today.kind === 'ready' ? today.next : undefined;
   const routeNotes = table?.notes[locale];
   const todayDate = formatHongKongTime(now.wall).slice(0, 10);
 
@@ -205,8 +207,7 @@ function FerryRouteDetail({ id, client, initialDirection }: {
             </AppText>
           </View>
           <AppText variant="caption" tone="muted">{ferry.plannedTimeNote}</AppText>
-        </> : busy || !reading ? <GmbFeedback text={ferry.loadingSchedule} busy />
-          : !table ? <GmbFeedback text={ferry.scheduleFailed} onRetry={refresh} />
+        </> : expired ? <GmbFeedback text={ferry.offlineExpired} busy={busy} />
             : <AppText variant="detail" tone="muted">{today?.kind === 'ended' ? ferry.ended
               : today?.kind === 'calendarUnknown' || today?.kind === 'invalidDate' ? ferry.calendarUnknown : ferry.noDepartures}</AppText>}
         <View style={styles.piers}>
@@ -223,11 +224,19 @@ function FerryRouteDetail({ id, client, initialDirection }: {
         {id === 4 && <AppText variant="caption" tone="muted">{ferry.heiLingRestriction}</AppText>}
       </View>
       <View style={styles.section}>
-        <AppText variant="homeHeading" accessibilityRole="header">{ferry.scheduled}</AppText>
+        <View style={styles.arrivalHeader}>
+          <AppText variant="homeHeading" accessibilityRole="header" style={styles.wrap}>{ferry.scheduled}</AppText>
+          <Pressable accessibilityRole="button" accessibilityLabel={ferry.refreshSchedule} disabled={busy}
+            accessibilityState={{ disabled: busy, busy }} onPress={refresh} style={[styles.iconButton, busy && styles.disabled]}>
+            <Icon name="arrow.clockwise" size={17} />
+          </Pressable>
+        </View>
+        {issue && <GmbFeedback text={issue === 'rateLimited' ? ferry.scheduleLimited : ferry.scheduleUpdateFailed} />}
+        {expired && <AppText variant="detail" tone="muted">{ferry.expiredReference}</AppText>}
         <Filters options={(['today', 'mondayToSaturday', 'sundayOrPublicHoliday'] as const)
           .map((view) => [view, ferry.dayLabels[view]] as const)} selected={dayView} onSelect={setDayView} />
         <AppText variant="caption" tone="muted">{ferry.dayRules}</AppText>
-        {table && <Timetable key={`${bound}:${dayView}:${todayDate}`} table={table} dayView={dayView} today={today} now={now.wall} />}
+        <Timetable key={`${bound}:${dayView}:${todayDate}`} table={table} dayView={dayView} today={today} now={now.wall} referenceOnly={expired} />
       </View>
       <VesselArrivals key={`${id}:${bound}`} id={id} bound={bound} client={client} />
       {!!routeNotes && <View style={styles.card}>
@@ -238,6 +247,13 @@ function FerryRouteDetail({ id, client, initialDirection }: {
         <AppText variant="title" accessibilityRole="header">{ferry.source}</AppText>
         <AppText variant="detail" tone="muted">{ferry.attribution}</AppText>
         <AppText variant="caption" tone="muted">{ferry.previewTerms}</AppText>
+        {record.origin === 'bundle'
+          ? <AppText variant="caption" tone="muted">{ferry.bundledScheduleDate(record.capturedOn ?? formatHongKongTime(record.validatedAt).slice(0, 10))}</AppText>
+          : <>
+            <AppText variant="caption" tone="muted">{ferry.fetchedAt(formatHongKongTime(record.fetchedAt!))}</AppText>
+            <AppText variant="caption" tone="muted">{ferry.validatedAt(formatHongKongTime(record.validatedAt))}</AppText>
+          </>}
+        <AppText variant="caption" tone="muted">{ferry.versionUnknown}</AppText>
         <OfficialLink label={ferry.operatorTimetable} url={hkkfOfficialTimetableUrl(id)} />
         <OfficialLink label={hkkfSource.attribution[locale]} url={hkkfSource.dataset} />
         <OfficialLink label={ferry.calendarSource} url={hongKongHolidaySource} />

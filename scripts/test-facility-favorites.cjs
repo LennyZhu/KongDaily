@@ -109,6 +109,7 @@ function loadApp(file, { failAfterV8 = false, failAfterV9 = false, failAfterV10 
     }).outputText;
     new Function('module', 'exports', 'require', script)(module, module.exports, (id) => {
       if (id === 'expo-sqlite') return { openDatabaseAsync };
+      if (id === 'expo-sqlite/kv-store') return { SQLiteStorage: class { async getItem() { return null; } async setItem() {} } };
       if (id === '@/components/home-transit-save') return { HomeTransitPinAction: () => null, useHomeTransitSave: () => ({ enabled: false, busy: false }) };
       if (id === registryRelPath && registry) return registry;
       if (id === '@/components/tab-swipe') return { TabSwipeRegion: 'TabSwipeRegion' };
@@ -1762,7 +1763,7 @@ async function testRailwayFavorites() {
       assert.equal(minibusCard.find(({ type }) => type === TransportFavoriteActions).props.pin.id, minibus.id);
 
       busItems = oldBus; busStatus = 'ready';
-      for (const category of ['all', 'buses', 'mtr', 'lightRail', 'minibus', 'places']) {
+      for (const category of ['all', 'buses', 'mtr', 'lightRail', 'minibus', 'ferry', 'places']) {
         params = { category };
         const rootTree = render(SavedScreen);
         assert.equal(rootTree.find(({ type }) => type === 'Filters').props.horizontal, true);
@@ -1770,7 +1771,7 @@ async function testRailwayFavorites() {
           assert.ok(!elements(region).some(({ type }) => type === 'Filters'));
         }
         assert.deepEqual(rootTree.find(({ type }) => type === 'Filters').props.options.map(([key]) => key),
-          ['all', 'buses', 'mtr', 'lightRail', 'minibus', 'places']);
+          ['all', 'buses', 'mtr', 'lightRail', 'minibus', 'ferry', 'places']);
         assert.equal(rootTree.some(({ type }) => type === SavedBuses), ['all', 'buses'].includes(category));
         assert.equal(rootTree.some(({ type }) => type === SavedFacilities), ['all', 'places'].includes(category));
         assert.equal(rootTree.some(({ type }) => type === SavedMinibuses), ['all', 'minibus'].includes(category));
@@ -2580,6 +2581,7 @@ async function testFerryPreferencesV14() {
       useWindowDimensions: () => ({ width: 320, fontScale: 1.8 }) },
     '@/components/ui': { AppText: 'AppText', Icon: 'Icon' },
     '@/components/saved-bus-ui': { savedBusStyles: { card: {} } },
+    '@/hkkf-timetable-hooks': { useHkkfTimetableRecord: () => ({ record: { table: snapshot.timetables['hkkf:route:3:outbound'], validatedAt: Date.parse('2026-11-30T00:00:00+08:00') } }) },
     '../assets/data/hkkf-preview.json': snapshot,
   } });
   const { homeFerrySchedule } = scheduleApp.load('home-ferry-schedule');

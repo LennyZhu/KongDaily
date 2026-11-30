@@ -7,7 +7,7 @@
     "https://data.gov.hk/en/terms-and-conditions",
     "https://hkkf.com.hk/en/hkkf-digital-services-terms-and-privacy-policy/"
   ],
-  "authorization": "UNRESOLVED: development preparation only; not approved for production distribution",
+  "authorization": "UNRESOLVED: no operator written authorization recorded. User approved production enablement on 2026-11-30; this decision is not operator authorization.",
   "sources": [
     {
       "url": "https://www.hkkfeta.com/opendata/route/",
@@ -109,6 +109,10 @@
           "zh-HK": "索罟灣公衆碼頭 → 中環4號渡輪碼頭",
           "en": "Sok Kwu Wan Pier 2 → Central Pier 4"
         }
+      },
+      "notes": {
+        "zh-HK": "@ 必要時加班服務^ 尾班船及不設載貨服務 (單車及少量手提貨物除外，並須購買貨票)。少量手提貨物指每位乘客不多於兩件之手提貨物，並須購買貨票；運載與否，以本公司最終決定為準。",
+        "en": "@ Optional Service ^ Last sailing and no freight service (with the exception of bicycles and small quantities of hand‑carried items, each of which must be accompanied by a freight ticket). Small quantities of hand‑carried items refers to no more than two pieces per passenger, each requiring a freight ticket. The decision of our company is final in carrying the freight or not."
       },
       "entries": [
         {
@@ -371,6 +375,10 @@
           "en": "Central Pier 4 → Sok Kwu Wan Pier 2"
         }
       },
+      "notes": {
+        "zh-HK": "@ 必要時加班服務^ 尾班船及不設載貨服務 (單車及少量手提貨物除外，並須購買貨票)。少量手提貨物指每位乘客不多於兩件之手提貨物，並須購買貨票；運載與否，以本公司最終決定為準。",
+        "en": "@ Optional Service ^ Last sailing and no freight service (with the exception of bicycles and small quantities of hand‑carried items, each of which must be accompanied by a freight ticket). Small quantities of hand‑carried items refers to no more than two pieces per passenger, each requiring a freight ticket. The decision of our company is final in carrying the freight or not."
+      },
       "entries": [
         {
           "kind": "scheduledDeparture",
@@ -631,6 +639,10 @@
           "zh-HK": "榕樹灣渡輪碼頭 → 中環4號渡輪碼頭",
           "en": "Yung Shue Wan Pier → Central Pier 4"
         }
+      },
+      "notes": {
+        "zh-HK": "{ } 只限星期六 ^ 尾班船 # 可載大型或大量貨物的航班（須提早一天前預約以便作出適當的安排） * 可載少量貨物的航班，不載大型或大量貨",
+        "en": "Remarks: { } Only available on Saturdays ^ Last sailing # 1-day advanced booking is required for carrying large-sized or large quantity of freight * Only small quantity of freight can be carried"
       },
       "entries": [
         {
@@ -1235,6 +1247,10 @@
           "zh-HK": "中環4號渡輪碼頭 → 榕樹灣渡輪碼頭",
           "en": "Central Pier 4 → Yung Shue Wan Pier"
         }
+      },
+      "notes": {
+        "zh-HK": "{ } 只限星期六 ^ 尾班船 # 可載大型或大量貨物的航班（須提早一天前預約以便作出適當的安排） * 可載少量貨物的航班，不載大型或大量貨",
+        "en": "Remarks: { } Only available on Saturdays ^ Last sailing # 1-day advanced booking is required for carrying large-sized or large quantity of freight * Only small quantity of freight can be carried"
       },
       "entries": [
         {
@@ -1850,6 +1866,10 @@
           "en": "Peng Chau Pier → Central Pier 6"
         }
       },
+      "notes": {
+        "zh-HK": "^ 尾班船 { } 此渡輪航班不載貨（單車及少量手提貨物除外） ▲ 可載少量貨物的航班，不載大型或大量貨物 # 此航班到達坪洲後會繼續前往喜靈洲，前往喜靈洲的乘客無需在坪洲碼頭登岸",
+        "en": "Remarks: ^ Last Sailing { } No freight is allowed on this sailing (except bicycles and small quantities of hand-carried items) ▲ Only small quantity of freight can be carried # The second onward journey of these sailings is to Hei Ling Chau when vessel arrives at Peng Chau. Passengers going to Hei Ling Chau do not need to disembark at Peng Chau Ferry Pier"
+      },
       "entries": [
         {
           "kind": "scheduledDeparture",
@@ -2355,6 +2375,10 @@
           "zh-HK": "中環6號渡輪碼頭 → 坪洲渡輪碼頭",
           "en": "Central Pier 6 → Peng Chau Pier"
         }
+      },
+      "notes": {
+        "zh-HK": "^ 尾班船 { } 此渡輪航班不載貨（單車及少量手提貨物除外） ▲ 可載少量貨物的航班，不載大型或大量貨物 # 此航班到達坪洲後會繼續前往喜靈洲，前往喜靈洲的乘客無需在坪洲碼頭登岸",
+        "en": "Remarks: ^ Last Sailing { } No freight is allowed on this sailing (except bicycles and small quantities of hand-carried items) ▲ Only small quantity of freight can be carried # The second onward journey of these sailings is to Hei Ling Chau when vessel arrives at Peng Chau. Passengers going to Hei Ling Chau do not need to disembark at Peng Chau Ferry Pier"
       },
       "entries": [
         {
@@ -2875,6 +2899,10 @@
           "en": "Hei Ling Chau Public Pier → Peng Chau Pier"
         }
       },
+      "notes": {
+        "zh-HK": "^ 尾班船 * 此區由懲教署管轄，只限獲授權人士到訪",
+        "en": "Remarks: ^ Last Sailing * This area is under the control of the CSD, only authorised person can visit."
+      },
       "entries": [
         {
           "kind": "scheduledDeparture",
@@ -3070,6 +3098,10 @@
           "zh-HK": "坪洲渡輪碼頭 → 喜靈洲碼頭",
           "en": "Peng Chau Pier → Hei Ling Chau Public Pier"
         }
+      },
+      "notes": {
+        "zh-HK": "^ 尾班船 * 此區由懲教署管轄，只限獲授權人士到訪",
+        "en": "Remarks: ^ Last Sailing * This area is under the control of the CSD, only authorised person can visit."
       },
       "entries": [
         {

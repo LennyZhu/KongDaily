@@ -60,7 +60,7 @@ const viewability = { itemVisiblePercentThreshold: 35, minimumViewTime: 250 };
 const radii = [300, 500, 1000, 2000] as const;
 // Keep the 4B3 UI and coordinate snapshot out of the production dependency graph.
 const ferryNearby: typeof import('@/hkkf-nearby-preview') | undefined =
-  typeof __DEV__ !== 'undefined' && __DEV__ && hkkfPreviewEnabled ? require('@/hkkf-nearby-preview') : undefined;
+  hkkfPreviewEnabled ? require('@/hkkf-nearby-preview') : undefined;
 
 function browseKey(item: ListItem) {
   if ('kind' in item && (item.kind === 'bus_stop' || item.kind === 'gmb_route' || item.kind === 'ferry_route' || item.kind === 'tram_route' || item.kind === 'tram_stop'

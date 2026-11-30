@@ -19,6 +19,7 @@ test('Home ferry clock updates on the shared interval, foreground and pull refre
   const dependencies = {
     'expo-router': { useFocusEffect: (effect) => { focus = effect; } },
     react: {
+      useRef: (value) => ({ current: value }),
       useState: (initialize) => [value ??= initialize(), (next) => { value = next; }],
       useCallback: (callback) => callback,
     },
@@ -56,4 +57,30 @@ test('Home ferry clock updates on the shared interval, foreground and pull refre
   blur();
   assert.equal(timers.size, 0);
   assert.equal(appStateListener, undefined);
+});
+
+test('Home ferry timetable updates join pull completion and only run on focus, resume or HK day change', async () => {
+  const file=join(__dirname,'../src/home-ferry-clock.ts');
+  const code=ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+  let focus, listener, pull, timer, resolve, time=Date.parse('2026-12-06T23:59:59+08:00');
+  const modes=[];
+  const dependencies={
+    'expo-router':{useFocusEffect:fn=>{focus=fn;}},
+    react:{useRef:value=>({current:value}),useState:fn=>[fn(),()=>{}],useCallback:fn=>fn},
+    'react-native':{AppState:{currentState:'active',addEventListener:(_type,fn)=>{listener=fn;return{remove:()=>{listener=undefined;}};}}},
+    '@/home-eta-refresh':{useHomeEtaRegistration:(_register,fn)=>{pull=fn;}},
+  };
+  const module={exports:{}};
+  new Function('exports','require','Date','setInterval','clearInterval',code)(module.exports,id=>dependencies[id],
+    {now:()=>time},fn=>{timer=fn;return fn;},()=>{timer=undefined;});
+  module.exports.useHomeFerryClock(true,()=>{},manual=>{modes.push(manual);return manual?new Promise(done=>{resolve=done;}):Promise.resolve();});
+  const blur=focus();assert.deepEqual(modes,[false]);
+  let settled=false;const cycle=pull().then(()=>{settled=true;});await Promise.resolve();assert.equal(settled,false);
+  resolve();await cycle;assert.deepEqual(modes,[false,true]);
+  timer();assert.equal(modes.length,2,'clock ticks do not poll the CSV');
+  time+=2000;timer();assert.deepEqual(modes,[false,true,false],'HK midnight checks expiry once');
+  timer();assert.equal(modes.length,3);
+  listener('background');assert.equal(timer,undefined);
+  listener('active');assert.deepEqual(modes,[false,true,false,false]);
+  blur();assert.equal(timer,undefined);assert.equal(listener,undefined);
 });

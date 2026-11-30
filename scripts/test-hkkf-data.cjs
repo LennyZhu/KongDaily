@@ -321,13 +321,13 @@ test('cancels one observer of a stalled body without cancelling the shared HTTP 
   assert.deepEqual(paths, [etaPath]);
 });
 
-test('HKKF preview requires a development bundle and explicit opt-in', () => {
+test('HKKF is enabled in production independent of legacy preview flags, with a build-time emergency stop', () => {
   const file = join(__dirname, '..', 'src', 'hkkf-preview.ts');
   const source = ts.transpileModule(readFileSync(file, 'utf8'), {
     compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS },
   }).outputText;
   let enabledCreations = 0;
-  for (const [dev, value, expected] of [[undefined, '1', false], [false, '1', false], [true, undefined, false], [true, '1', true]]) {
+  for (const [dev, value, disabled, expected] of [[undefined, '1', undefined, true], [false, '0', undefined, true], [true, undefined, undefined, true], [true, '1', '1', false], [false, '1', '1', false]]) {
     const module = { exports: {} };
     new Function('exports', 'require', '__DEV__', 'process', source)(module.exports, () => ({
       createHkkfClient(options) {
@@ -335,11 +335,11 @@ test('HKKF preview requires a development bundle and explicit opt-in', () => {
         enabledCreations++;
         return { options };
       },
-    }), dev, { env: { EXPO_PUBLIC_HKKF_PREVIEW: value } });
+    }), dev, { env: { EXPO_PUBLIC_HKKF_PREVIEW: value, EXPO_PUBLIC_HKKF_DISABLED: disabled } });
     assert.equal(module.exports.hkkfPreviewEnabled, expected);
     assert.equal(Boolean(module.exports.hkkfPreviewClient), expected);
   }
-  assert.equal(enabledCreations, 1);
+  assert.equal(enabledCreations, 3);
 });
 
 test('official 1823 calendar handles substitute public holidays and unknown coverage', () => {
