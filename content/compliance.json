@@ -33,20 +33,26 @@
       "languagesLabel": "語言",
       "home": {
         "title": "關於 KongDaily",
-        "intro": "KongDaily 是由個人開發者以 Lenny Studio 品牌提供的獨立 App。現有 1.2.0 提供香港巴士、港鐵、輕鐵、專線小巴、天氣、附近設施及探索資訊。下列 1.3.0 新功能即將推出，實際可用版本以 App Store 為準。",
+        "intro": "KongDaily 是由個人開發者以 Lenny Studio 品牌提供的獨立 App。1.3.0 已於 2026-12-01 正式上架，提供香港巴士、港鐵、輕鐵、專線小巴及港九小輪五種公共交通查詢，以及天氣、附近設施及探索資訊。",
         "sections": [
           {
-            "id": "coming-130",
-            "title": "即將推出 · KongDaily 1.3.0",
+            "id": "release-130",
+            "title": "KongDaily 1.3.0 已上線 · 港九小輪",
             "paragraphs": [
               "新增港九小輪四條航線的航線及碼頭查詢、附近出發方向、計劃開航時間表及船舶抵達預報。計劃開航與船舶抵達分開顯示；抵達時間不代表可登船或實際開航時間。"
+            ],
+            "links": [
+              {
+                "label": "在 App Store 下載 KongDaily",
+                "url": "https://apps.apple.com/hk/app/kongdaily/id6837312302"
+              }
             ]
           },
           {
             "id": "home-transport",
             "title": "四項常用交通與方向收藏",
             "paragraphs": [
-              "巴士、港鐵、輕鐵、專線小巴及港九小輪共用最多四個首頁置頂位置。港鐵、輕鐵及渡輪可收藏所選乘車方向。從首頁新增常用交通，收藏後有名額便可直接置頂。"
+              "巴士、港鐵、輕鐵及港九小輪常用服務可共用最多四個首頁置頂位置。港鐵、輕鐵及渡輪可收藏所選乘車方向。從首頁新增常用交通，收藏後有名額便可直接置頂。專線小巴提供路線、站點及到站預報查詢。"
             ]
           },
           {
@@ -187,20 +193,26 @@
       "languagesLabel": "Language",
       "home": {
         "title": "About KongDaily",
-        "intro": "KongDaily is an independent app from an individual developer under the Lenny Studio brand. Version 1.2.0 covers Hong Kong buses, MTR, Light Rail, green minibuses, weather, nearby facilities and Explore guides. The following 1.3.0 features are coming soon. Check the App Store for the version currently available.",
+        "intro": "KongDaily is an independent app from an individual developer under the Lenny Studio brand. Version 1.3.0 was released on 2026-12-01, with five Hong Kong transport types: buses, MTR, Light Rail, green minibuses and HKKF ferries, alongside weather, nearby facilities and Explore guides.",
         "sections": [
           {
-            "id": "coming-130",
-            "title": "Coming soon · KongDaily 1.3.0",
+            "id": "release-130",
+            "title": "KongDaily 1.3.0 is available · HKKF ferries",
             "paragraphs": [
               "Find four HKKF ferry routes, piers and nearby departures, with scheduled departure timetables and estimated vessel arrivals in separate sections. Vessel arrival times are not boarding times or actual departure times."
+            ],
+            "links": [
+              {
+                "label": "Download KongDaily on the App Store",
+                "url": "https://apps.apple.com/hk/app/kongdaily/id6837312302?l=en-GB"
+              }
             ]
           },
           {
             "id": "home-transport",
             "title": "Four Home pins and direction favourites",
             "paragraphs": [
-              "Buses, MTR, Light Rail, green minibuses and HKKF share up to four Home pins. Save a selected MTR, Light Rail or ferry direction. Services saved through Home’s Add frequent transport flow are also pinned when space is available."
+              "Saved bus, MTR, Light Rail and HKKF services share up to four Home pins. Save a selected MTR, Light Rail or ferry direction. Services saved through Home’s Add frequent transport flow are also pinned when space is available. Green minibuses offer route, stop and arrival prediction queries."
             ]
           },
           {

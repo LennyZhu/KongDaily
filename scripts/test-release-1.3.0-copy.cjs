@@ -47,7 +47,7 @@ test('Both policies disclose actual HKKF requests and local storage while preser
   }
 });
 
-test('App and website share approved v1.2 content without review labels and keep Coming soon', () => {
+test('App and website share approved v1.2 content and announce the public release', () => {
   const dir=mkdtempSync(join(tmpdir(),'rel02b-policy-'));
   try {
     buildSite(join(dir,'review'));
@@ -69,7 +69,14 @@ test('App and website share approved v1.2 content without review labels and keep
       for(const {paragraphs} of content.getPrivacyDocument(locale,publication).sections)
         for(const p of paragraphs) assert.ok(formal.includes(`<p>${escape(p)}</p>`),p);
       const home=readFileSync(join(dir,'release',prefix,'index.html'),'utf8');
-      assert.ok(home.includes(locale==='en'?'Coming soon':'即將推出'));
+      assert.doesNotMatch(home,/Coming soon|即將推出|1\.2\.0/i);
+      assert.ok(home.includes(locale==='en'?'1.3.0 is available':'1.3.0 已上線'));
+      assert.ok(home.includes('https://apps.apple.com/hk/app/kongdaily/id6837312302'));
+      const before=JSON.parse(execFileSync('git',['show','HEAD:content/compliance.json'],{cwd:root,encoding:'utf8'}));
+      assert.deepEqual(require('../content/compliance.json').locales[locale].privacy,before.locales[locale].privacy);
+      assert.deepEqual(content.publication,before.publication);
+      const pins=content.locales[locale].home.sections.find(s=>s.id==='home-transport').paragraphs.join(' ');
+      assert.match(pins,locale==='en'?/^Saved bus, MTR, Light Rail and HKKF services share up to four/:/^巴士、港鐵、輕鐵及港九小輪常用服務可共用最多四個/);
       for(const term of ['1.3.0','300','HKKF']) if(locale==='en')assert.ok(home.includes(term),term);
       assert.ok(!/<script\b|<form\b/.test(home));
     }
