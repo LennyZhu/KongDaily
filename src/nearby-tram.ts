@@ -24,7 +24,7 @@ export function nearbyTramRows(center: Coordinates, radius: BusSearchRadius, vie
     kind: 'nearby-tram-stop', key: station.key, station,
     choices: station.scheduledBoardingVisits.map(describeVisit)
       .filter((choice): choice is TramNearbyChoice => choice !== undefined),
-  }));
+  })).filter(({ choices }) => choices.length > 0);
 
   const byDirection = new Map<string, TramNearbyRouteRow>();
   for (const station of nearby) {

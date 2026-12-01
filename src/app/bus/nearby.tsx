@@ -73,7 +73,8 @@ function browseKey(item: ListItem) {
   return 'route' in item ? routeStopKey(item.route.target) : item.id;
 }
 
-function nearbyDistance(item: NearbyItem | NearbyRailwayRow | GmbNearbyResultRow | FerryNearbyRow) {
+function nearbyDistance(item: NearbyItem | NearbyRailwayRow | GmbNearbyResultRow | FerryNearbyRow | TramNearbyRow) {
+  if ('kind' in item && (item.kind === 'nearby-tram-route' || item.kind === 'nearby-tram-stop')) return item.station.distance;
   if ('kind' in item) return item.kind === 'nearby-railway' ? item.location.distance : item.distance ?? Infinity;
   return 'route' in item ? item.stop.distance : item.stops[0].distance;
 }
@@ -224,17 +225,26 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   }, [ferryMode, transportMode, searching, normalizedQuery, ferryView, nearbyReference, radiusMeters, mode]);
   const ferryCatalogueRows = useMemo(() => ferryMode && ferryCatalogue && ferryNearby
     ? ferryNearby.readHkkfCatalogue(normalizedQuery, ferryView) : [], [ferryMode, ferryCatalogue, normalizedQuery, ferryView]);
+  const tramNearby = useMemo(() => {
+    if (!transport || !tramFeatureEnabled || searching || !nearbyReference || (transportMode !== 'all' && !tramMode)) {
+      return { rows: [], failed: false };
+    }
+    try {
+      return { rows: nearbyTramRows(nearbyReference.point, radiusMeters, view), failed: false };
+    } catch {
+      return { rows: [], failed: true };
+    }
+  }, [transport, searching, nearbyReference, transportMode, tramMode, radiusMeters, view]);
+  const tramNearbyRows = tramNearby.rows;
   const nearbyRows = useMemo(() => {
     if (minibusMode) return gmbNearbyRows;
     const buses = mode === 'routes' ? routeRows : stopGroups;
     if (!transport || transportMode === 'bus') return buses;
     if (transportMode !== 'all') return railRows;
-    return [...buses, ...railRows, ...gmbNearbyRows, ...ferryRows]
+    return [...buses, ...railRows, ...gmbNearbyRows, ...ferryRows, ...tramNearbyRows]
       .sort((a, b) => nearbyDistance(a) - nearbyDistance(b) || browseKey(a).localeCompare(browseKey(b)));
-  }, [transport, transportMode, mode, routeRows, stopGroups, railRows, minibusMode, gmbNearbyRows, ferryRows]);
+  }, [transport, transportMode, mode, routeRows, stopGroups, railRows, minibusMode, gmbNearbyRows, ferryRows, tramNearbyRows]);
   const tramGroup = tramView === 'routes' ? transportMatches.routes : transportMatches.stops;
-  const tramNearbyRows = useMemo(() => tramMode && !searching && reference
-    ? nearbyTramRows(reference.point, radiusMeters, tramView) : [], [tramMode, searching, reference, radiusMeters, tramView]);
   const tramRows = tramBrowsing
     ? tramGroup.results.filter((result) => result.kind === 'tram_route' || result.kind === 'tram_stop') : tramNearbyRows;
   const rows = tramMode ? tramRows : ferryMode ? (ferryCatalogue ? ferryCatalogueRows : ferryRows)
@@ -472,6 +482,10 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   }
 
   function selectTransport(next: TransportMode) {
+    if (next === 'all' && ((tramMode && tramCatalogue) || (ferryMode && ferryCatalogue))) {
+      setQuery('');
+      setPicking(false);
+    }
     setTransportMode(next);
     if (next !== 'all' && next !== 'bus') {
       setFocusSearchOnMount(false);
@@ -696,6 +710,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
             ) : radiusControl}
           </View>}
           {tramMode && reference && <AppText variant="detail" tone="muted">{copy.tram.nearbyHint}</AppText>}
+          {mixedNearby && tramNearby.failed && <AppText variant="detail" tone="muted" accessibilityRole="alert">{copy.tram.unavailable}</AppText>}
           {showingNearby && transport && showDistanceInfo && distanceNote}
           {showingNearby && pickingRadius && (
             <View style={styles.radiusMenu}>
@@ -744,9 +759,9 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
         </View>
       )}
       ListEmptyComponent={tramMode ? (
-        tramBrowsing || tramGroup.status === 'failed'
-          ? <EmptyState icon={tramGroup.status === 'failed' ? 'exclamationmark.circle' : 'magnifyingglass'}
-            title={tramGroup.status === 'failed' ? copy.tram.unavailable : copy.tram.noMatches} />
+        tramBrowsing || tramGroup.status === 'failed' || tramNearby.failed
+          ? <EmptyState icon={tramGroup.status === 'failed' || tramNearby.failed ? 'exclamationmark.circle' : 'magnifyingglass'}
+            title={tramGroup.status === 'failed' || tramNearby.failed ? copy.tram.unavailable : copy.tram.noMatches} />
           : reference ? <View style={styles.header}>
             <EmptyState icon={view === 'routes' ? 'tram' : 'mappin'}
               title={(view === 'routes' ? copy.tram.noNearbyRoutes : copy.tram.noNearbyStops)(range)} />

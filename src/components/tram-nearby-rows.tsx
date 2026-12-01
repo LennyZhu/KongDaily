@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Icon } from '@/components/ui';
-import { tramRouteHref } from '@/global-search-navigation';
+import { tramRouteHref, tramStopHref } from '@/global-search-navigation';
 import { useLanguage } from '@/language';
 import type { TramNearbyRouteRow, TramNearbyStopRow } from '@/nearby-tram';
 import { colors, radius, space, touchTarget } from '@/theme';
@@ -49,6 +49,7 @@ export function TramNearbyStopCard({ row, formatDistance, expanded, onToggle }: 
   row: TramNearbyStopRow; formatDistance: (distance: number) => string; expanded: boolean; onToggle: () => void;
 }) {
   const { copy: { tram }, locale } = useLanguage();
+  const router = useRouter();
   const { station, choices } = row;
   const name = station.stop.localizedStopNames[locale];
   const bounds = [...new Set(choices.map(({ direction }) => tramDirectionLabel(direction, tram, locale)))].join(' · ');
@@ -58,18 +59,25 @@ export function TramNearbyStopCard({ row, formatDistance, expanded, onToggle }: 
   return (
     <View style={styles.card}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded }}
-        accessibilityLabel={[name, tram.stopId(station.stop.stopId), bounds, routeCount, status, distance].filter(Boolean).join(' · ')}
+        accessibilityLabel={[name, bounds, routeCount, status, distance].filter(Boolean).join(' · ')}
         onPress={onToggle} style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-        <View style={styles.icon}><Icon name="mappin" size={19} /></View>
+        <View style={styles.icon}><Icon name="tram" size={19} /></View>
         <View style={styles.copy}>
           <AppText variant="homeCardTitle">{name}</AppText>
           <AppText variant="detail" tone="muted">{station.stop.localizedStopNames[locale === 'en' ? 'zh-HK' : 'en']}</AppText>
           <AppText variant="detail">{[bounds, routeCount].filter(Boolean).join(' · ')}</AppText>
-          <AppText variant="caption" tone="muted">{tram.stopId(station.stop.stopId)} · {status}</AppText>
+          <AppText variant="caption" tone="muted">{status}</AppText>
           <AppText variant="caption" tone="primary">{distance}</AppText>
         </View>
         <Icon name={expanded ? 'chevron.up' : 'chevron.down'} size={13} />
       </Pressable>
+      {expanded && <Pressable accessibilityRole="button"
+        accessibilityLabel={[tram.stopDetails, name, status].join(' · ')}
+        style={({ pressed }) => [styles.row, styles.divider, pressed && styles.pressed]}
+        onPress={() => router.push(tramStopHref(station.stop.stopId))}>
+        <AppText variant="detail" tone="primary" style={styles.copy}>{tram.stopDetails}</AppText>
+        <Icon name="chevron.right" size={13} />
+      </Pressable>}
       {expanded && choices.map((choice) => <TramNearbyRouteCard key={choice.visit.key} choice={choice}
         station={station} formatDistance={formatDistance} insideStop />)}
     </View>

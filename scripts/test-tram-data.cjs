@@ -284,3 +284,15 @@ test('tram catalogue matches real bilingual termini, Chinese scripts and partial
   assert.deepEqual(twin.map(({ stop }) => stop.stopId), [99140, 99212]);
   assert.ok(twin.every(({ kind, key }) => kind === 'tram_stop' && key.startsWith('td:tram:')));
 });
+
+test('nearby stop rows exclude zero-boarding points without deleting the static directory', () => {
+  const original=tram.findNearbyTramStops;
+  const stop=getTramStop(99304);
+  try {
+    tram.findNearbyTramStops=()=>[{key:stop.key,stop,distance:0,serviceStatus:{serviceStatus:'unknown'},scheduledBoardingVisits:[],verifiedBoardingVisits:[]}];
+    assert.deepEqual(nearbyTramRows(stop,300,'stops'),[]);
+    assert.deepEqual(nearbyTramRows(stop,300,'routes'),[]);
+    assert.equal(getTramStop(99304),stop);
+    assert.ok(getTramVisitsForStop(99304).some(v=>v.pickDrop===1));
+  } finally {tram.findNearbyTramStops=original;}
+});

@@ -32,7 +32,7 @@ const blocked = { granted: false, canAskAgain: false };
 function mount(t, {
   permission = granted, servicesEnabled = true, appState = 'active', locale = 'zh-HK', transport = false,
   lastKnownPosition = null, initialRadius = 500, intent, delayCatalogue = false, offlineCatalogue = false, failBusNearby = false, mtrDetail, lightRailDetail, gmbDetail,
-  ferryPreview = false, development = ferryPreview, ferryDetail, ferryNow = Date.parse('2026-11-23T00:01:00+08:00'), ferryResponse, tramDetail, tramEnabled = false, unavailableTram = false, tramStatuses, tramNoBoarding = false,
+  ferryPreview = false, development = ferryPreview, ferryDetail, ferryNow = Date.parse('2026-11-23T00:01:00+08:00'), ferryResponse, tramDetail, tramEnabled = false, unavailableTram = false, tramStatuses, tramNoBoarding = false, failTramNearby = false,
 } = {}) {
   const events = new EventEmitter();
   const requests = [];
@@ -328,6 +328,10 @@ function mount(t, {
   const pendingCatalogue = delayCatalogue && new Promise((resolve) => { finishCatalogue = resolve; });
 
   if (tramEnabled) mocks['@/tram-feature'] = { tramFeatureEnabled: true };
+  if (failTramNearby) mocks['@/nearby-tram'] = { nearbyTramRows: (...args) => {
+    if (failTramNearby) throw new Error('Test provider failure');
+    return source('nearby-tram').nearbyTramRows(...args);
+  } };
   if (unavailableTram) mocks['@/tram-search'] = { readTramCatalogue: () => ({ status: 'failed' }) };
   if (tramStatuses) {
     const tram = source('tram-static');
@@ -515,6 +519,8 @@ function mount(t, {
     nearbyGmb: () => source('nearby-gmb'),
     nearbyBus: () => source('nearby-bus-data'),
     nearbyFerry: () => source('nearby-hkkf'),
+    nearbyTram: () => source('nearby-tram'),
+    recoverTramNearby() { failTramNearby = false; },
     ferryNearbyCopy: () => source('hkkf-nearby-copy').hkkfNearbyCopy[locale],
     async waitStopSearch() { await stopSearchTask; await settle(); },
     holdNearby() { holdNearby = true; },
@@ -2812,10 +2818,10 @@ for (const locale of ['zh-HK', 'en']) {
     const actions = () => page.rowElements(index).filter(({ type }) => type === 'Pressable');
     assert.equal(actions()[0].props.accessibilityState.expanded, true);
     assert.match(actions()[0].props.accessibilityLabel, locale === 'en' ? /status unverified/ : /營運狀態未核實/);
-    assert.match(actions()[1].props.accessibilityLabel, locale === 'en' ? /Eastbound/ : /東行/);
+    assert.match(actions()[2].props.accessibilityLabel, locale === 'en' ? /Eastbound/ : /東行/);
     assert.equal(actions()[0].props.style({ pressed: false })[0].minWidth, 44);
     assert.equal(actions()[1].props.style({ pressed: false })[0].minHeight, 44);
-    actions()[1].props.onPress();
+    actions()[2].props.onPress();
     const exact = { kind: 'route', id: '4001', directionId: '2', stopId: '99212', stopSequence: '1' };
     assert.deepEqual(page.routes.at(-1), { pathname: '/tram/[kind]', params: exact });
     page.focus(false);
@@ -3456,3 +3462,117 @@ for(const locale of ['zh-HK','en']){
     assert.equal(page.requests.length,0);assert.deepEqual(page.ferryPaths,[]);
   });
 }
+
+const allTransitDistance = row => row.kind?.startsWith('nearby-tram-') ? row.station.distance
+  : row.kind==='nearby-railway' ? row.location.distance : 'route' in row ? row.stop.distance
+    : 'stops' in row ? row.stops[0].distance : row.distance;
+const allTransitType = row => row.kind?.startsWith('nearby-tram-') ? 'tram'
+  : row.kind==='nearby-railway' ? row.location.station.mode : row.kind?.startsWith('nearby-gmb-') ? 'minibus'
+    : row.kind?.startsWith('nearby-ferry-') ? 'ferry' : 'bus';
+
+test('All preview merges the full eligible six-provider union across real HK locations and four radii',async(t)=>{
+  const seen=new Set();let tramFirst=false,otherFirst=false;
+  const snapshot=require('../assets/data/tram-static.json');
+  for(const radius of [300,500,1000,2000]) for(const center of [snapshot.stops.find(s=>s.stopId===99304),
+    {latitude:22.286329259,longitude:114.16138727},{latitude:22.43364495,longitude:113.99736184}]) {
+    const page=mount(t,{transport:true,tramEnabled:true,ferryPreview:true,initialRadius:radius});
+    await page.settle();page.fix(0,center);await page.settle();
+    for(const view of ['routes','stops']){
+      page.press(view==='routes'?page.labels.byRoute:page.labels.byStop);await page.settle();
+      const rows=page.rows(),key=page.list().props.keyExtractor;
+      rows.forEach(r=>seen.add(allTransitType(r)));
+      const distances=rows.map(allTransitDistance);
+      assert.ok(distances.every((d,i)=>d<=radius&&(!i||d>=distances[i-1])));
+      assert.equal(new Set(rows.map(key)).size,rows.length);
+      const sorted=[...rows].sort((a,b)=>allTransitDistance(a)-allTransitDistance(b)||key(a).localeCompare(key(b)));
+      assert.deepEqual(rows.map(key),sorted.map(key));
+      assert.equal(page.list().props.onEndReached,undefined,'Full candidate data uses FlatList virtualization, not per-provider truncation');
+      const tramRows=rows.filter(r=>allTransitType(r)==='tram');
+      assert.deepEqual(tramRows,page.nearbyTram().nearbyTramRows(center,radius,view));
+      assert.deepEqual(rows.filter(r=>allTransitType(r)==='ferry'),page.nearbyFerry().nearbyHkkfRows(center,radius,view));
+      assert.deepEqual(rows.filter(r=>allTransitType(r)==='minibus'),page.nearbyGmb().nearbyGmbRows(center,radius,view));
+      assert.deepEqual(rows.filter(r=>r.kind==='nearby-railway'),page.nearbyRail().nearbyRailwayRows(center,radius,view));
+      if(tramRows.length){if(allTransitType(rows[0])==='tram')tramFirst=true;else otherFirst=true;}
+      page.press(page.transportCopy.modes.tram);await page.settle();
+      page.press(view==='routes'?page.labels.byRoute:page.labels.byStop);await page.settle();
+      assert.deepEqual(page.rows(),tramRows);
+      page.press(page.transportCopy.modes.all);await page.settle();assert.deepEqual(page.rows(),rows);
+    }
+    assert.equal(page.requests.length,1);assert.deepEqual(page.gmbPaths,[]);assert.deepEqual(page.ferryPaths,[]);
+    page.unmount();
+  }
+  assert.deepEqual([...seen].sort(),['bus','ferry','lightRail','minibus','mtr','tram']);
+  assert.ok(tramFirst);assert.ok(otherFirst);
+});
+
+test('All tram cards navigate with exact direction/visit, separate stop IDs and preserve closure rules',async(t)=>{
+  const page=mount(t,{transport:true,tramEnabled:true,ferryPreview:true,initialRadius:2000});
+  await page.settle();const stop=require('../assets/data/tram-static.json').stops.find(s=>s.stopId===99304);
+  page.fix(0,stop);await page.settle();
+  const index=page.rows().findIndex(r=>r.kind==='nearby-tram-route'&&r.station.stop.stopId===99304);
+  assert.ok(index>=0);const row=page.rows()[index];assert.equal(row.choice.visit.directionId,2);
+  page.openResult(index);
+  assert.deepEqual(page.routes.at(-1),{pathname:'/tram/[kind]',params:{kind:'route',id:String(row.choice.visit.routeId),
+    directionId:'2',stopId:'99304',stopSequence:'1'}});
+  page.press(page.labels.byStop);await page.settle();
+  const stationIndex=page.rows().findIndex(r=>r.kind==='nearby-tram-stop'&&r.station.stop.stopId===99304);
+  assert.ok(stationIndex>=0);assert.ok(page.rows()[stationIndex].choices.every(c=>c.visit.pickDrop!==1));
+  page.openResult(stationIndex);await page.settle();
+  const link=page.rowElements(stationIndex).find(({props})=>props.children?.[0]?.props?.children===page.tramCopy.stopDetails);
+  assert.ok(link);link.props.onPress();assert.deepEqual(page.routes.at(-1),{pathname:'/tram/[kind]',params:{kind:'stop',id:'99304'}});
+  assert.ok(page.rowElements(stationIndex).every(({props})=>!String(props.accessibilityLabel??'').includes(page.tramCopy.stopId(99304))));
+});
+
+test('All isolates a recoverable tram provider failure and production gate never queries tram',async(t)=>{
+  for(const enabled of [false,true]){
+    const page=mount(t,{transport:true,ferryPreview:true,tramEnabled:enabled,failTramNearby:true,initialRadius:2000});
+    await page.settle();page.fix(0,page.landmarks.central);await page.settle();
+    assert.ok(page.rows().length>0);assert.ok(!page.rows().some(r=>r.kind?.startsWith('nearby-tram-')));
+    assert.equal(page.shows(page.tramCopy.unavailable),enabled);
+    if(enabled){
+      page.recoverTramNearby();page.press(page.transportCopy.modes.bus);await page.settle();
+      page.press(page.transportCopy.modes.all);await page.settle();
+      assert.ok(page.rows().some(r=>r.kind?.startsWith('nearby-tram-')));
+      assert.ok(!page.shows(page.tramCopy.unavailable));
+    }
+    assert.deepEqual(page.ferryPaths,[]);assert.equal(page.requests.length,1);
+  }
+});
+
+for(const locale of ['zh-HK','en'])test(`Catalogues with active search return to real All nearby results (${locale})`,async(t)=>{
+  const page=mount(t,{transport:true,tramEnabled:true,ferryPreview:true,permission:blocked,locale,initialRadius:2000});
+  await page.settle();page.press(page.transportCopy.chooseLandmark);await page.settle();
+  page.press(page.labels.landmarks.central);await page.settle();
+  for(const mode of ['tram','ferry']){
+    const expected=page.rows().map(page.list().props.keyExtractor);
+    page.press(page.transportCopy.modes[mode]);await page.settle();
+    const copy=mode==='tram'?page.tramCopy:page.ferryNearbyCopy();
+    page.press(copy.moreOptions);await page.settle();page.press(copy.browseCatalogue);await page.settle();
+    page.searchInput().onChangeText(mode==='tram'?'跑马地':'喜灵洲');await page.settle();
+    assert.ok(page.rows().length>0);
+    page.press(page.transportCopy.modes.all);await page.settle();
+    assert.equal(page.searchInput().value,'');
+    assert.deepEqual(page.rows().map(page.list().props.keyExtractor),expected);
+    assert.ok(page.rows().every(r=>allTransitDistance(r)<=2000));
+  }
+  assert.equal(page.requests.length,0);
+});
+
+test('All tram uses the shared passive reference and ignores late bus results after a manual landmark change',async(t)=>{
+  const page=mount(t,{transport:true,tramEnabled:true,ferryPreview:true,initialRadius:2000});
+  await page.settle();page.fix(0,page.landmarks.central);await page.settle();
+  const before=page.rows();assert.ok(before.some(r=>r.kind==='nearby-tram-route'));
+  page.holdNearby();page.focus(false);page.focus(true);await page.settle();
+  page.fix(1,require('../assets/data/tram-static.json').stops.find(s=>s.stopId===99304));await page.settle();
+  assert.deepEqual(page.rows(),before,'All providers retain one common usable reference while buses update');
+  page.press(page.transportCopy.changeReference);await page.settle();page.press(page.labels.landmarks.shaTin);await page.settle();
+  assert.ok(!page.rows().some(r=>r.kind?.startsWith('nearby-tram-')));
+  page.releaseNearby();await page.settle();
+  assert.ok(page.rows().length>0);assert.ok(!page.rows().some(r=>r.kind?.startsWith('nearby-tram-')));
+  assert.ok(page.rows().every(r=>allTransitDistance(r)<=2000));
+  assert.equal(page.requests.length,2);
+  const failed=mount(t,{transport:true,tramEnabled:true,ferryPreview:true,failBusNearby:true,initialRadius:2000});
+  await failed.settle();failed.fix(0,require('../assets/data/tram-static.json').stops.find(s=>s.stopId===99304));await failed.settle();
+  assert.ok(failed.rows().some(r=>r.kind==='nearby-tram-route'));
+  assert.ok(failed.rows().every(r=>!('route' in r)));
+});
