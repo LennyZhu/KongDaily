@@ -1,0 +1,306 @@
+{
+  "checkedOn": "2026-12-01",
+  "sources": {
+    "ROUTE_TRAM.xml": {
+      "url": "https://static.data.gov.hk/td/routes-fares-xml/ROUTE_TRAM.xml",
+      "fetchedAt": "2026-12-01T11:25:54.198374+00:00",
+      "sha256": "311dc3f492d181c5d20eb99cbc90baa1d83e7a166ab4c90275b23a1af1e2d36d",
+      "bytes": 6703,
+      "lastModified": "Wed, 18 Nov 2026 11:03:21 GMT",
+      "status": 200,
+      "sameAsFrozenInput": true,
+      "generated": "2026-11-18T13:39:58"
+    },
+    "RSTOP_TRAM.xml": {
+      "url": "https://static.data.gov.hk/td/routes-fares-xml/RSTOP_TRAM.xml",
+      "fetchedAt": "2026-12-01T11:25:54.378556+00:00",
+      "sha256": "eba013a05842725038afea0092d671a893142e81b0316377a0f9ec78491066d5",
+      "bytes": 159488,
+      "lastModified": "Wed, 18 Nov 2026 11:03:24 GMT",
+      "status": 200,
+      "sameAsFrozenInput": true,
+      "generated": "2026-11-18T13:40:14"
+    },
+    "STOP_TRAM.xml": {
+      "url": "https://static.data.gov.hk/td/routes-fares-xml/STOP_TRAM.xml",
+      "fetchedAt": "2026-12-01T11:25:54.257520+00:00",
+      "sha256": "9b4a9d36dbd77fc01ac7ee6043f8047c1b248d7a0ed08e83abcc0fa90ee3c8bd",
+      "bytes": 18514,
+      "lastModified": "Wed, 18 Nov 2026 11:03:25 GMT",
+      "status": 200,
+      "sameAsFrozenInput": true,
+      "generated": "2026-11-18T13:40:03"
+    },
+    "JSON_TRAM.json": {
+      "url": "https://static.data.gov.hk/td/routes-fares-geojson/JSON_TRAM.json",
+      "fetchedAt": "2026-12-01T11:25:54.631397+00:00",
+      "sha256": "529c8a2b00e6cc6e55281d65a482ed3490913d930c2ebdc911869239897fc780",
+      "bytes": 635125,
+      "lastModified": "Wed, 18 Nov 2026 11:03:15 GMT",
+      "status": 200,
+      "sameAsFrozenInput": true
+    },
+    "ptroutefare_xml_dataspec.pdf": {
+      "url": "https://static.data.gov.hk/td/routes-fares-xml/dataspec/ptroutefare_xml_dataspec.pdf",
+      "fetchedAt": "2026-12-01T11:25:54.622976+00:00",
+      "sha256": "f062d2bdb6cdc27705ea81028a300f8126554dad147e12e11eb9cb2ba3f8aa17",
+      "bytes": 377330,
+      "lastModified": "Mon, 06 Jul 2026 07:07:17 GMT",
+      "status": 200
+    },
+    "catalogue.html": {
+      "url": "https://data.gov.hk/tc-data/dataset/hk-td-tis_3-routes-and-fares-of-public-transport",
+      "fetchedAt": "2026-12-01T11:25:54.895325+00:00",
+      "sha256": "a52e782a1bb41f2ecc188f56b63c22c1a4a6d4a319095842cda8471831f6ed2c",
+      "bytes": 173660,
+      "lastModified": null,
+      "status": 200
+    },
+    "closure.html": {
+      "url": "https://www.hktramways.com/en/service-updates-detail/141/en/press-releases",
+      "fetchedAt": "2026-12-01T11:25:54.779793+00:00",
+      "sha256": "a0cc4b85b2f3b648f40ef71b5f5764ed53de3c5d596a06cd10ef4679e194b6d8",
+      "bytes": 37378,
+      "lastModified": null,
+      "status": 200
+    },
+    "README.md": {
+      "url": "https://raw.githubusercontent.com/ByteLandTechnology/hktramways-openapi/main/README.md",
+      "fetchedAt": "2026-12-01T11:25:55.089424+00:00",
+      "sha256": "385dbee123aaf50bf3bfd15dab41e2b69afdf86ee3b1b8074d9b8952b35d9766",
+      "bytes": 4004,
+      "lastModified": null,
+      "status": 200
+    }
+  },
+  "readOnlyProbes": {
+    "eta-west.json": {
+      "url": "https://api.hktramways.com/api/v1/tram-eta/76W/westbound",
+      "status": "200",
+      "fetchedAt": "2026-12-01T11:26:44.988070+00:00",
+      "sha256": "709a5af2c53acd56f62f5009367c7c52003d324611f41dc1249b00f7bb889330",
+      "bytes": 875,
+      "error": ""
+    },
+    "eta-east.json": {
+      "url": "https://api.hktramways.com/api/v1/tram-eta/75E/eastbound",
+      "status": "200",
+      "fetchedAt": "2026-12-01T11:26:45.109524+00:00",
+      "sha256": "b81d51f87afce7f45ebb806d8478eea693f9591079ad315f4ee1b3921f9492f7",
+      "bytes": 1015,
+      "error": ""
+    },
+    "home.json": {
+      "url": "https://api.hktramways.com/api/v1/home",
+      "status": "200",
+      "fetchedAt": "2026-12-01T11:26:45.303055+00:00",
+      "sha256": "1083035bf05ed98c4635915989eec3e1c7bd042b3a2907f754fff8d297f47f2d",
+      "bytes": 87255,
+      "error": ""
+    },
+    "ROUTE_TRAM.csv": {
+      "url": "https://static.data.gov.hk/td/routes-and-fares/ROUTE_TRAM.csv",
+      "status": "200",
+      "fetchedAt": "2026-12-01T11:26:45.593404+00:00",
+      "sha256": "6ac3f3b9f7be194c46b6428f6ee60f1e0bd6ef9ac4e94c3426236594b550200f",
+      "bytes": 17,
+      "error": ""
+    },
+    "RSTOP_TRAM.csv": {
+      "url": "https://static.data.gov.hk/td/routes-and-fares/RSTOP_TRAM.csv",
+      "status": "200",
+      "fetchedAt": "2026-12-01T11:26:45.794464+00:00",
+      "sha256": "fcfb7fc1a1d6c7cfcd833826f45ef6887e5bd2f5245354a991362dc29c5e2b30",
+      "bytes": 27,
+      "error": ""
+    },
+    "STOP_TRAM.csv": {
+      "url": "https://static.data.gov.hk/td/routes-and-fares/STOP_TRAM.csv",
+      "status": "200",
+      "fetchedAt": "2026-12-01T11:26:45.997793+00:00",
+      "sha256": "986450d48ece467feaea64b517d23a261f3c86f083f6dbbe328c09df2eba238a",
+      "bytes": 1654,
+      "error": ""
+    }
+  },
+  "counts": {
+    "routes": 6,
+    "directions": 12,
+    "stops": 117,
+    "visits": 427
+  },
+  "staticChanges": {
+    "added": 0,
+    "removed": 0,
+    "changed": 0,
+    "basis": "All four source SHA-256 values identical to frozen inputs"
+  },
+  "operatorStationRows": {
+    "westbound": 66,
+    "eastbound": 64
+  },
+  "etaSamples": {
+    "eta-west.json": {
+      "success": true,
+      "data": {
+        "current_station": "76W",
+        "direction": "westbound",
+        "etas": [
+          {
+            "destination_code": "WMT",
+            "destination": "Western Market",
+            "arriving_in": "1",
+            "eta_type": "ACTUAL",
+            "route_stations": [
+              "76W",
+              "WMT"
+            ],
+            "debug": {
+              "route_code": "R1_WKT_to_WM"
+            },
+            "estimated_arrival_time": "2026-12-01 19:27:25",
+            "estimated_dep_time": null
+          },
+          {
+            "destination_code": "WMT",
+            "destination": "Western Market",
+            "arriving_in": "4",
+            "eta_type": "ACTUAL",
+            "route_stations": [
+              "76W",
+              "WMT"
+            ],
+            "debug": {
+              "route_code": "R1_WKT_to_WM"
+            },
+            "estimated_arrival_time": "2026-12-01 19:30:42",
+            "estimated_dep_time": null
+          },
+          {
+            "destination_code": "KTT",
+            "destination": "Kennedy Town",
+            "arriving_in": "5",
+            "eta_type": "ACTUAL",
+            "route_stations": [
+              "76W",
+              "WM",
+              "78W",
+              "80W",
+              "82W",
+              "84W",
+              "86W",
+              "88W",
+              "90W",
+              "92W",
+              "96W",
+              "98W",
+              "100W",
+              "102W",
+              "104W"
+            ],
+            "debug": {
+              "route_code": "R5_HVT_to_KTT"
+            },
+            "estimated_arrival_time": "2026-12-01 19:31:57",
+            "estimated_dep_time": null
+          }
+        ]
+      }
+    },
+    "eta-east.json": {
+      "success": true,
+      "data": {
+        "current_station": "75E",
+        "direction": "eastbound",
+        "etas": [
+          {
+            "destination_code": "SKT",
+            "destination": "Shau Kei Wan",
+            "arriving_in": "ARRIVED",
+            "eta_type": "ACTUAL",
+            "route_stations": [
+              "75E",
+              "77E",
+              "79E",
+              "81E",
+              "83E",
+              "85E",
+              "87E",
+              "89E",
+              "91E",
+              "93E",
+              "95E",
+              "99E",
+              "101E",
+              "SKT"
+            ],
+            "debug": {
+              "route_code": "R1_WKT_to_WM"
+            },
+            "estimated_arrival_time": "2026-12-01 19:26:03",
+            "estimated_dep_time": null
+          },
+          {
+            "destination_code": "SKT",
+            "destination": "Shau Kei Wan",
+            "arriving_in": "1",
+            "eta_type": "ACTUAL",
+            "route_stations": [
+              "75E",
+              "77E",
+              "79E",
+              "81E",
+              "83E",
+              "85E",
+              "87E",
+              "89E",
+              "91E",
+              "93E",
+              "95E",
+              "99E",
+              "101E",
+              "SKT"
+            ],
+            "debug": {
+              "route_code": "R1_WKT_to_WM"
+            },
+            "estimated_arrival_time": "2026-12-01 19:28:12",
+            "estimated_dep_time": null
+          },
+          {
+            "destination_code": "SKT",
+            "destination": "Shau Kei Wan",
+            "arriving_in": "5",
+            "eta_type": "ACTUAL",
+            "route_stations": [
+              "75E",
+              "77E",
+              "79E",
+              "81E",
+              "83E",
+              "85E",
+              "87E",
+              "89E",
+              "91E",
+              "93E",
+              "95E",
+              "99E",
+              "101E",
+              "SKT"
+            ],
+            "debug": {
+              "route_code": "R1_WKT_to_WM"
+            },
+            "estimated_arrival_time": "2026-12-01 19:31:58",
+            "estimated_dep_time": null
+          }
+        ]
+      }
+    }
+  },
+  "limitations": [
+    "No sustained polling or physical arrival accuracy measurement",
+    "Operator API IDs are not TD IDs",
+    "HTTP 200 without credentials does not itself establish downstream commercial reuse terms"
+  ]
+}
