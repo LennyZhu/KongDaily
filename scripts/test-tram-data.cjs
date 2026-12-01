@@ -105,7 +105,7 @@ test('bilingual search preserves duplicate official label identities and source 
 test('radius is inclusive using unrounded distance and results are sorted with stable identities', () => {
   const stop = getTramStop(99304);
   const shifted = (distance) => ({ latitude: stop.latitude + distance / 6_371_008.8 * 180 / Math.PI, longitude: stop.longitude });
-  for (const radius of [500, 1000, 2000]) {
+  for (const radius of [300, 500, 1000, 2000]) {
     const within = shifted(radius - 0.01);
     const beyond = shifted(radius + 0.01);
     const rows = findNearbyTramStops(within, radius);
@@ -124,7 +124,7 @@ test('known closure stays visible in the catalogue but outside nearby results', 
   const status = getTramStopServiceStatus(stop.stopId);
   assert.equal(status.serviceStatus, 'temporarily_closed');
   assert.equal(status.notice.publishedOn, '2026-09-09');
-  assert.equal(status.notice.checkedOn, '2026-11-23');
+  assert.equal(status.notice.checkedOn, '2026-12-01');
   assert.match(status.notice.description.en, /07E.*94W/);
   assert.ok(!findNearbyTramStops(stop, 2000).some((row) => row.stop === stop));
   assert.ok(!getTramStopsForDirection(4004, 1).some(({ stopId }) => stopId === 99205));
@@ -168,7 +168,7 @@ const tramCopy = load('i18n').messages;
 test('nearby directions use their nearest scheduled pick-up in every radius', () => {
   const center = getTramStop(99304);
   let previousIds = new Set();
-  for (const radius of [500, 1000, 2000]) {
+  for (const radius of [300, 500, 1000, 2000]) {
     const routes = nearbyTramRows(center, radius, 'routes');
     const stops = nearbyTramRows(center, radius, 'stops');
     assert.ok([...previousIds].every((key) => stops.some((row) => row.key === key)));
@@ -186,7 +186,7 @@ test('nearby directions use their nearest scheduled pick-up in every radius', ()
     });
     const happyValley = stops.find(({ station }) => station.stop.stopId === 99304);
     assert.deepEqual(happyValley.choices.map(({ visit }) => [visit.routeId, visit.directionId, visit.pickDrop]),
-      [[4002, 1, 1], [4002, 2, 2], [4003, 1, 1], [4003, 2, 2]]);
+      [[4002, 2, 2], [4003, 2, 2]]);
     assert.deepEqual(routes.filter(({ station }) => station.stop.stopId === 99304)
       .map(({ choice }) => tramDirectionLabel(choice.direction, tramCopy.en.tram, 'en')),
     ['Eastbound on main line', 'Westbound on main line']);
@@ -198,7 +198,8 @@ test('nearby rows keep same-name platform IDs apart and exclude the closed termi
   const westbound = central.find(({ station }) => station.stop.stopId === 99140);
   const eastbound = central.find(({ station }) => station.stop.stopId === 99212);
   assert.ok(westbound && eastbound && westbound.key !== eastbound.key);
-  assert.ok(westbound.choices.some(({ visit }) => visit.routeId === 4001 && visit.directionId === 1));
+  assert.ok(!westbound.choices.some(({ visit }) => visit.routeId === 4001 && visit.directionId === 1));
+  assert.ok(getTramVisitsForStop(99140).some(({ routeId, directionId, pickDrop }) => routeId === 4001 && directionId === 1 && pickDrop === 1));
   assert.ok(eastbound.choices.some(({ visit }) => visit.routeId === 4001 && visit.directionId === 2));
 
   const closedCenter = getTramStop(99313);
@@ -207,4 +208,62 @@ test('nearby rows keep same-name platform IDs apart and exclude the closed termi
   }
   assert.ok(nearbyTramRows(closedCenter, 2000, 'routes').some(({ choice }) => choice.affectedTerminus));
   assert.ok(searchTramStops('石塘咀總站').some(({ stopId }) => stopId === 99313));
+});
+
+test('nearby stop choices never recommend drop-off-only visits while the catalogue keeps them', () => {
+  for (const stop of tram.listTramStops()) {
+    const row = nearbyTramRows(stop, 300, 'stops').find(({ station }) => station.stop.stopId === stop.stopId);
+    if (!row) continue; // Closed stations remain absent.
+    assert.deepEqual(row.choices.map(({ visit }) => visit.key),
+      getTramVisitsForStop(stop.stopId).filter(({ pickDrop }) => pickDrop === 2 || pickDrop === 3).map(({ key }) => key));
+    assert.ok(row.choices.every(({ visit }) => visit.pickDrop !== 1));
+  }
+  for (const id of [4002, 4003]) {
+    assert.equal(getTramStopsForDirection(id, 1).at(-1).stopId, 99304);
+    assert.equal(getTramStopsForDirection(id, 1).at(-1).pickDrop, 1);
+  }
+});
+
+test('boarding and alighting repositories separate all three permissions and reuse immutable visit identities', () => {
+  const observed = new Set();
+  for (const stop of tram.listTramStops()) {
+    const full = getTramVisitsForStop(stop.stopId);
+    const board = tram.getTramBoardingVisitsForStop(stop.stopId);
+    const alight = tram.getTramAlightingVisitsForStop(stop.stopId);
+    assert.equal(board, tram.getTramBoardingVisitsForStop(stop.stopId));
+    assert.equal(alight, tram.getTramAlightingVisitsForStop(stop.stopId));
+    assert.ok(Object.isFrozen(board) && Object.isFrozen(alight));
+    for (const visit of full) {
+      observed.add(visit.pickDrop);
+      assert.equal(board.includes(visit), visit.pickDrop === 2 || visit.pickDrop === 3);
+      assert.equal(alight.includes(visit), visit.pickDrop === 1 || visit.pickDrop === 3);
+    }
+  }
+  assert.deepEqual([...observed].sort(), [1, 2, 3]);
+  assert.deepEqual(tram.getTramBoardingVisitsForStop(0), []);
+  assert.deepEqual(tram.getTramAlightingVisitsForStop(0), []);
+  // Permissions are static: closure filtering must still occur in the nearby service index.
+  assert.ok(tram.getTramBoardingVisitsForStop(99313).length > 0);
+  assert.equal(getTramStopServiceStatus(99313).serviceStatus, 'temporarily_closed');
+});
+
+test('all four affected terminus directions retain notices without invented replacement visits', () => {
+  const stop = getTramStop(99313);
+  const expected = ['4004:1', '4004:2', '4005:1', '4005:2'];
+  for (const view of ['routes', 'stops']) {
+    const rows = nearbyTramRows(stop, 2000, view);
+    const choices = rows.flatMap((row) => row.choice ? [row.choice] : row.choices);
+    const affected = [...new Set(choices.filter(({ affectedTerminus }) => affectedTerminus)
+      .map(({ visit }) => `${visit.routeId}:${visit.directionId}`))].sort();
+    assert.deepEqual(affected, expected);
+    assert.ok(rows.every(({ station }) => station.stop.stopId !== 99313));
+  }
+  for (const routeId of [4004, 4005]) {
+    for (const direction of getTramDirections(routeId)) {
+      assert.ok(!direction.visits.some(({ stopId }) => stopId === 99205));
+      assert.ok([direction.routeTermini.fromStopId, direction.routeTermini.toStopId].includes(99313));
+    }
+  }
+  assert.equal(getTramStopServiceStatus(99313).notice.checkedOn, '2026-12-01');
+  assert.equal(getTramStopServiceStatus(99313).notice.publishedOn, '2026-09-09');
 });

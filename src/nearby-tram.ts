@@ -1,6 +1,6 @@
 import type { BusSearchRadius, Coordinates } from '@/nearby-bus-data';
 import {
-  findNearbyTramStops, getTramRoute, getTramStopServiceStatus, getTramVisitsForStop,
+  findNearbyTramStops, getTramRoute, getTramStopServiceStatus,
   type NearbyTramStop, type TramDirection, type TramRoute, type TramVisit,
 } from '@/tram-static';
 
@@ -22,7 +22,7 @@ export function nearbyTramRows(center: Coordinates, radius: BusSearchRadius, vie
   const nearby = findNearbyTramStops(center, radius); // Already excludes closures and sorts by unrounded distance.
   if (view === 'stops') return nearby.map((station): TramNearbyStopRow => ({
     kind: 'nearby-tram-stop', key: station.key, station,
-    choices: getTramVisitsForStop(station.stop.stopId).map(describeVisit)
+    choices: station.scheduledBoardingVisits.map(describeVisit)
       .filter((choice): choice is TramNearbyChoice => choice !== undefined),
   }));
 

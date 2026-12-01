@@ -101,6 +101,10 @@ const routes: readonly TramRoute[] = freeze(snapshot.routes.map(({ routeId, loca
   }),
 })));
 for (const visits of visitsByStop.values()) Object.freeze(visits);
+// Static permissions belong to each visit, not to the physical stop or its name.
+// Cache on demand, without adding catalogue work to Home startup. Closures are separate.
+const boardingVisitsByStop = new Map<number, readonly TramVisit[]>();
+const alightingVisitsByStop = new Map<number, readonly TramVisit[]>();
 const routesById = new Map(routes.map((route) => [route.routeId, route]));
 const empty = Object.freeze([]);
 const unknownStatus = Object.freeze({ serviceStatus: 'unknown' } as const);
@@ -135,6 +139,21 @@ export function getTramStop(stopId: number) {
 
 export function getTramVisitsForStop(stopId: number): readonly TramVisit[] {
   return visitsByStop.get(stopId) ?? empty;
+}
+
+/** Scheduled permission only; does not assert that the stop is currently open. */
+export function getTramBoardingVisitsForStop(stopId: number): readonly TramVisit[] {
+  if (!visitsByStop.has(stopId)) return empty;
+  if (!boardingVisitsByStop.has(stopId)) boardingVisitsByStop.set(stopId,
+    Object.freeze(getTramVisitsForStop(stopId).filter(({ pickDrop }) => pickDrop === 2 || pickDrop === 3)));
+  return boardingVisitsByStop.get(stopId)!;
+}
+
+export function getTramAlightingVisitsForStop(stopId: number): readonly TramVisit[] {
+  if (!visitsByStop.has(stopId)) return empty;
+  if (!alightingVisitsByStop.has(stopId)) alightingVisitsByStop.set(stopId,
+    Object.freeze(getTramVisitsForStop(stopId).filter(({ pickDrop }) => pickDrop === 1 || pickDrop === 3)));
+  return alightingVisitsByStop.get(stopId)!;
 }
 
 export function searchTramStops(input: string): readonly TramStop[] {
@@ -185,7 +204,7 @@ export function createTramServiceIndex(overrides: readonly TramStatusOverride[])
       if (serviceStatus.serviceStatus === 'temporarily_closed') return [];
       const distance = distanceBetween(center, stop);
       if (distance > radius) return [];
-      const scheduledBoardingVisits = Object.freeze(getTramVisitsForStop(stop.stopId).filter(({ pickDrop }) => pickDrop !== 1));
+      const scheduledBoardingVisits = getTramBoardingVisitsForStop(stop.stopId);
       return [{
         key: stop.key, stop, distance, serviceStatus, scheduledBoardingVisits,
         verifiedBoardingVisits: serviceStatus.serviceStatus === 'active' ? scheduledBoardingVisits : empty,
