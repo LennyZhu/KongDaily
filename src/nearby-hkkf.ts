@@ -2,6 +2,7 @@ import type { FerryDirection, FerryName, FerryPierId, FerryRoute } from '@/ferry
 import { hkkfDirection, hkkfPierDisplayName, hkkfRouteName, type HkkfRouteId } from '@/hkkf-data';
 import { hkkfSearchText, matchHkkfRoutes } from '@/hkkf-search';
 import { distanceBetween, type BusSearchRadius, type Coordinates } from '@/nearby-bus-data';
+import type { FerryRouteSearchResult } from '@/global-search';
 
 type Sailing = { id: string; name: FerryName; direction: FerryDirection };
 type Pier = { id: FerryPierId; name: FerryName; point: Coordinates; sailings: readonly Sailing[] };
@@ -15,7 +16,7 @@ const routes: readonly FerryRoute[] = routeIds.map((id) => ({
   directions: [hkkfDirection(id, 'outbound'), hkkfDirection(id, 'inbound')],
 }));
 
-// This module is loaded only inside the development-preview branch.
+// Loaded through the shared production/emergency gate. Reuse the verified offline directory.
 const snapshot: { coordinates: Record<FerryPierId, Coordinates> } = require('../assets/data/hkkf-preview.json');
 const coordinates = snapshot.coordinates;
 
@@ -62,4 +63,16 @@ export function searchHkkfNearbyCatalogue(input: string, view: 'routes' | 'stops
     .some((name) => hkkfSearchText(name).includes(term)));
   const matches = new Set(matchHkkfRoutes(routes, input).map(({ routeId }) => routeId));
   return routeRows(piers, matches);
+}
+
+/** Full supported-operator directory: one row per route entity, not per sailing direction. */
+export function readHkkfCatalogue(input: string, view: 'routes' | 'stops'): (FerryRouteSearchResult | FerryNearbyPierRow)[] {
+  if (view === 'routes') return matchHkkfRoutes(routes, input).map((service) => ({
+    kind: 'ferry_route', key: 'ferry_route:' + service.routeId, service,
+  }));
+  const term = hkkfSearchText(input);
+  if (input.trim() && !term) return [];
+  return hkkfNearbyPiers.filter(({ name }) => !input.trim() || Object.values(name)
+    .some((value) => hkkfSearchText(value).includes(term)))
+    .map((pier) => ({ kind: 'nearby-ferry-pier', id: pier.id, pier }));
 }

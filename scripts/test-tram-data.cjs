@@ -267,3 +267,20 @@ test('all four affected terminus directions retain notices without invented repl
   assert.equal(getTramStopServiceStatus(99313).notice.checkedOn, '2026-12-01');
   assert.equal(getTramStopServiceStatus(99313).notice.publishedOn, '2026-09-09');
 });
+
+test('tram catalogue matches real bilingual termini, Chinese scripts and partial names without identity merging', () => {
+  const { readTramCatalogue } = load('tram-search');
+  const keys = (q) => readTramCatalogue(q).routes.map(({ key }) => key);
+  for (const queries of [
+    ['筲箕灣', '筲箕湾'], ['跑馬地', '跑马地'], ['堅尼地城', '坚尼地城'],
+    ['筲箕灣 跑馬地', '筲箕湾 跑馬地', 'Shau Kei Wan Happy Valley'],
+  ]) {
+    const expected = keys(queries[0]);
+    assert.ok(expected.length);
+    for (const q of queries) assert.deepEqual(new Set(keys(q)), new Set(expected));
+  }
+  for (const q of ['石塘咀', 'Happy Valley', 'Kennedy Town', 'Shau', '筲箕']) assert.ok(keys(q).length);
+  const twin = readTramCatalogue('Western Market Terminus').stops;
+  assert.deepEqual(twin.map(({ stop }) => stop.stopId), [99140, 99212]);
+  assert.ok(twin.every(({ kind, key }) => kind === 'tram_stop' && key.startsWith('td:tram:')));
+});

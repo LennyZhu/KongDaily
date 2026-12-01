@@ -67,7 +67,9 @@ function resultCopy(result: GlobalSearchResult, { copy, locale }: ReturnType<typ
         mtrName(result.entry, locale === 'en' ? 'zh-HK' : 'en')],
       note: result.entry.memberships.flatMap(({ lineCode }) => { const line = findMtrLine(lineCode); return line ? [mtrName(line, locale)] : []; }).join(' · ') };
     case 'tram_route':
-      return { title: result.service.localizedRouteNames[locale], detail: [copy.transport.modes.tram, copy.tram.route] };
+      return { title: result.service.localizedRouteNames[locale], detail: [copy.transport.modes.tram, copy.tram.route],
+        note: result.service.directions.some(({ routeTermini }) => [routeTermini.fromStopId, routeTermini.toStopId]
+          .some((id) => getTramStopServiceStatus(id)?.serviceStatus === 'temporarily_closed')) ? copy.tram.affectedTerminus : undefined };
     case 'tram_stop': {
       const state = getTramStopServiceStatus(result.stop.stopId)?.serviceStatus;
       return { title: result.stop.localizedStopNames[locale],

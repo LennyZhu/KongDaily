@@ -9,7 +9,7 @@ import { colors, radius, space, touchTarget } from '@/theme';
 import { tramDirectionLabel } from '@/tram-direction';
 import { tramFeatureEnabled } from '@/tram-feature';
 import {
-  getTramRoute, getTramStop, getTramStopServiceStatus, getTramVisitsForStop, tramNoticeAttribution, tramSource,
+  getTramRoute, getTramStop, getTramStopServiceStatus, getTramVisitsForStop, getTramBoardingVisitsForStop, tramNoticeAttribution, tramSource,
   type TramDirection, type TramRoute, type TramStop, type TramStopServiceStatus, type TramVisit,
 } from '@/tram-static';
 
@@ -52,13 +52,13 @@ function StopNames({ stop }: { stop: TramStop }) {
   );
 }
 
-function ServiceNotice({ status }: { status: TramStopServiceStatus }) {
+function ServiceNotice({ status, title }: { status: TramStopServiceStatus; title?: string }) {
   const { copy: { tram }, locale } = useLanguage();
   const closed = status.serviceStatus === 'temporarily_closed';
   return (
     <View style={styles.panel}>
       <AppText variant="title" tone={closed ? 'error' : 'text'} accessibilityRole={closed ? 'alert' : undefined}>
-        {tram.status[status.serviceStatus]}
+        {title ?? tram.status[status.serviceStatus]}
       </AppText>
       {status.notice && <>
         <AppText variant="detail">{status.notice.description[locale]}</AppText>
@@ -85,6 +85,7 @@ function TramRouteDetail({ route, initialDirection, selectedVisit }: {
   return (
     <Screen hasHeader>
       <PageHeading title={route.localizedRouteNames[locale]} description={tram.information} />
+      <AppText variant="detail" tone="muted">{route.localizedRouteNames[locale === 'en' ? 'zh-HK' : 'en']}</AppText>
       <View style={styles.section}>
         <AppText variant="title" accessibilityRole="header">{tram.directions}</AppText>
         <Filters options={route.directions.map((bound) => [String(bound.directionId), tramDirectionLabel(bound, tram, locale)] as const)}
@@ -99,7 +100,8 @@ function TramRouteDetail({ route, initialDirection, selectedVisit }: {
           <AppText variant="title">{visits[visits.length - 1].stop.localizedStopNames[locale]}</AppText>
         </View>
       </View>
-      {closed.map(({ stopId, status }) => <ServiceNotice key={stopId} status={status} />)}
+      {closed.map(({ stopId, status }) => <ServiceNotice key={stopId} status={status}
+        title={stopId === 99313 ? tram.shekTongTsuiClosure : undefined} />)}
       {selected && <View style={[styles.panel, styles.selected]}>
         <AppText variant="detail" tone="primary">{tram.chosenStop} · {selected.stopSequence}</AppText>
         <StopNames stop={selected.stop} />
@@ -137,35 +139,52 @@ function TramStopDetail({ stop }: { stop: TramStop }) {
   const router = useRouter();
   const status = getTramStopServiceStatus(stop.stopId) ?? { serviceStatus: 'unknown' };
   const showNotice = status.serviceStatus === 'temporarily_closed' || (status.serviceStatus === 'active' && !!status.notice);
+  const boarding = status.serviceStatus === 'temporarily_closed' ? [] : getTramBoardingVisitsForStop(stop.stopId);
+  const otherVisits = getTramVisitsForStop(stop.stopId).filter((visit) => !boarding.includes(visit));
+  function visitRows(visits: readonly TramVisit[]) {
+    return visits.map((visit, index) => {
+      const route = getTramRoute(visit.routeId);
+      const direction = route?.directions.find(({ directionId }) => directionId === visit.directionId);
+      if (!route || !direction) return null;
+      const terminus = direction.visits[direction.visits.length - 1].stop.localizedStopNames[locale];
+      const canBoard = boarding.includes(visit);
+      const affected = [direction.routeTermini.fromStopId, direction.routeTermini.toStopId]
+        .some((id) => getTramStopServiceStatus(id)?.serviceStatus === 'temporarily_closed');
+      return (
+        <Pressable key={visit.key} accessibilityRole="button"
+          accessibilityLabel={`${canBoard ? tram.boardingRoutes : tram.visitInformation} · ${route.localizedRouteNames[locale]} · ${tramDirectionLabel(direction, tram, locale)} · ${tram.towards(terminus)} · ${tram.pickDrop[visit.pickDrop]}`}
+          onPress={() => router.push(tramRouteHref(route.routeId, visit))}
+          style={({ pressed }) => [styles.row, index > 0 && styles.divider, pressed && styles.pressed]}>
+          <View style={styles.rowCopy}>
+            <AppText variant="homeCardTitle">{route.localizedRouteNames[locale]}</AppText>
+            <AppText variant="detail">{tramDirectionLabel(direction, tram, locale)} · {tram.towards(terminus)}</AppText>
+            <AppText variant="caption" tone="muted">{canBoard ? tram.pickDrop[visit.pickDrop]
+              : status.serviceStatus === 'temporarily_closed' ? tram.viewVisit : `${tram.pickDrop[visit.pickDrop]} · ${tram.viewVisit}`}</AppText>
+            {affected && <AppText variant="caption" tone="muted">{tram.affectedTerminus}</AppText>}
+          </View>
+          <Icon name="chevron.right" size={13} color={colors.muted} />
+        </Pressable>
+      );
+    });
+  }
   return (
     <Screen hasHeader>
       <PageHeading title={stop.localizedStopNames[locale]} description={stop.localizedStopNames[locale === 'en' ? 'zh-HK' : 'en']} />
-      <AppText variant="detail" tone="muted">{tram.stopId(stop.stopId)}</AppText>
+      <OfficialLink label={tram.openMap} url={`https://maps.apple.com/?ll=${stop.latitude},${stop.longitude}&q=${encodeURIComponent(stop.localizedStopNames[locale])}`} />
       {showNotice && <ServiceNotice status={status} />}
       <View style={styles.section}>
-        <AppText variant="homeHeading" accessibilityRole="header">{tram.visits}</AppText>
+        <AppText variant="homeHeading" accessibilityRole="header">{tram.boardingRoutes}</AppText>
         <View style={styles.list}>
-          {getTramVisitsForStop(stop.stopId).map((visit, index) => {
-            const route = getTramRoute(visit.routeId);
-            const direction = route?.directions.find(({ directionId }) => directionId === visit.directionId);
-            if (!route || !direction) return null;
-            const terminus = direction.visits[direction.visits.length - 1].stop.localizedStopNames[locale];
-            return (
-              <Pressable key={visit.key} accessibilityRole="button"
-                onPress={() => router.push(tramRouteHref(route.routeId, visit))}
-                style={({ pressed }) => [styles.row, index > 0 && styles.divider, pressed && styles.pressed]}>
-                <View style={styles.rowCopy}>
-                  <AppText variant="homeCardTitle">{route.localizedRouteNames[locale]}</AppText>
-                  <AppText variant="detail">{tramDirectionLabel(direction, tram, locale)} · {tram.towards(terminus)}</AppText>
-                  {status.serviceStatus !== 'temporarily_closed'
-                    && <AppText variant="caption" tone="muted">{tram.pickDrop[visit.pickDrop]}</AppText>}
-                </View>
-                <Icon name="chevron.right" size={13} color={colors.muted} />
-              </Pressable>
-            );
-          })}
+          {boarding.length ? visitRows(boarding) : <AppText variant="detail" tone="muted" style={styles.empty}>
+            {status.serviceStatus === 'temporarily_closed' ? tram.closedBoarding : tram.noBoarding}
+          </AppText>}
         </View>
       </View>
+      {otherVisits.length > 0 && <View style={styles.section}>
+        <AppText variant="homeHeading" accessibilityRole="header">{tram.visitInformation}</AppText>
+        <AppText variant="detail" tone="muted">{tram.notBoardingAdvice}</AppText>
+        <View style={styles.list}>{visitRows(otherVisits)}</View>
+      </View>}
       <SourceCard showStopNote />
     </Screen>
   );
@@ -208,4 +227,5 @@ const styles = StyleSheet.create({
   selected: { backgroundColor: colors.tint },
   action: { minHeight: touchTarget, minWidth: touchTarget, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   fit: { flexShrink: 1 },
+  empty: { padding: space.md },
 });

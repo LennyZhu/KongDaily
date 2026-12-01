@@ -32,7 +32,7 @@ const blocked = { granted: false, canAskAgain: false };
 function mount(t, {
   permission = granted, servicesEnabled = true, appState = 'active', locale = 'zh-HK', transport = false,
   lastKnownPosition = null, initialRadius = 500, intent, delayCatalogue = false, offlineCatalogue = false, failBusNearby = false, mtrDetail, lightRailDetail, gmbDetail,
-  ferryPreview = false, development = ferryPreview, ferryDetail, ferryNow = Date.parse('2026-11-23T00:01:00+08:00'), ferryResponse, tramDetail, tramEnabled = false, unavailableTram = false, tramStatuses,
+  ferryPreview = false, development = ferryPreview, ferryDetail, ferryNow = Date.parse('2026-11-23T00:01:00+08:00'), ferryResponse, tramDetail, tramEnabled = false, unavailableTram = false, tramStatuses, tramNoBoarding = false,
 } = {}) {
   const events = new EventEmitter();
   const requests = [];
@@ -252,6 +252,7 @@ function mount(t, {
   const gmbPaths = [];
   const gmbResponses = { '/route': gmbFixture.directory, '/route/HKI/2': gmbFixture.hki2,
     '/route/KLN/2': gmbFixture.kln2, '/route/NT/2': gmbFixture.nt2 };
+  if (tramNoBoarding) mocks['@/tram-static'] = { ...source('tram-static'), getTramBoardingVisitsForStop: () => [] };
   if (gmbDetail) {
     const row = (stopId, tc, en) => ({ stop_seq: 1, stop_id: stopId, name_tc: tc, name_en: en });
     const stationList = (visit) => ({ ...gmbFixture.circular, data: {
@@ -1188,7 +1189,7 @@ test('English nearby headings and controls share a flexible toolbar across all s
   await page.settle();
   page.press(page.labels.landmarks.central);
   await page.settle();
-  function checkToolbar(text) {
+  function checkToolbar(text, mode) {
     const toolbar = page.visibleElements().find(({ type, props }) => type === 'View' && Array.isArray(props.children)
       && props.children[0]?.props?.children === text);
     assert.ok(toolbar, text);
@@ -1202,17 +1203,17 @@ test('English nearby headings and controls share a flexible toolbar across all s
     assert.equal(title.props.maxFontSizeMultiplier, undefined);
     assert.equal(distance.props.children[0].props.children, '500 m');
     assert.equal(info.props.accessibilityLabel, copy.distanceInfo);
-    assert.equal(more.props.accessibilityLabel, copy.changeReference);
+    assert.equal(more.props.accessibilityLabel, mode === 'ferry' ? page.ferryNearbyCopy().moreOptions : copy.changeReference);
   }
   for (const mode of ['all', 'bus', 'mtr', 'lightRail', 'minibus', 'ferry']) {
     page.press(copy.modes[mode]);
     await page.settle();
     page.press(mode === 'ferry' ? 'By Route' : page.labels.byRoute);
     await page.settle();
-    checkToolbar('Nearby routes');
+    checkToolbar('Nearby routes', mode);
     page.press(mode === 'ferry' ? 'By Pier' : page.labels.byStop);
     await page.settle();
-    checkToolbar(mode === 'ferry' ? 'Nearby piers' : 'Nearby stops');
+    checkToolbar(mode === 'ferry' ? 'Nearby piers' : 'Nearby stops', mode);
   }
 });
 
@@ -2921,7 +2922,7 @@ test('Tram closed and unverified stops have distinct copy and official links; st
   assert.ok(!unknown.shows(unknown.tramCopy.status.temporarily_closed));
   const routes = unknown.visibleElements().filter(({ type, props }) => type === 'Pressable' && props.accessibilityRole === 'button');
   assert.equal(routes.length, 4);
-  routes[1].props.onPress();
+  routes.find(({ props }) => props.accessibilityLabel?.includes(unknown.tramCopy.boardingRoutes)).props.onPress();
   const params = unknown.routes.at(-1).params;
   assert.deepEqual(params, { kind: 'route', id: '4002', directionId: '2', stopId: '99304', stopSequence: '1' });
   const route = mount(t, { tramEnabled: true, tramDetail: params });
@@ -2930,7 +2931,7 @@ test('Tram closed and unverified stops have distinct copy and official links; st
   assert.ok(route.visibleElements().some(({ type, props }) => type === 'Pressable' && props.accessibilityState?.selected === true));
   const closedRoute = mount(t, { tramEnabled: true, tramDetail: { kind: 'route', id: '4004' }, locale: 'en' });
   await closedRoute.settle();
-  assert.ok(closedRoute.shows(closed.tramCopy.status.temporarily_closed));
+  assert.ok(closedRoute.shows(closedRoute.tramCopy.shekTongTsuiClosure));
   assert.ok(closedRoute.findAction(closedRoute.tramCopy.officialNotice));
   assert.ok(!closedRoute.shows(closedRoute.tramCopy.pickDrop[2]));
 });
@@ -3231,3 +3232,227 @@ test('manual landmark remains independent of passive OS cache on refocus', async
   assert.deepEqual(page.rows().map(page.list().props.keyExtractor), identities);
   assert.equal(page.requests.length, 0);
 });
+
+for (const locale of ['zh-HK', 'en']) {
+  test(`Tram detail separates boarding from other visits, preserves map identity and honest empty state (${locale})`, async (t) => {
+    const page = mount(t, { tramEnabled: true, tramDetail: { kind:'stop',id:'99304' }, locale });
+    await page.settle();
+    const buttons = page.visibleElements().filter(({ type,props }) => type === 'Pressable' && props.accessibilityRole === 'button');
+    const board = buttons.filter(({ props }) => props.accessibilityLabel.startsWith(page.tramCopy.boardingRoutes));
+    const other = buttons.filter(({ props }) => props.accessibilityLabel.startsWith(page.tramCopy.visitInformation));
+    assert.equal(board.length,2); assert.equal(other.length,2);
+    for(const row of board) assert.ok(!row.props.accessibilityLabel.includes(page.tramCopy.pickDrop[1]));
+    for(const row of other) assert.ok(row.props.accessibilityLabel.includes(page.tramCopy.pickDrop[1]));
+    page.press(page.tramCopy.openMap);
+    const url = new URL(page.openedLinks.at(-1));
+    assert.equal(url.hostname,'maps.apple.com');
+    const stop = require('../assets/data/tram-static.json').stops.find(s=>s.stopId===99304);
+    assert.equal(url.searchParams.get('ll'),`${stop.latitude},${stop.longitude}`);
+    assert.equal(url.searchParams.get('q'),stop.localizedStopNames[locale]);
+    const empty = mount(t, { tramEnabled:true,tramDetail:{kind:'stop',id:'99304'},locale,tramNoBoarding:true });
+    await empty.settle();
+    assert.ok(empty.shows(empty.tramCopy.noBoarding));
+    assert.ok(!empty.shows(empty.tramCopy.unavailable));
+    assert.ok(empty.shows(stop.localizedStopNames[locale]));
+    assert.ok(!empty.visibleElements().some(({ props })=>props.accessibilityLabel?.startsWith(empty.tramCopy.boardingRoutes)));
+  });
+}
+
+test('Tram details inherit all twelve directions, keep full termini and highlight the exact visit', async (t) => {
+  const snapshot = require('../assets/data/tram-static.json');
+  for(const route of snapshot.routes) for(const direction of route.directions) {
+    const selected = direction.visits.at(-1);
+    const page = mount(t, { tramEnabled:true,tramDetail:{kind:'route',id:String(route.routeId),
+      directionId:String(direction.directionId),stopId:String(selected[1]),stopSequence:String(selected[0])},locale:'en' });
+    await page.settle();
+    assert.equal(page.directionFilters().selected,String(direction.directionId));
+    const rows = page.visibleElements().filter(({type,props})=>type==='Pressable' && props.accessibilityRole==='button');
+    assert.equal(rows.length,direction.visits.length);
+    assert.equal(rows.filter(({props})=>props.accessibilityState?.selected).length,1);
+    assert.ok(rows.at(-1).props.accessibilityState.selected);
+    assert.ok(page.shows(page.tramCopy.pickDrop[1]) || page.shows(page.tramCopy.status.temporarily_closed));
+    if([4004,4005].includes(route.routeId)) assert.ok(page.shows(page.tramCopy.shekTongTsuiClosure));
+    assert.ok(!page.visibleElements().some(({props})=>props.accessibilityRole==='button' && /refresh|刷新/i.test(props.accessibilityLabel??'')));
+  }
+});
+
+for(const locale of ['zh-HK','en']) test(`Tram offline catalogue exposes six routes and 117 distinct stops without needing GPS (${locale})`, async(t)=>{
+  const page=mount(t,{transport:true,tramEnabled:true,permission:blocked,locale});
+  await page.settle(); page.press(page.transportCopy.modes.tram); await page.settle();
+  assert.ok(!page.shows(page.tramCopy.browseCatalogue));
+  page.press(page.tramCopy.moreOptions); await page.settle();
+  page.press(page.tramCopy.browseCatalogue); await page.settle();
+  assert.equal(page.rows().length,6);
+  assert.ok(page.shows(page.tramCopy.cityRoutes));
+  assert.ok(page.rows().every(r=>r.kind==='tram_route' && r.key.startsWith('td:tram:')));
+  page.press(page.labels.byStop); await page.settle();
+  assert.equal(page.rows().length,117); assert.equal(new Set(page.rows().map(r=>r.key)).size,117);
+  assert.ok(page.shows(page.tramCopy.cityStops));
+  page.focus(false);page.focus(true);await page.settle();assert.equal(page.rows().length,117);
+  assert.equal(page.requests.length,0);
+  assert.ok(!page.shows(page.tramCopy.browseNearby));
+  page.press(page.tramCopy.moreOptions); await page.settle();
+  page.press(page.tramCopy.browseNearby);await page.settle();assert.equal(page.rows().length,0);
+});
+
+for (const locale of ['zh-HK','en']) test(`Tram detail hides TD stop IDs and names the affected terminus in accessible route notices (${locale})`, async(t)=>{
+  const stop = mount(t,{tramEnabled:true,tramDetail:{kind:'stop',id:'99101'},locale});
+  await stop.settle();
+  assert.ok(!stop.shows(stop.tramCopy.stopId(99101)));
+  const official = require('../assets/data/tram-static.json').stops.find(s=>s.stopId===99101);
+  assert.ok(stop.shows(official.localizedStopNames.en));
+  assert.ok(stop.shows(official.localizedStopNames['zh-HK']));
+  stop.press(stop.tramCopy.openMap);
+  assert.equal(new URL(stop.openedLinks.at(-1)).searchParams.get('ll'),`${official.latitude},${official.longitude}`);
+  for (const routeId of [4004,4005]) for (const directionId of [1,2]) {
+    const page=mount(t,{tramEnabled:true,tramDetail:{kind:'route',id:String(routeId),directionId:String(directionId)},locale});
+    await page.settle();
+    const alert=page.visibleElements().find(({props})=>props.accessibilityRole==='alert' && props.children===page.tramCopy.shekTongTsuiClosure);
+    assert.ok(alert);assert.equal(alert.props.tone,'error');
+    assert.ok(!page.visibleElements().some(({props})=>props.accessibilityRole==='alert' && props.children===page.tramCopy.status.temporarily_closed));
+    assert.ok(page.visibleElements().some(({props})=>typeof props.children==='string' && /07E.*94W/.test(props.children)));
+    assert.ok(page.visibleElements().some(({props})=>Array.isArray(props.children)
+      && props.children.join('').includes(page.tramCopy.checkedOn('2026-12-01'))));
+    page.press(page.tramCopy.officialNotice);
+    assert.equal(page.openedLinks.at(-1),'https://www.hktramways.com/en/service-updates-detail/141/en/press-releases');
+  }
+  const closed=mount(t,{tramEnabled:true,tramDetail:{kind:'stop',id:'99313'},locale});
+  await closed.settle();
+  assert.ok(closed.visibleElements().some(({props})=>props.accessibilityRole==='alert' && props.children===closed.tramCopy.status.temporarily_closed));
+  assert.ok(closed.shows(closed.tramCopy.closedBoarding));
+  assert.ok(!closed.shows(closed.tramCopy.stopId(99313)));
+});
+
+for (const locale of ['zh-HK','en']) {
+  test(`Tram catalogue menu stays reachable without a usable location and omits distance controls (${locale})`, async(t)=>{
+    for (const state of ['denied','pending','failed']) {
+      const page=mount(t,{transport:true,tramEnabled:true,locale,permission:state==='denied'?blocked:granted});
+      await page.settle();
+      if(state==='failed'){page.failFix(0);await page.settle();}
+      page.press(page.transportCopy.modes.tram);await page.settle();
+      assert.ok(!page.shows(page.tramCopy.browseCatalogue));
+      const menu=page.findAction(page.tramCopy.moreOptions);
+      assert.equal(menu.props.accessibilityState.expanded,false);
+      assert.equal(menu.props.style({pressed:false})[0].minWidth,44);
+      menu.props.onPress();await page.settle();
+      assert.ok(page.shows(page.tramCopy.browseCatalogue));
+      page.press(page.tramCopy.browseCatalogue);await page.settle();
+      assert.equal(page.rows().length,6);
+      if(state==='pending'){page.fix(0,page.landmarks.central);await page.settle();assert.equal(page.rows().length,6);}
+      assert.ok(!page.shows(page.tramCopy.browseNearby));
+      for(const radius of [300,500,1000,2000]) {
+        const label=page.transportCopy.straightLineRadius(radius<1000?page.labels.metres(radius):page.labels.kilometres(radius/1000));
+        assert.ok(!page.visibleElements().some(({props})=>props.accessibilityLabel===label));
+      }
+      assert.ok(!page.visibleElements().some(({props})=>props.accessibilityLabel===page.transportCopy.distanceInfo));
+      page.press(page.labels.byStop);await page.settle();assert.equal(page.rows().length,117);
+      page.searchInput().onChangeText(locale==='en'?'Happy Valley':'跑马地');await page.settle();
+      assert.ok(page.rows().length>0);assert.ok(page.rows().every(r=>r.kind==='tram_stop'));
+      page.press(page.tramCopy.moreOptions);await page.settle();
+      assert.ok(page.shows(page.tramCopy.browseNearby));
+      assert.ok(!page.shows(page.tramCopy.browseCatalogue));
+      page.press(page.tramCopy.browseNearby);await page.settle();
+      assert.equal(page.searchInput().value,'');
+      page.unmount();
+    }
+  });
+
+  test(`Tram menu round trip preserves landmark, radius and stop mode without leaking actions to other modes (${locale})`,async(t)=>{
+    const page=mount(t,{transport:true,tramEnabled:true,locale,permission:blocked});
+    await page.settle();page.press(page.transportCopy.modes.tram);await page.settle();
+    page.press(page.tramCopy.moreOptions);await page.settle();
+    // Existing location choices remain in the same menu.
+    page.press(page.labels.landmarks.central);await page.settle();
+    page.press(page.transportCopy.straightLineRadius(page.labels.metres(500)));await page.settle();
+    page.press(page.labels.kilometres(2));await page.settle();
+    page.press(page.labels.byStop);await page.settle();
+    const keys=page.rows().map(r=>r.key);
+    assert.ok(keys.length);
+    page.press(page.tramCopy.moreOptions);await page.settle();page.press(page.tramCopy.browseCatalogue);await page.settle();
+    assert.equal(page.rows().length,117);
+    page.focus(false);page.focus(true);await page.settle();assert.equal(page.rows().length,117);
+    page.press(page.tramCopy.moreOptions);await page.settle();page.press(page.tramCopy.browseNearby);await page.settle();
+    assert.deepEqual(page.rows().map(r=>r.key),keys);
+    assert.ok(page.findAction(page.labels.byStop).props.accessibilityState.selected);
+    assert.ok(page.findAction(page.transportCopy.straightLineRadius(page.labels.kilometres(2))));
+    assert.ok(page.shows(page.labels.landmarkReference(page.labels.landmarks.central)));
+    assert.equal(page.requests.length,0);
+    page.press(page.transportCopy.modes.bus);await page.settle();
+    assert.ok(!page.shows(page.tramCopy.browseCatalogue)&&!page.shows(page.tramCopy.browseNearby));
+    assert.ok(!page.visibleElements().some(({props})=>props.accessibilityLabel===page.tramCopy.moreOptions));
+  });
+}
+
+test('HKKF offline catalogue keeps four route entities, eight directions and six piers without distances',t=>{
+  const {readHkkfCatalogue}=mount(t).nearbyFerry();
+  const routes=readHkkfCatalogue('','routes'),piers=readHkkfCatalogue('','stops');
+  assert.equal(routes.length,4);assert.equal(new Set(routes.map(r=>r.key)).size,4);
+  assert.equal(new Set(routes.flatMap(r=>r.service.directions.map(d=>d.routeId+':'+d.directionId))).size,8);
+  assert.equal(piers.length,6);assert.equal(new Set(piers.map(p=>p.id)).size,6);
+  assert.ok([...routes,...piers].every(r=>r.distance===undefined));
+  assert.deepEqual(readHkkfCatalogue('喜灵洲','routes').map(r=>r.service.operatorRouteId),['4']);
+  assert.deepEqual(readHkkfCatalogue('喜靈洲','stops').map(r=>r.id),['hkkf:pier:6']);
+  assert.deepEqual(readHkkfCatalogue('...','stops'),[]);
+});
+
+for(const locale of ['zh-HK','en']){
+  test(`Ferry menu provides complete offline routes and piers while GPS is denied or pending (${locale})`,async(t)=>{
+    for(const locationState of ['denied','pending','failed']){
+      const permission=locationState==='denied'?blocked:granted;
+      const page=mount(t,{transport:true,ferryPreview:true,development:false,permission,locale});
+      await page.settle();
+      if(locationState==='failed'){page.failFix(0);await page.settle();}
+      page.press(page.transportCopy.modes.ferry);await page.settle();
+      const copy=page.ferryNearbyCopy();
+      assert.ok(!page.shows(copy.browseCatalogue));
+      page.press(copy.moreOptions);await page.settle();page.press(copy.browseCatalogue);await page.settle();
+      assert.equal(page.rows().length,4);assert.ok(page.rows().every(r=>r.kind==='ferry_route'));
+      if(locationState==='pending'){page.fix(0,page.landmarks.central);await page.settle();assert.equal(page.rows().length,4);}
+      assert.deepEqual(page.ferryPaths,[]);
+      assert.ok(!page.visibleElements().some(({props})=>props.accessibilityLabel===page.transportCopy.distanceInfo));
+      assert.ok(page.rows().every(r=>r.distance===undefined));
+      page.openResult(0);assert.deepEqual(page.routes.at(-1),{pathname:'/ferry/[id]',params:{id:'1',operatorId:'hkkf'}});
+      page.press(copy.byPier);await page.settle();assert.equal(page.rows().length,6);
+      assert.ok(page.rows().every(r=>r.kind==='nearby-ferry-pier'&&r.distance===undefined));
+      page.openResult(0);await page.settle();
+      const actions=page.rowElements(0).filter(({type})=>type==='Pressable');
+      assert.ok(actions.length>1);actions[1].props.onPress();
+      assert.equal(page.routes.at(-1).params.operatorId,'hkkf');
+      assert.equal(page.routes.at(-1).params.direction,'outbound');
+      page.searchInput().onChangeText(locale==='en'?'Hei Ling Chau':'喜灵洲');await page.settle();
+      assert.deepEqual(page.rows().map(r=>r.id),['hkkf:pier:6']);
+      assert.deepEqual(page.ferryPaths,[]);
+      page.press(copy.moreOptions);await page.settle();assert.ok(page.shows(copy.browseNearby));
+      page.press(copy.browseNearby);await page.settle();assert.equal(page.searchInput().value,'');
+      page.unmount();
+    }
+  });
+
+  test(`Ferry and Tram keep separate directory and view state and restore nearby landmark/radius (${locale})`,async(t)=>{
+    const page=mount(t,{transport:true,ferryPreview:true,tramEnabled:true,permission:blocked,locale});
+    await page.settle();page.press(page.transportCopy.modes.ferry);await page.settle();
+    const ferry=page.ferryNearbyCopy();
+    page.press(ferry.moreOptions);await page.settle();page.press(page.labels.landmarks.central);await page.settle();
+    page.press(page.transportCopy.straightLineRadius(page.labels.metres(500)));await page.settle();
+    page.press(page.labels.kilometres(2));await page.settle();page.press(ferry.byPier);await page.settle();
+    const nearby=page.rows().map(r=>r.id);
+    page.press(page.transportCopy.modes.tram);await page.settle();
+    page.press(page.tramCopy.moreOptions);await page.settle();page.press(page.tramCopy.browseCatalogue);await page.settle();
+    assert.equal(page.rows().length,6);assert.ok(page.rows().every(r=>r.kind==='tram_route'));
+    page.press(page.transportCopy.modes.ferry);await page.settle();
+    assert.deepEqual(page.rows().map(r=>r.id),nearby);
+    page.press(ferry.moreOptions);await page.settle();assert.ok(page.shows(ferry.browseCatalogue));
+    page.press(ferry.browseCatalogue);await page.settle();assert.equal(page.rows().length,6);
+    assert.ok(page.rows().every(r=>r.kind==='nearby-ferry-pier'));
+    page.press(page.transportCopy.modes.tram);await page.settle();
+    assert.ok(page.rows().every(r=>r.kind==='tram_route'));assert.equal(page.rows().length,6);
+    page.press(page.transportCopy.modes.ferry);await page.settle();
+    page.focus(false);page.focus(true);await page.settle();assert.equal(page.rows().length,6);
+    page.press(ferry.moreOptions);await page.settle();page.press(ferry.browseNearby);await page.settle();
+    assert.deepEqual(page.rows().map(r=>r.id),nearby);
+    assert.ok(page.findAction(page.transportCopy.straightLineRadius(page.labels.kilometres(2))));
+    assert.ok(page.shows(page.labels.landmarkReference(page.labels.landmarks.central)));
+    assert.ok(page.findAction(ferry.byPier).props.accessibilityState.selected);
+    assert.equal(page.requests.length,0);assert.deepEqual(page.ferryPaths,[]);
+  });
+}

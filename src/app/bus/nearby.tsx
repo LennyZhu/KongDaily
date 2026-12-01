@@ -102,6 +102,9 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   const [mtrView, setMtrView] = useState<Mode>('routes');
   const [lightRailView, setLightRailView] = useState<Mode>('routes');
   const [tramView, setTramView] = useState<Mode>('routes');
+  const [catalogues, setCatalogues] = useState({ tram: false, ferry: false });
+  const tramCatalogue = catalogues.tram;
+  const ferryCatalogue = catalogues.ferry;
   const [expandedTramStop, setExpandedTramStop] = useState<{ scope: string; key: string }>();
   const [minibusView, setMinibusView] = useState<Mode>('routes');
   const [ferryView, setFerryView] = useState<Mode>('routes');
@@ -167,7 +170,11 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   const ferryMode = transport && transportMode === 'ferry' && !!ferryLabels;
   const railCopy = mtrMode ? copy.mtr : lightRailMode ? copy.lightRail : undefined;
   const searching = transport && (showBuses || Boolean(railCopy) || minibusMode || ferryMode || tramMode) && normalizedQuery.length > 0;
-  const showingNearby = showBuses || Boolean(railCopy) || minibusMode || ferryMode || tramMode;
+  const tramBrowsing = tramMode && (searching || tramCatalogue);
+  const directoryMode = tramMode || ferryMode;
+  const directoryBrowsing = tramBrowsing || (ferryMode && ferryCatalogue);
+  const directoryLabels = tramMode ? copy.tram : ferryLabels ?? copy.tram;
+  const showingNearby = showBuses || Boolean(railCopy) || minibusMode || (ferryMode && !ferryCatalogue) || (tramMode && !tramCatalogue);
   const needsNearbyLocation = showingNearby && !searching;
   const searchingBuses = searching && showBuses;
   const gmb = useGmbSearch(query, searching && (minibusMode || transportMode === 'all'), 250);
@@ -215,6 +222,8 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
     if (searching && ferryMode) return ferryNearby.searchHkkfNearbyCatalogue(normalizedQuery, ferryView);
     return !searching && nearbyReference ? ferryNearby.nearbyHkkfRows(nearbyReference.point, radiusMeters, ferryMode ? ferryView : mode) : [];
   }, [ferryMode, transportMode, searching, normalizedQuery, ferryView, nearbyReference, radiusMeters, mode]);
+  const ferryCatalogueRows = useMemo(() => ferryMode && ferryCatalogue && ferryNearby
+    ? ferryNearby.readHkkfCatalogue(normalizedQuery, ferryView) : [], [ferryMode, ferryCatalogue, normalizedQuery, ferryView]);
   const nearbyRows = useMemo(() => {
     if (minibusMode) return gmbNearbyRows;
     const buses = mode === 'routes' ? routeRows : stopGroups;
@@ -226,12 +235,13 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   const tramGroup = tramView === 'routes' ? transportMatches.routes : transportMatches.stops;
   const tramNearbyRows = useMemo(() => tramMode && !searching && reference
     ? nearbyTramRows(reference.point, radiusMeters, tramView) : [], [tramMode, searching, reference, radiusMeters, tramView]);
-  const tramRows = searching
+  const tramRows = tramBrowsing
     ? tramGroup.results.filter((result) => result.kind === 'tram_route' || result.kind === 'tram_stop') : tramNearbyRows;
-  const rows = tramMode ? tramRows : ferryMode ? ferryRows : gmbNameSearch ? gmbStops : searching ? searchResults : nearbyRows;
+  const rows = tramMode ? tramRows : ferryMode ? (ferryCatalogue ? ferryCatalogueRows : ferryRows)
+    : gmbNameSearch ? gmbStops : searching ? searchResults : nearbyRows;
   const mixedNearby = transport && transportMode === 'all' && !searching;
   const nearbyScope = `${view}:${referenceRevision}:${radiusMeters}`;
-  const contentScope = tramMode && searching ? `catalogue:${tramView}` : searching ? (ferryMode ? `search:${ferryView}` : 'search') : nearbyScope;
+  const contentScope = directoryBrowsing ? `catalogue:${view}` : searching ? (ferryMode ? `search:${ferryView}` : 'search') : nearbyScope;
   const listScope = transport ? `${transportMode}:${contentScope}` : nearbyScope;
   const browseScope = searching ? `${listScope}:${normalizedQuery}` : listScope;
   const { recordVisible, scrollProps } = useTransportListPosition<ListItem>(transport, browseScope, rows, listRef, browseKey);
@@ -377,7 +387,20 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   );
   const landmarkPicker = picking && (
     <View style={styles.panel}>
-      {Object.keys(nearbyBusLandmarks).map((key) => {
+      {directoryMode && <Pressable accessibilityRole="button" style={styles.landmark}
+        onPress={() => {
+          setPicking(false);
+          setPickingRadius(false);
+          setShowDistanceInfo(false);
+          setCatalogues((previous) => ({ ...previous, [tramMode ? 'tram' : 'ferry']: !directoryBrowsing }));
+          if (directoryBrowsing) setQuery('');
+        }}>
+        <AppText variant="detail" tone="primary" style={styles.copy}>
+          {directoryBrowsing ? directoryLabels.browseNearby : directoryLabels.browseCatalogue}
+        </AppText>
+        <Icon name="chevron.right" size={12} />
+      </Pressable>}
+      {(!directoryMode || (!directoryBrowsing && !searching)) && Object.keys(nearbyBusLandmarks).map((key) => {
         const landmark = key as NearbyLandmark;
         const selected = reference?.kind === 'landmark' && reference.landmark === landmark;
         return (
@@ -391,6 +414,11 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
       })}
     </View>
   );
+  const directoryMenuButton = <Pressable accessibilityRole="button" accessibilityLabel={directoryLabels.moreOptions}
+    accessibilityState={{ expanded: picking }} onPress={() => setPicking((open) => !open)}
+    style={({ pressed }) => [styles.infoButton, pressed && styles.pressed]}>
+    <Icon name="ellipsis" size={18} />
+  </Pressable>;
   const locationIssueNote = locationIssue && (
     <View style={styles.note}>
       <Icon name="exclamationmark.circle" size={16} />
@@ -579,10 +607,17 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
           modeLabel={mixedNearby ? copy.transport.modes.bus : undefined}
           formatDistance={formatDistance} onOpen={openStop} onToggle={() => toggleStopGroup(item.id)} />;
       }}
-      ListHeaderComponent={tramMode && searching ? (
+      ListHeaderComponent={directoryBrowsing || (ferryMode && searching) ? (
         <View style={styles.transportHeader}>
           {viewPicker}
-          <AppText variant="homeHeading" accessibilityRole="header">{tramView === 'routes' ? copy.tram.cityRoutes : copy.tram.cityStops}</AppText>
+          <View style={[styles.heading, styles.transportHeading]}>
+            <AppText variant="homeHeading" accessibilityRole="header" style={styles.transportHeadingTitle}>
+              {tramMode ? (tramView === 'routes' ? copy.tram.cityRoutes : copy.tram.cityStops)
+                : ferryView === 'routes' ? ferryLabels!.searchRoutes : ferryLabels!.searchPiers}
+            </AppText>
+            <View style={styles.headingActions}>{directoryMenuButton}</View>
+          </View>
+          {landmarkPicker}
         </View>
       ) : searching ? (
         <View style={[styles.transportHeader, searchingBuses && styles.searchFeedback]}>
@@ -650,7 +685,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
                   style={({ pressed }) => [styles.infoButton, pressed && styles.pressed]}>
                   <Icon name="info.circle" size={18} />
                 </Pressable>
-                {!!reference && (
+                {directoryMode ? directoryMenuButton : !!reference && (
                   <Pressable accessibilityRole="button" accessibilityLabel={copy.transport.changeReference}
                     accessibilityState={{ expanded: picking }} onPress={() => setPicking((open) => !open)}
                     style={({ pressed }) => [styles.infoButton, pressed && styles.pressed]}>
@@ -709,7 +744,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
         </View>
       )}
       ListEmptyComponent={tramMode ? (
-        searching || tramGroup.status === 'failed'
+        tramBrowsing || tramGroup.status === 'failed'
           ? <EmptyState icon={tramGroup.status === 'failed' ? 'exclamationmark.circle' : 'magnifyingglass'}
             title={tramGroup.status === 'failed' ? copy.tram.unavailable : copy.tram.noMatches} />
           : reference ? <View style={styles.header}>
@@ -718,7 +753,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
             {!!expandedRadius && <ListAction label={labels.expand(formatDistance(expandedRadius))} onPress={() => updateRadius(expandedRadius)} />}
           </View> : null
       ) : ferryMode ? (
-        searching ? <EmptyState icon="magnifyingglass" title={view === 'routes' ? copy.ferry.noMatches : ferryLabels.noPierMatches} />
+        searching || ferryCatalogue ? <EmptyState icon="magnifyingglass" title={view === 'routes' ? copy.ferry.noMatches : ferryLabels.noPierMatches} />
           : reference ? <View style={styles.header}>
             <EmptyState icon={view === 'routes' ? 'ferry' : 'mappin'}
               title={(view === 'routes' ? ferryLabels.noNearbyRoutes : ferryLabels.noNearbyPiers)(range)} />

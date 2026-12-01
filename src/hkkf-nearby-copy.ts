@@ -2,6 +2,9 @@ export const hkkfNearbyCopy = {
   'zh-HK': {
     byRoute: '按航線',
     byPier: '按碼頭',
+    browseCatalogue: '查看全部航線及碼頭',
+    browseNearby: '返回附近渡輪',
+    moreOptions: '更多渡輪操作',
     nearbyRoutes: '附近渡輪航線',
     nearbyPiers: '附近渡輪碼頭',
     searchRoutes: '全港搜尋 · 港九小輪航線',
@@ -16,6 +19,9 @@ export const hkkfNearbyCopy = {
   en: {
     byRoute: 'By Route',
     byPier: 'By Pier',
+    browseCatalogue: 'Browse all routes and piers',
+    browseNearby: 'Back to nearby ferries',
+    moreOptions: 'More ferry options',
     nearbyRoutes: 'Nearby routes',
     nearbyPiers: 'Nearby piers',
     searchRoutes: 'Hong Kong-wide search · HKKF routes',
