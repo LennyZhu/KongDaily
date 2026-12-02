@@ -7,7 +7,9 @@ import { tramRouteHref, tramStopHref } from '@/global-search-navigation';
 import { useLanguage } from '@/language';
 import { colors, radius, space, touchTarget } from '@/theme';
 import { tramDirectionLabel } from '@/tram-direction';
-import { tramFeatureEnabled } from '@/tram-feature';
+import { TramArrivals } from '@/components/tram-arrivals';
+import { tramEtaTargets, tramEtaVisit } from '@/tram-eta-mapping';
+import { tramEtaPreviewEnabled, tramFeatureEnabled } from '@/tram-feature';
 import {
   getTramRoute, getTramStop, getTramStopServiceStatus, getTramVisitsForStop, getTramBoardingVisitsForStop, tramNoticeAttribution, tramSource,
   type TramDirection, type TramRoute, type TramStop, type TramStopServiceStatus, type TramVisit,
@@ -19,13 +21,15 @@ function parseId(value: unknown) {
   return Number.isSafeInteger(id) ? id : undefined;
 }
 
-function OfficialLink({ label, url }: { label: string; url: string }) {
+function OfficialLink({ label, url, mapLink = false }: { label: string; url: string; mapLink?: boolean }) {
   const { copy } = useLanguage();
   return (
-    <Pressable accessibilityRole="link" accessibilityHint={copy.compliance.externalLink} style={styles.action}
+    <Pressable accessibilityRole="link" accessibilityLabel={mapLink ? label : undefined}
+      accessibilityHint={copy.compliance.externalLink} style={[styles.action, mapLink && styles.mapAction]}
       onPress={() => { void Linking.openURL(url).catch(() => Alert.alert(copy.compliance.linkFailed)); }}>
-      <Icon name="arrow.up.right" size={14} />
+      <Icon name={mapLink ? 'mappin' : 'arrow.up.right'} size={14} />
       <AppText variant="detail" tone="primary" style={styles.fit}>{label}</AppText>
+      {mapLink && <Icon name="arrow.up.right" size={12} />}
     </Pressable>
   );
 }
@@ -36,7 +40,7 @@ function SourceCard({ showStopNote = false }: { showStopNote?: boolean }) {
     <View style={styles.panel}>
       <AppText variant="title" accessibilityRole="header">{tram.source}</AppText>
       <AppText variant="detail" tone="muted">{tram.dataDate(tramSource.sourceUpdatedAt.slice(0, 10))}</AppText>
-      {showStopNote && <AppText variant="detail" tone="muted">{tram.staticStopNote}</AppText>}
+      {showStopNote && <AppText variant="detail" tone="muted">{tramEtaPreviewEnabled ? tram.eta.staticNote : tram.staticStopNote}</AppText>}
       <OfficialLink label={tramSource.attribution[locale]} url={tramSource.dataset} />
     </View>
   );
@@ -77,6 +81,7 @@ function TramRouteDetail({ route, initialDirection, selectedVisit }: {
   const [direction, setDirection] = useState(initialDirection);
   const { visits } = direction;
   const selected = selectedVisit?.directionId === direction.directionId ? selectedVisit : undefined;
+  const selectedEta = selected && tramEtaPreviewEnabled ? tramEtaVisit(selected) : undefined;
   const closed = [...new Set(visits.map(({ stopId }) => stopId))].flatMap((stopId) => {
     const status = getTramStopServiceStatus(stopId);
     return status?.serviceStatus === 'temporarily_closed' ? [{ stopId, status }] : [];
@@ -106,6 +111,7 @@ function TramRouteDetail({ route, initialDirection, selectedVisit }: {
         <AppText variant="detail" tone="primary">{tram.chosenStop} · {selected.stopSequence}</AppText>
         <StopNames stop={selected.stop} />
       </View>}
+      {selected && tramEtaPreviewEnabled && <TramArrivals key={selected.key} targets={selectedEta ? [selectedEta] : []} context="route" />}
       <View style={styles.section}>
         <AppText variant="homeHeading" accessibilityRole="header">{tram.sequence}</AppText>
         <AppText variant="detail" tone="muted">{tram.unknownHint}</AppText>
@@ -169,9 +175,12 @@ function TramStopDetail({ stop }: { stop: TramStop }) {
   }
   return (
     <Screen hasHeader>
-      <PageHeading title={stop.localizedStopNames[locale]} description={stop.localizedStopNames[locale === 'en' ? 'zh-HK' : 'en']} />
-      <OfficialLink label={tram.openMap} url={`https://maps.apple.com/?ll=${stop.latitude},${stop.longitude}&q=${encodeURIComponent(stop.localizedStopNames[locale])}`} />
-      {showNotice && <ServiceNotice status={status} />}
+      <View style={styles.stopIntro}>
+        <PageHeading title={stop.localizedStopNames[locale]} description={stop.localizedStopNames[locale === 'en' ? 'zh-HK' : 'en']} />
+        <OfficialLink mapLink label={tram.openMap} url={`https://maps.apple.com/?ll=${stop.latitude},${stop.longitude}&q=${encodeURIComponent(stop.localizedStopNames[locale])}`} />
+        {showNotice && <ServiceNotice status={status} />}
+        {tramEtaPreviewEnabled && status.serviceStatus !== 'temporarily_closed' && <TramArrivals targets={tramEtaTargets(stop.stopId)} context="stop" />}
+      </View>
       <View style={styles.section}>
         <AppText variant="homeHeading" accessibilityRole="header">{tram.boardingRoutes}</AppText>
         <View style={styles.list}>
@@ -214,6 +223,7 @@ export default function TramScreen() {
 }
 
 const styles = StyleSheet.create({
+  stopIntro: { gap: space.sm },
   section: { gap: space.md },
   panel: { gap: space.sm, padding: space.lg, borderRadius: radius.card, backgroundColor: colors.surface,
     borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth },
@@ -226,6 +236,7 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: colors.pressed },
   selected: { backgroundColor: colors.tint },
   action: { minHeight: touchTarget, minWidth: touchTarget, flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  mapAction: { alignSelf: 'flex-end', maxWidth: '100%' },
   fit: { flexShrink: 1 },
   empty: { padding: space.md },
 });

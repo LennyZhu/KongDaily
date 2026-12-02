@@ -30,9 +30,10 @@ const undetermined = { granted: false, canAskAgain: true, status: 'undetermined'
 const blocked = { granted: false, canAskAgain: false };
 
 function mount(t, {
+  failExternalLink = false,
   permission = granted, servicesEnabled = true, appState = 'active', locale = 'zh-HK', transport = false,
   lastKnownPosition = null, initialRadius = 500, intent, delayCatalogue = false, offlineCatalogue = false, failBusNearby = false, mtrDetail, lightRailDetail, gmbDetail,
-  ferryPreview = false, development = ferryPreview, ferryDetail, ferryNow = Date.parse('2026-11-23T00:01:00+08:00'), ferryResponse, tramDetail, tramEnabled = false, unavailableTram = false, tramStatuses, tramNoBoarding = false, failTramNearby = false,
+  ferryPreview = false, development = ferryPreview, ferryDetail, ferryNow = Date.parse('2026-11-23T00:01:00+08:00'), ferryResponse, tramDetail, tramEnabled = false, tramEtaEnabled = false, tramEtaResponse, tramEtaNow = Date.parse('2026-12-01T15:12:20.994Z'), unavailableTram = false, tramStatuses, tramNoBoarding = false, failTramNearby = false,
 } = {}) {
   const events = new EventEmitter();
   const requests = [];
@@ -144,7 +145,10 @@ function mount(t, {
       Keyboard: { dismiss: () => { dismissals++; } },
       Linking: {
         openSettings: () => new Promise((resolve, reject) => settings.push({ resolve, reject })),
-        async openURL(url) { openedLinks.push(url); },
+        async openURL(url) {
+          openedLinks.push(url);
+          if (failExternalLink) throw new Error('Link unavailable');
+        },
       },
       Alert: { alert: (message) => alerts.push(message) },
     },
@@ -327,7 +331,26 @@ function mount(t, {
   ]));
   const pendingCatalogue = delayCatalogue && new Promise((resolve) => { finishCatalogue = resolve; });
 
-  if (tramEnabled) mocks['@/tram-feature'] = { tramFeatureEnabled: true };
+  if (tramEnabled) mocks['@/tram-feature'] = { tramFeatureEnabled: true, tramEtaPreviewEnabled: tramEtaEnabled,
+    tramPreviewCapabilities: { realtimeEta: tramEtaEnabled, automaticEta: false } };
+  const tramEtaPaths = [];
+  const tramClock = () => ({ wall: tramEtaNow + etaNow, monotonic: etaNow });
+  if (tramEtaEnabled) {
+    mocks['@/next-train-time'] = { ...source('next-train-time'), nextTrainClock: tramClock };
+    mocks['@/tram-eta'] = { tramEtaClient: source('tram-eta-client').createTramEtaClient({
+      enabled: true, clock: tramClock, random: () => 0,
+      isAllowed: target => source('tram-eta-mapping').tramEtaTargets(target.stopId).some(t => t.key === target.key),
+      request: async (url, init) => {
+        tramEtaPaths.push({ url, signal: init.signal });
+        if (tramEtaResponse) return tramEtaResponse(url, init);
+        const data = JSON.parse(readFileSync(join(__dirname, 'fixtures/tram-realtime/2026-12-01/eta-west.json')));
+        const parts = new URL(url).pathname.split('/');
+        data.data.current_station = parts.at(-2); data.data.direction = parts.at(-1);
+        data.data.etas.forEach(e => e.route_stations[0] = parts.at(-2));
+        return new Response(JSON.stringify(data));
+      },
+    }) };
+  }
   if (failTramNearby) mocks['@/nearby-tram'] = { nearbyTramRows: (...args) => {
     if (failTramNearby) throw new Error('Test provider failure');
     return source('nearby-tram').nearbyTramRows(...args);
@@ -510,7 +533,7 @@ function mount(t, {
     calls, labels, landmarks, requests, queries, routes, settings, alerts, openedLinks, settle, press, shows, unmount, findAction,
     visibleElements, renderFilters: (props) => source('components/ui').Filters(props),
     transportCopy: copy.transport, tramCopy: copy.tram, busCopy: copy.bus, mtrCopy: copy.mtr, lightRailCopy: copy.lightRail,
-    ferryPaths, ferryCopy: copy.ferry,
+    tramEtaPaths, ferryPaths, ferryCopy: copy.ferry,
     setFerryTime(value) { ferryNow = Date.parse(value); }, savedGmb, gmbPaths, gmbCopy: copy.minibus, catalogueRoutes, theme: source('theme'),
     mtr: () => source('mtr-static'),
     lightRail: () => source('light-rail-static'),
@@ -3575,4 +3598,197 @@ test('All tram uses the shared passive reference and ignores late bus results af
   await failed.settle();failed.fix(0,require('../assets/data/tram-static.json').stops.find(s=>s.stopId===99304));await failed.settle();
   assert.ok(failed.rows().some(r=>r.kind==='nearby-tram-route'));
   assert.ok(failed.rows().every(r=>!('route' in r)));
+});
+
+for (const locale of ['zh-HK', 'en']) {
+  test(`Tram ETA stop renders operator identity, destinations, receipt time and refresh semantics (${locale})`, async t => {
+    const p=mount(t,{tramEnabled:true,tramEtaEnabled:true,tramDetail:{kind:'stop',id:'99139'},locale});await p.settle();
+    assert.equal(p.tramEtaPaths.length,1);assert.match(p.tramEtaPaths[0].url,/76W\/westbound$/);
+    assert.equal(p.tramCopy.eta.stopTitle, locale==='en'?'Arrivals':'到站預報');
+    assert.equal(p.tramCopy.eta.stopCode('76W'), locale==='en'?'Stop 76W':'站牌 76W');
+    assert.ok(p.shows(p.tramCopy.eta.stopTitle));assert.ok(!p.shows(p.tramCopy.eta.title));
+    assert.ok(p.shows(p.tramCopy.towards(locale==='en'?'Kennedy Town':'堅尼地城')));
+    assert.ok(p.shows(p.tramCopy.eta.due));assert.ok(!p.shows(p.tramCopy.eta.scope));
+    const due = p.visibleElements().find(({ props }) => props.children === p.tramCopy.eta.due);
+    assert.equal(due.props.variant, 'title');
+    assert.equal(due.props.tone, 'primary');
+    assert.ok(p.visibleElements().some(n=>[n.props.children].flat().join('')===`${p.tramCopy.eta.received('23:12')} · ${locale==='en'?'Hong Kong time':'香港時間'}`));
+    assert.ok(p.visibleElements().some(n=>[n.props.children].flat().join('')===`${p.tramCopy.eta.source} · ${p.tramCopy.eta.reference}`));
+    assert.ok(!p.shows(p.tramCopy.stopId(99139)));assert.ok(p.visibleElements().some(n=>[n.props.children].flat().join('')===`${p.tramCopy.eta.stopCode('76W')} · ${p.tramCopy.westbound}`));
+    const refresh=p.findAction(p.tramCopy.eta.refresh);assert.equal(refresh.props.accessibilityRole,'button');assert.equal(refresh.props.accessibilityState.busy,false);
+    p.press(p.tramCopy.eta.refresh);await p.settle();assert.equal(p.tramEtaPaths.length,1,'manual refresh respects fresh cache spacing');
+    for(let i=0;i<91;i++)p.tickEta();await p.settle(); // Render aging is normally ticked by the interval.
+    p.appState('background');p.appState('active');await p.settle();assert.equal(p.tramEtaPaths.length,1,'foreground is not an automatic poll');
+    assert.ok(p.shows(p.tramCopy.eta.stale));
+    for (const row of tramForecastRows(p)) {
+      const status = row.props.children[1].props;
+      assert.equal(status.children, p.tramCopy.eta.stale);
+      assert.equal(status.variant, 'detail');
+      assert.equal(status.tone, 'muted');
+    }
+  });
+  test(`Tram route uses one selected boarding visit; switching direction removes its ETA (${locale})`,async t=>{
+    const snapshot=require('../assets/data/tram-static.json');
+    const route=snapshot.routes.find(r=>r.routeId===4001),seq=route.directions[0].visits.find(v=>v[1]===99139)[0];
+    const p=mount(t,{tramEnabled:true,tramEtaEnabled:true,tramDetail:{kind:'route',id:'4001',directionId:'1',stopId:'99139',stopSequence:String(seq)},locale});
+    await p.settle();assert.equal(p.tramEtaPaths.length,1);assert.ok(p.shows(p.tramCopy.eta.title));
+    assert.ok(!p.shows(p.tramCopy.eta.stopTitle));assert.ok(p.shows(p.tramCopy.eta.scope));
+    assert.equal(p.tramCopy.eta.scope, locale==='en'?'Predictions include all destinations served at this stop, not just this route.':'顯示此站所有目的地的電車預報，不限於本路線。');
+    p.directionFilters().onSelect('2');await p.settle();assert.equal(p.tramEtaPaths.length,1);assert.ok(!p.shows(p.tramCopy.eta.title));
+    p.directionFilters().onSelect('1');await p.settle();assert.equal(p.tramEtaPaths.length,1,'same station uses shared cache');
+  });
+}
+test('Tram ambiguous/closed/drop-off or unselected routes never create ETA requests',async t=>{
+  for(const params of [{kind:'stop',id:'99304'},{kind:'stop',id:'99313'},{kind:'route',id:'4001'},
+    {kind:'route',id:'4001',directionId:'1',stopId:'99140',stopSequence:'40'}]) {
+    const p=mount(t,{tramEnabled:true,tramEtaEnabled:true,tramDetail:params});await p.settle();assert.equal(p.tramEtaPaths.length,0);
+    if(params.kind==='stop'&&params.id==='99304') assert.ok(p.shows(p.tramCopy.eta.unsupported));
+    if(params.id==='99313') assert.ok(p.shows(p.tramCopy.status.temporarily_closed));
+  }
+});
+test('Tram ETA errors and scheduled departures render honest states; static preview has no live section',async t=>{
+  const hidden=mount(t,{tramEnabled:true,tramDetail:{kind:'stop',id:'99139'}});await hidden.settle();assert.ok(!hidden.shows(hidden.tramCopy.eta.title));assert.ok(!hidden.shows(hidden.tramCopy.eta.stopTitle));
+  for(const fixture of ['bad','empty','scheduled','arrived','unavailable','429','mixed']) {
+    const response=()=> {
+      if(fixture==='bad')return new Response('{broken');
+      if(fixture==='unavailable')return new Response(JSON.stringify({success:false}));
+      if(fixture==='429')return new Response('{}',{status:429,headers:{'Retry-After':'60'}});
+      const p=JSON.parse(readFileSync(join(__dirname,'fixtures/tram-realtime/2026-12-01/eta-west.json')));
+      if(fixture==='empty')p.data.etas=[];
+      else if(fixture==='arrived')p.data.etas=[{...p.data.etas[0],arriving_in:'ARRIVED'}];
+      else if(fixture==='mixed')p.data.etas[1].arriving_in=null;
+      else p.data.etas=[{...p.data.etas[1],eta_type:'SCHEDULED',estimated_dep_time:p.data.etas[1].estimated_arrival_time,estimated_arrival_time:null}];
+      return new Response(JSON.stringify(p));
+    };
+    const p=mount(t,{tramEnabled:true,tramEtaEnabled:true,tramDetail:{kind:'stop',id:'99139'},tramEtaResponse:response});await p.settle();
+    const labels = p.tramCopy.eta;
+    const expected = { bad: labels.unreliable, empty: labels.noForecast, arrived: labels.arrived,
+      unavailable: labels.unavailable, '429': labels.rateLimited, scheduled: `${labels.scheduled} 23:16`, mixed: labels.unreliable };
+    const status = p.visibleElements().find(({ props }) => props.children === expected[fixture]);
+    assert.ok(status);
+    assert.equal(status.props.variant, 'detail');
+    assert.equal(status.props.tone, 'muted');
+    if (fixture === 'mixed') {
+      const rows = tramForecastRows(p);
+      assert.equal(rows.length, 3, 'The source record with an unreadable forecast stays visible');
+      assert.deepEqual(rows.map(row => row.props.children[1].props.tone), ['primary', 'muted', 'primary']);
+    }
+  }
+});
+test('Tram detail blur/background aborts pending subscription; late responses cannot revive loading or overwrite another page',async t=>{
+  let release;
+  const p=mount(t,{tramEnabled:true,tramEtaEnabled:true,tramDetail:{kind:'stop',id:'99139'},tramEtaResponse:()=>new Promise(r=>release=r)});await p.settle();
+  assert.ok(p.shows(p.tramCopy.eta.loading));p.appState('background');await p.settle();
+  assert.equal(p.tramEtaPaths[0].signal.aborted,true);p.appState('active');await p.settle();assert.equal(p.tramEtaPaths.length,1);
+  release(new Response('{}'));await p.settle();assert.ok(!p.shows(p.tramCopy.eta.loading));
+  p.press(p.tramCopy.eta.refresh);await p.settle();assert.equal(p.tramEtaPaths.length,2);p.unmount();
+  assert.equal(p.tramEtaPaths[1].signal.aborted,true);release(new Response('{}'));await new Promise(setImmediate);
+});
+
+const tramForecastRows = page => page.visibleElements().filter(node => node.type === 'View' && node.props.accessible === true);
+const forecastText = row => row.props.children.map(child => child.props.children);
+
+test('75E recorded source predictions render once each without merging equal destination/minutes', async t => {
+  const body = readFileSync(join(__dirname, 'fixtures/tram-realtime/2026-12-01/eta-east.json'), 'utf8');
+  const source = JSON.parse(body).data.etas;
+  assert.equal(source.length, 3);
+  assert.deepEqual(source.map(e => e.estimated_arrival_time), ['2026-12-01 23:14:03', '2026-12-01 23:17:16', '2026-12-01 23:17:21']);
+  assert.equal(new Set(source.map(e => e.estimated_arrival_time)).size, 3);
+  const p = mount(t, { tramEnabled: true, tramEtaEnabled: true, tramDetail: { kind: 'stop', id: '99240' },
+    tramEtaResponse: () => new Response(body),
+    tramEtaNow: Date.parse(require('./fixtures/tram-realtime/2026-12-01/manifest.json')['eta-east.json'].receivedAt), locale: 'en' });
+  await p.settle();
+  const rows = tramForecastRows(p);
+  assert.equal(p.tramEtaPaths.length, 1);
+  assert.match(p.tramEtaPaths[0].url, /75E\/eastbound$/);
+  assert.equal(rows.length, source.length);
+  assert.deepEqual(rows.map(forecastText), [2, 5, 5].map(n => ['To Shau Kei Wan', p.tramCopy.eta.minutes(n)]));
+  assert.equal(new Set(rows.map(row => row.key)).size, 3);
+});
+
+for (const locale of ['zh-HK', 'en']) {
+  test(`three same-minute source predictions retain separate rows and stable keys across ticks/reordering (${locale})`, async t => {
+    // Deliberate mock, not a claim that the recorded 75E fixture contained three 3-minute predictions.
+    let source = JSON.parse(readFileSync(join(__dirname, 'fixtures/tram-realtime/2026-12-01/eta-east.json'), 'utf8'));
+    source.data.etas = source.data.etas.map((entry, i) => ({ ...entry, arriving_in: '3', estimated_arrival_time: `2026-12-01 23:14:${30 + i * 10}` }));
+    const p = mount(t, { tramEnabled: true, tramEtaEnabled: true, tramDetail: { kind: 'stop', id: '99240' },
+      tramEtaResponse: () => new Response(JSON.stringify(source)), locale });
+    await p.settle();
+    const rows = tramForecastRows(p), keys = rows.map(row => row.key);
+    assert.equal(rows.length, 3);
+    const destination = p.tramCopy.towards(locale === 'en' ? 'Shau Kei Wan' : '筲箕灣');
+    assert.deepEqual(rows.map(forecastText), [1, 2, 3].map(() => [destination, p.tramCopy.eta.minutes(3)]));
+    assert.equal(new Set(keys).size, 3);
+    rows.forEach((row, i) => {
+      assert.equal(row.props.accessible, true);
+      const styles = Object.assign({}, ...row.props.style.filter(Boolean));
+      assert.equal(styles.flexDirection, 'row'); assert.equal(styles.flexWrap, 'wrap');
+      assert.equal(styles.height, undefined);
+      assert.equal(styles.borderTopColor, i ? p.theme.colors.border : undefined);
+      assert.equal(styles.paddingTop, i ? undefined : 0);
+      const eta = row.props.children[1];
+      assert.equal(eta.props.tone, 'primary'); assert.equal(eta.props.variant, 'title');
+      assert.equal(eta.props.style.textAlign, 'right'); assert.equal(eta.props.numberOfLines, undefined);
+    });
+    for (let i = 0; i < 35; i++) p.tickEta();
+    p.appState('background'); p.appState('active'); await p.settle();
+    assert.equal(p.tramEtaPaths.length, 1);
+    assert.deepEqual(tramForecastRows(p).map(row => row.key), keys);
+    assert.deepEqual(tramForecastRows(p).map(forecastText), [1, 2, 3].map(() => [destination, p.tramCopy.eta.minutes(2)]));
+    // A new earlier source record and changed ordering must not change existing forecast identities.
+    const old = source.data.etas;
+    source = { ...source, data: { ...source.data, etas: [old[2], { ...old[0], estimated_arrival_time: '2026-12-01 23:15:30' }, old[0], old[1]] } };
+    p.press(p.tramCopy.eta.refresh); await p.settle();
+    const refreshed = tramForecastRows(p);
+    assert.equal(p.tramEtaPaths.length, 2); assert.equal(refreshed.length, 4);
+    assert.equal(new Set(refreshed.map(row => row.key)).size, 4);
+    assert.deepEqual([refreshed[2].key, refreshed[3].key, refreshed[0].key], keys);
+  });
+}
+
+test('identical source forecast occurrences are preserved without inventing vehicle IDs', async t => {
+  const source = JSON.parse(readFileSync(join(__dirname, 'fixtures/tram-realtime/2026-12-01/eta-east.json'), 'utf8'));
+  source.data.etas = [source.data.etas[1], source.data.etas[1], source.data.etas[1]];
+  const p = mount(t, { tramEnabled: true, tramEtaEnabled: true, tramDetail: { kind: 'stop', id: '99240' },
+    tramEtaResponse: () => new Response(JSON.stringify(source)), locale: 'en' });
+  await p.settle();
+  const rows = tramForecastRows(p);
+  assert.equal(rows.length, 3); assert.equal(new Set(rows.map(row => row.key)).size, 3);
+  assert.deepEqual(rows.map(forecastText), [1, 2, 3].map(() => ['To Shau Kei Wan', p.tramCopy.eta.minutes(5)]));
+});
+
+test('Tram stop map sits below both names and keeps Apple Maps and failure handling for all stop states', async t => {
+  const { stops } = require('../assets/data/tram-static.json');
+  for (const locale of ['zh-HK', 'en']) for (const stopId of [99139, 99304, 99313]) {
+    const failExternalLink = stopId === 99313;
+    const page = mount(t, { tramEnabled: true, tramEtaEnabled: true, locale, failExternalLink,
+      tramDetail: { kind: 'stop', id: String(stopId) } });
+    await page.settle();
+    const label = locale === 'en' ? 'View map' : '查看地圖';
+    const action = page.findAction(label);
+    const style = Object.assign({}, ...action.props.style);
+    const stop = stops.find(stop => stop.stopId === stopId);
+    assert.equal(action.props.accessibilityLabel, label);
+    assert.equal(action.props.accessibilityRole, 'link');
+    assert.ok(action.props.accessibilityHint);
+    assert.equal(style.alignSelf, 'flex-end');
+    assert.ok(style.minHeight >= 44 && style.minWidth >= 44);
+    assert.deepEqual(action.props.children.flat().filter(child => child.props?.name).map(child => child.props.name), ['mappin', 'arrow.up.right']);
+    const nodes = page.visibleElements();
+    const heading = nodes.findIndex(({ props }) => props.title === stop.localizedStopNames[locale]
+      && props.description === stop.localizedStopNames[locale === 'en' ? 'zh-HK' : 'en']);
+    const map = nodes.findIndex(({ props }) => props.accessibilityLabel === label);
+    const nextLabel = stopId === 99139 ? page.tramCopy.eta.stopTitle
+      : stopId === 99304 ? page.tramCopy.eta.unsupported : page.tramCopy.status.temporarily_closed;
+    const next = nodes.findIndex(({ props }) => props.children === nextLabel);
+    assert.ok(heading >= 0 && heading < map && map < next);
+    page.press(label);
+    await page.settle();
+    const url = new URL(page.openedLinks.at(-1));
+    assert.equal(url.origin, 'https://maps.apple.com');
+    assert.equal(url.searchParams.get('ll'), `${stop.latitude},${stop.longitude}`);
+    assert.equal(url.searchParams.get('q'), stop.localizedStopNames[locale]);
+    assert.equal(page.alerts.length, failExternalLink ? 1 : 0);
+    assert.equal(page.tramEtaPaths.length, stopId === 99139 ? 1 : 0);
+  }
 });
