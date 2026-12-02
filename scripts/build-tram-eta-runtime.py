@@ -11,20 +11,28 @@ def build():
     module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
     audit = json.loads(AUDIT.read_text())
     assert audit == module.build(), 'Review artifact drift before projecting runtime data'
+    review_spec = importlib.util.spec_from_file_location('eta3_review', ROOT / 'scripts/tram-eta3-review.py')
+    review_module = importlib.util.module_from_spec(review_spec); review_spec.loader.exec_module(review_module)
+    additions, review_hash = review_module.apply_review(audit, ROOT, module.distance)
     operators = {o['key']: o for o in audit['operatorStops']}
     bindings = []
     for entry in audit['entries']:
-        if entry['status'] != 'verified': continue
-        for binding in entry['bindings']:
+        approved = entry['bindings'] if entry['status'] == 'verified' else []
+        if entry['tdStopId'] in additions:
+            approved = [additions[entry['tdStopId']]]
+        for binding in approved:
             o = operators[binding['operatorKey']]
             bindings.append(dict(stopId=entry['tdStopId'], locCode=o['locCode'], direction=o['queryDirection'], visitKeys=binding['boardingVisitKeys']))
-    assert len(bindings) == 97 and sum(len(b['visitKeys']) for b in bindings) == 374
+    assert len(bindings) == audit['coverage']['verifiedTd'] + len(additions)
     return dict(schemaVersion=1, staticSourceVersion=audit['staticSourceVersion'], operatorSha256=audit['operatorSha256'],
-        auditSha256=sha256(AUDIT.read_bytes()).hexdigest(), bindings=bindings,
+        auditSha256=sha256(AUDIT.read_bytes()).hexdigest(), reviewSha256=review_hash, bindings=bindings,
         destinations=[dict(code=d['code'], name=d['name']) for d in audit['destinations']])
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(); parser.add_argument('--check', action='store_true'); args = parser.parse_args()
-    text = json.dumps(build(), ensure_ascii=False, separators=(',', ':')) + '\n'
+    data = build()
+    text = json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n'
     if args.check: assert OUT.read_text() == text, 'Runtime mapping drift'
     else: OUT.write_text(text)
-    print(f'Runtime mapping verified: 97 stops / 374 boarding visits / {len(text.encode())} bytes')
+    bindings = data['bindings']
+    visits = sum(len(binding['visitKeys']) for binding in bindings)
+    print(f'Runtime mapping verified: {len(bindings)} bindings / {visits} boarding visits / {len(text.encode())} bytes')

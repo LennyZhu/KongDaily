@@ -1,0 +1,138 @@
+{
+  "08W-westbound.json": {
+    "url": "https://api.hktramways.com/api/v1/tram-eta/08W/westbound",
+    "requestedAt": "2026-12-02T10:20:48.662079+00:00",
+    "receivedAt": "2026-12-02T10:20:48.828185+00:00",
+    "status": "200",
+    "sha256": "abf6a48203f894a9f57ab482fb85510085c8e2eefe3a18d55eeb549f063abd41",
+    "bytes": 1408
+  },
+  "98W-westbound.json": {
+    "url": "https://api.hktramways.com/api/v1/tram-eta/98W/westbound",
+    "requestedAt": "2026-12-02T10:20:50.834158+00:00",
+    "receivedAt": "2026-12-02T10:20:51.101040+00:00",
+    "status": "200",
+    "sha256": "b76a92ef5c241c64a54fecbe312b9a3213559094b853c774b470f3643a0ff813",
+    "bytes": 840
+  },
+  "93E-eastbound.json": {
+    "url": "https://api.hktramways.com/api/v1/tram-eta/93E/eastbound",
+    "requestedAt": "2026-12-02T10:20:53.105483+00:00",
+    "receivedAt": "2026-12-02T10:20:53.258153+00:00",
+    "status": "200",
+    "sha256": "6d688f3f9d89af11438b76e32605f6ac3100e8bab3aa2d20348457f7ba0d1a73",
+    "bytes": 847
+  },
+  "04W-westbound.json": {
+    "url": "https://api.hktramways.com/api/v1/tram-eta/04W/westbound",
+    "requestedAt": "2026-12-02T10:20:55.261790+00:00",
+    "receivedAt": "2026-12-02T10:20:55.381106+00:00",
+    "status": "200",
+    "sha256": "b8db469a064f1c58634d00d388004bf70ab40e2fdf6627ec791220a1e44ac56d",
+    "bytes": 1526
+  },
+  "KTT-eastbound.json": {
+    "url": "https://api.hktramways.com/api/v1/tram-eta/KTT/eastbound",
+    "requestedAt": "2026-12-02T10:20:57.387112+00:00",
+    "receivedAt": "2026-12-02T10:20:57.901270+00:00",
+    "status": "200",
+    "sha256": "d717dcdd467bef469e77b2256d7f4ceceea49711979373a5fe3f7080651fda9a",
+    "bytes": 1361
+  },
+  "SKT-westbound.json": {
+    "url": "https://api.hktramways.com/api/v1/tram-eta/SKT/westbound",
+    "requestedAt": "2026-12-02T10:20:59.906936+00:00",
+    "receivedAt": "2026-12-02T10:21:00.094825+00:00",
+    "status": "200",
+    "sha256": "241dd42b5fc138bb2fb02619312fd983f2b34d07cba9224795554a565e73cb71",
+    "bytes": 1662
+  },
+  "NPT-westbound.json": {
+    "url": "https://api.hktramways.com/api/v1/tram-eta/NPT/westbound",
+    "requestedAt": "2026-12-02T10:21:02.100869+00:00",
+    "receivedAt": "2026-12-02T10:21:02.218445+00:00",
+    "status": "200",
+    "sha256": "aad78951a6f5b204fb714e47649cba22fdd388e23d38ad5f3bf11ab996a80fd4",
+    "bytes": 1426
+  },
+  "CBT-westbound.json": {
+    "url": "https://api.hktramways.com/api/v1/tram-eta/CBT/westbound",
+    "requestedAt": "2026-12-02T10:21:04.224289+00:00",
+    "receivedAt": "2026-12-02T10:21:04.364931+00:00",
+    "status": "200",
+    "sha256": "d86c1bedb3d3e45cfdda0f4c9cfcfc0a1e2ab9551dff58eb3e16c5de3ce50fca",
+    "bytes": 1292
+  },
+  "WMT-eastbound.json": {
+    "url": "https://api.hktramways.com/api/v1/tram-eta/WMT/eastbound",
+    "requestedAt": "2026-12-02T10:21:06.370867+00:00",
+    "receivedAt": "2026-12-02T10:21:06.485926+00:00",
+    "status": "200",
+    "sha256": "ddd2f7943b1a8ecc315804f888372cc50a222f2d6ba11db541aae69786200612",
+    "bytes": 1543
+  },
+  "WM-westbound.json": {
+    "url": "https://api.hktramways.com/api/v1/tram-eta/WM/westbound",
+    "requestedAt": "2026-12-02T10:21:08.513403+00:00",
+    "receivedAt": "2026-12-02T10:21:08.851926+00:00",
+    "status": "200",
+    "sha256": "2d7d3cbf68407d5e7cd183310609bab8c0608c1bfb207a941bf7df1decbbe21a",
+    "bytes": 995
+  },
+  "106-westbound.json": {
+    "url": "https://api.hktramways.com/api/v1/tram-eta/106/westbound",
+    "requestedAt": "2026-12-02T10:21:10.857589+00:00",
+    "receivedAt": "2026-12-02T10:21:10.994047+00:00",
+    "status": "200",
+    "sha256": "85373b0c620e89eb0cf4f87213b2279abc3e642725a932d6fdea789a50f873bf",
+    "bytes": 829
+  },
+  "106-eastbound.json": {
+    "url": "https://api.hktramways.com/api/v1/tram-eta/106/eastbound",
+    "requestedAt": "2026-12-02T10:21:13.000099+00:00",
+    "receivedAt": "2026-12-02T10:21:13.155251+00:00",
+    "status": "200",
+    "sha256": "7a9204e290d8bb4c871e5c474becde0e0cbc38720636b4c4cd0d69fd8d476d9b",
+    "bytes": 829
+  },
+  "HVT-westbound.json": {
+    "url": "https://api.hktramways.com/api/v1/tram-eta/HVT/westbound",
+    "requestedAt": "2026-12-02T10:21:15.161481+00:00",
+    "receivedAt": "2026-12-02T10:21:15.299682+00:00",
+    "status": "200",
+    "sha256": "2ac1b35f92f33a6252440651fde831397337e4b8362c4b32aa0d506602d7a79a",
+    "bytes": 1384
+  },
+  "HVT-eastbound.json": {
+    "url": "https://api.hktramways.com/api/v1/tram-eta/HVT/eastbound",
+    "requestedAt": "2026-12-02T10:21:17.306137+00:00",
+    "receivedAt": "2026-12-02T10:21:17.441767+00:00",
+    "status": "200",
+    "sha256": "1395241354e265443e4422c9dc11b5c221b64a1974290f96c116e1d43ee8fd3b",
+    "bytes": 1357
+  },
+  "65E-eastbound.json": {
+    "url": "https://api.hktramways.com/api/v1/tram-eta/65E/eastbound",
+    "requestedAt": "2026-12-02T10:24:20.251625+00:00",
+    "receivedAt": "2026-12-02T10:24:20.375020+00:00",
+    "status": "200",
+    "sha256": "148e72bebac8fed91837ac2562004aa4375be59f08e5e8a156d483384bb1a960",
+    "bytes": 990
+  },
+  "67E-eastbound.json": {
+    "url": "https://api.hktramways.com/api/v1/tram-eta/67E/eastbound",
+    "requestedAt": "2026-12-02T10:24:22.379869+00:00",
+    "receivedAt": "2026-12-02T10:24:22.497883+00:00",
+    "status": "200",
+    "sha256": "a376189df40ff4806785ff725b53554f31e0a54f23dd14549ba4d40556036b80",
+    "bytes": 791
+  },
+  "WST-eastbound.json": {
+    "url": "https://api.hktramways.com/api/v1/tram-eta/WST/eastbound",
+    "requestedAt": "2026-12-02T18:32:26+08:00",
+    "receivedAt": "2026-12-02T18:32:26+08:00",
+    "status": "200",
+    "sha256": "2d5b6465a9e117515945f776d36b0c7f0ede9effa74ddafdc773e4f1d4177130",
+    "bytes": 1559
+  }
+}

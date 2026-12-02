@@ -453,6 +453,9 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
           <AppText variant="brandSubtitle" tone="muted">{tramSource.attribution[locale]}</AppText>
           <AppText variant="brandSubtitle" tone="muted">{copy.tram.collectedOn(tramSource.files['STOP_TRAM.xml'].fetchedAt.slice(0, 10))}</AppText>
         </>}
+        {(tramMode || (mixedNearby && tramNearbyRows.length > 0)) && (
+          <AppText variant="brandSubtitle" tone="muted">{copy.tram.nearbyHint}</AppText>
+        )}
         {transport && transportMode !== 'bus' && !minibusMode && !ferryMode && !tramMode && <>
           <AppText variant="brandSubtitle" tone="muted">{copy.transport.railDistanceNote}</AppText>
           <AppText variant="brandSubtitle" tone="muted">{copy.transport.railGeoCredit}</AppText>
@@ -709,7 +712,6 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
               </View>
             ) : radiusControl}
           </View>}
-          {tramMode && reference && <AppText variant="detail" tone="muted">{copy.tram.nearbyHint}</AppText>}
           {mixedNearby && tramNearby.failed && <AppText variant="detail" tone="muted" accessibilityRole="alert">{copy.tram.unavailable}</AppText>}
           {showingNearby && transport && showDistanceInfo && distanceNote}
           {showingNearby && pickingRadius && (

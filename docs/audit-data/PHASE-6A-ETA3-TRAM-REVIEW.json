@@ -1,0 +1,213 @@
+{
+  "schemaVersion": 1,
+  "staticSourceVersion": "td-tram-2026-11-18-57e3ae98e234",
+  "operatorSha256": "1083035bf05ed98c4635915989eec3e1c7bd042b3a2907f754fff8d297f47f2d",
+  "bindings": [
+    {
+      "stopId": 99104,
+      "operatorKey": "hkt:stop:westbound:08W",
+      "kind": "through",
+      "tdNames": {
+        "zh-HK": "聖十字徑 (西行方向)",
+        "en": "Holy Cross Patht (West bound)"
+      },
+      "operatorNames": {
+        "zh-HK": "聖十字徑",
+        "en": "Holy Cross Path"
+      },
+      "previous": "06W",
+      "next": "10W",
+      "sources": [
+        "https://www.hktramways.com/images/googleMap/HK-tram-route-map-WB.pdf"
+      ]
+    },
+    {
+      "stopId": 99150,
+      "operatorKey": "hkt:stop:westbound:98W",
+      "kind": "through",
+      "tdNames": {
+        "zh-HK": "堅尼地城海傍 (西行方向)",
+        "en": "Kennnedy Town Praya (West bound)"
+      },
+      "operatorNames": {
+        "zh-HK": "堅尼地城海傍",
+        "en": "Kennedy Town Praya"
+      },
+      "previous": "96W",
+      "next": "100W",
+      "sources": [
+        "https://www.hktramways.com/images/googleMap/HK-tram-route-map-WB.pdf"
+      ]
+    },
+    {
+      "stopId": 99252,
+      "operatorKey": "hkt:stop:eastbound:93E",
+      "kind": "through",
+      "tdNames": {
+        "zh-HK": "太安街 (東行方向)",
+        "en": "Tai Hong Street (East bound)"
+      },
+      "operatorNames": {
+        "zh-HK": "太安街",
+        "en": "Tai On Street"
+      },
+      "previous": "91E",
+      "next": "95E",
+      "sources": [
+        "https://www.hktramways.com/images/googleMap/HK-tram-route-map-EB.pdf"
+      ]
+    },
+    {
+      "stopId": 99140,
+      "operatorKey": "hkt:stop:westbound:WM",
+      "kind": "through",
+      "tdNames": {
+        "zh-HK": "上環街市(西港城)總站",
+        "en": "Western Market Terminus"
+      },
+      "operatorNames": {
+        "zh-HK": "上環(西港城)",
+        "en": "Western Market"
+      },
+      "previous": "76W",
+      "next": "78W",
+      "sources": [
+        "https://www.hktramways.com/images/googleMap/HK-tram-route-map-WB.pdf"
+      ]
+    },
+    {
+      "stopId": 99201,
+      "operatorKey": "hkt:stop:eastbound:KTT",
+      "kind": "departure",
+      "tdNames": {
+        "zh-HK": "堅尼地城總站",
+        "en": "Kennnedy Town Terminus"
+      },
+      "operatorNames": {
+        "zh-HK": "堅尼地城總站",
+        "en": "Kennedy Town Terminus"
+      },
+      "previous": null,
+      "next": "01E",
+      "sources": [
+        "https://www.hktramways.com/images/googleMap/HK-tram-route-map-EB.pdf",
+        "https://www.hktramways.com/en/schedules-fares/"
+      ]
+    },
+    {
+      "stopId": 99212,
+      "operatorKey": "hkt:stop:eastbound:WMT",
+      "kind": "departure",
+      "tdNames": {
+        "zh-HK": "上環街市(西港城)總站",
+        "en": "Western Market Terminus"
+      },
+      "operatorNames": {
+        "zh-HK": "上環(西港城)總站",
+        "en": "Western Market Terminus"
+      },
+      "previous": null,
+      "next": "21E",
+      "sources": [
+        "https://www.hktramways.com/images/googleMap/HK-tram-route-map-EB.pdf",
+        "https://www.hktramways.com/en/schedules-fares/"
+      ]
+    },
+    {
+      "stopId": 99225,
+      "operatorKey": "hkt:stop:westbound:CBT",
+      "kind": "departure",
+      "tdNames": {
+        "zh-HK": "銅鑼灣總站",
+        "en": "Causeway Bay Terminus"
+      },
+      "operatorNames": {
+        "zh-HK": "銅鑼灣總站",
+        "en": "Causeway Bay Terminus"
+      },
+      "previous": null,
+      "next": "46W",
+      "sources": [
+        "https://www.hktramways.com/images/googleMap/HK-tram-route-map-WB.pdf",
+        "https://www.hktramways.com/en/schedules-fares/"
+      ]
+    },
+    {
+      "stopId": 99310,
+      "operatorKey": "hkt:stop:westbound:SKT",
+      "kind": "departure",
+      "tdNames": {
+        "zh-HK": "筲箕灣總站",
+        "en": "Shau Kei Wan Terminus"
+      },
+      "operatorNames": {
+        "zh-HK": "筲箕灣總站",
+        "en": "Shau Kei Wan Terminus"
+      },
+      "previous": null,
+      "next": "02W",
+      "sources": [
+        "https://www.hktramways.com/images/googleMap/HK-tram-route-map-WB.pdf",
+        "https://www.hktramways.com/en/schedules-fares/"
+      ]
+    },
+    {
+      "stopId": 99312,
+      "operatorKey": "hkt:stop:westbound:NPT",
+      "kind": "departure",
+      "tdNames": {
+        "zh-HK": "北角總站",
+        "en": "North Point Terminus"
+      },
+      "operatorNames": {
+        "zh-HK": "北角總站",
+        "en": "North Point Terminus"
+      },
+      "previous": null,
+      "next": "32W",
+      "sources": [
+        "https://www.hktramways.com/images/googleMap/HK-tram-route-map-WB.pdf",
+        "https://www.hktramways.com/en/schedules-fares/"
+      ]
+    },
+    {
+      "stopId": 99311,
+      "operatorKey": "hkt:stop:eastbound:67E",
+      "kind": "branchThrough",
+      "tdNames": {
+        "zh-HK": "北角道 (東行方向)",
+        "en": "North Point Road (East bound)"
+      },
+      "operatorNames": {
+        "zh-HK": "春秧街",
+        "en": "Chun Yeung Street"
+      },
+      "previous": "65E",
+      "next": "NPT",
+      "arrivalStopId": 99312,
+      "sources": [
+        "https://www.hktramways.com/images/googleMap/HK-tram-route-map-EB.pdf"
+      ]
+    },
+    {
+      "stopId": 99313,
+      "operatorKey": "hkt:stop:eastbound:WST",
+      "kind": "departure",
+      "tdNames": {
+        "zh-HK": "石塘咀總站",
+        "en": "Shek Tong Tsui Terminus"
+      },
+      "operatorNames": {
+        "zh-HK": "石塘咀總站",
+        "en": "Shek Tong Tsui Terminus"
+      },
+      "previous": null,
+      "next": "09E",
+      "sources": [
+        "https://www.hktramways.com/tc/",
+        "https://www.hktramways.com/images/googleMap/HK-tram-route-map-EB.pdf"
+      ],
+      "restorationSha256": "3e6a4d02ee886f7f9f50d2c1025a34d1cbc809c2d9635d05196566d6facd1b42"
+    }
+  ]
+}

@@ -34,14 +34,15 @@ function OfficialLink({ label, url, mapLink = false }: { label: string; url: str
   );
 }
 
-function SourceCard({ showStopNote = false }: { showStopNote?: boolean }) {
+function SourceCard({ serviceLink }: { serviceLink?: { label: string; url: string } }) {
   const { copy: { tram }, locale } = useLanguage();
   return (
     <View style={styles.panel}>
       <AppText variant="title" accessibilityRole="header">{tram.source}</AppText>
       <AppText variant="detail" tone="muted">{tram.dataDate(tramSource.sourceUpdatedAt.slice(0, 10))}</AppText>
-      {showStopNote && <AppText variant="detail" tone="muted">{tramEtaPreviewEnabled ? tram.eta.staticNote : tram.staticStopNote}</AppText>}
+      <AppText variant="detail" tone="muted">{tramEtaPreviewEnabled ? tram.eta.staticNote : tram.staticStopNote}</AppText>
       <OfficialLink label={tramSource.attribution[locale]} url={tramSource.dataset} />
+      {serviceLink && <OfficialLink {...serviceLink} />}
     </View>
   );
 }
@@ -114,7 +115,6 @@ function TramRouteDetail({ route, initialDirection, selectedVisit }: {
       {selected && tramEtaPreviewEnabled && <TramArrivals key={selected.key} targets={selectedEta ? [selectedEta] : []} context="route" />}
       <View style={styles.section}>
         <AppText variant="homeHeading" accessibilityRole="header">{tram.sequence}</AppText>
-        <AppText variant="detail" tone="muted">{tram.unknownHint}</AppText>
         <View style={styles.list}>
           {visits.map(({ key, stop, stopId, stopSequence, pickDrop }, index) => {
             const state = getTramStopServiceStatus(stopId)?.serviceStatus ?? 'unknown';
@@ -125,7 +125,7 @@ function TramRouteDetail({ route, initialDirection, selectedVisit }: {
                 <AppText variant="detail" tone="muted" style={styles.order}>{stopSequence}</AppText>
                 <View style={styles.rowCopy}>
                   <StopNames stop={stop} />
-                  {state !== 'unknown' && <AppText variant="caption" tone={state === 'temporarily_closed' ? 'error' : 'primary'}>{tram.status[state]}</AppText>}
+                  {state === 'temporarily_closed' && <AppText variant="caption" tone="error">{tram.status.temporarily_closed}</AppText>}
                   {state !== 'temporarily_closed' && pickDrop !== 3
                     && <AppText variant="caption" tone="muted">{tram.pickDrop[pickDrop]}</AppText>}
                 </View>
@@ -144,7 +144,10 @@ function TramStopDetail({ stop }: { stop: TramStop }) {
   const { copy: { tram }, locale } = useLanguage();
   const router = useRouter();
   const status = getTramStopServiceStatus(stop.stopId) ?? { serviceStatus: 'unknown' };
-  const showNotice = status.serviceStatus === 'temporarily_closed' || (status.serviceStatus === 'active' && !!status.notice);
+  const serviceLink = status.serviceStatus === 'active' && status.notice ? {
+    label: stop.stopId === 99313 ? tram.serviceResumptionNotice : tram.officialNotice,
+    url: status.notice.url,
+  } : undefined;
   const boarding = status.serviceStatus === 'temporarily_closed' ? [] : getTramBoardingVisitsForStop(stop.stopId);
   const otherVisits = getTramVisitsForStop(stop.stopId).filter((visit) => !boarding.includes(visit));
   function visitRows(visits: readonly TramVisit[]) {
@@ -178,7 +181,7 @@ function TramStopDetail({ stop }: { stop: TramStop }) {
       <View style={styles.stopIntro}>
         <PageHeading title={stop.localizedStopNames[locale]} description={stop.localizedStopNames[locale === 'en' ? 'zh-HK' : 'en']} />
         <OfficialLink mapLink label={tram.openMap} url={`https://maps.apple.com/?ll=${stop.latitude},${stop.longitude}&q=${encodeURIComponent(stop.localizedStopNames[locale])}`} />
-        {showNotice && <ServiceNotice status={status} />}
+        {status.serviceStatus === 'temporarily_closed' && <ServiceNotice status={status} />}
         {tramEtaPreviewEnabled && status.serviceStatus !== 'temporarily_closed' && <TramArrivals targets={tramEtaTargets(stop.stopId)} context="stop" />}
       </View>
       <View style={styles.section}>
@@ -194,7 +197,7 @@ function TramStopDetail({ stop }: { stop: TramStop }) {
         <AppText variant="detail" tone="muted">{tram.notBoardingAdvice}</AppText>
         <View style={styles.list}>{visitRows(otherVisits)}</View>
       </View>}
-      <SourceCard showStopNote />
+      <SourceCard serviceLink={serviceLink} />
     </Screen>
   );
 }

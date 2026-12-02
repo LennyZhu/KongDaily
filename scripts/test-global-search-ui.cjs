@@ -843,8 +843,10 @@ async function verify() {
     assert.equal(input(screen).value, stopName);
     input(screen).onChangeText(locale === 'en' ? 'Shek Tong Tsui Terminus' : '石塘咀總站');
     screen = await complete();
-    const closed = list(screen).data.find(({ result }) => result?.key === 'td:tram:stop:99313');
-    assert.match(pressRow(closed).props.accessibilityLabel, locale === 'en' ? /Temporarily closed/ : /暫時關閉/);
+    const restored = list(screen).data.find(({ result }) => result?.key === 'td:tram:stop:99313');
+    assert.doesNotMatch(pressRow(restored).props.accessibilityLabel, /Temporarily closed|暫時關閉/);
+    pressRow(restored).props.onPress();
+    assert.deepEqual(pushed.at(-1), { pathname: '/tram/[kind]', params: { kind: 'stop', id: '99313' } });
   }
 
   console.log('PASS: four interactive bilingual entry cards; six transport sources including offline tram and gated HKKF, scoped categories, detail navigation, debounce/return and offline rail under bus failures; facilities and places unchanged');

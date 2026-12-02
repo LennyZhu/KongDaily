@@ -34,14 +34,14 @@ function harness(options = {}) {
 const respond = (p=payload,status=200,headers={}) => ({ status, headers:new Headers(headers), text:async()=>JSON.stringify(p) });
 const settle = () => new Promise(resolve=>setImmediate(resolve));
 
-test('runtime projection is compact and preserves exactly 97 stops / 374 complete boarding keys', () => {
-  assert.equal(raw.bindings.length,97); assert.equal(raw.bindings.flatMap(b=>b.visitKeys).length,374);
+test('runtime projection is compact and preserves exactly 108 stops / 397 complete boarding keys', () => {
+  assert.equal(raw.bindings.length,108); assert.equal(raw.bindings.flatMap(b=>b.visitKeys).length,397);
   assert.ok(fs.statSync(path.resolve(__dirname,'../assets/data/tram-eta-mapping.json')).size<20_000);
   for (const b of raw.bindings) for (const key of b.visitKeys) {
     const v=tram.getTramVisitsForStop(b.stopId).find(v=>v.key===key);
     assert.equal(mapping.tramEtaVisit(v).key,`hkt:stop:${b.direction}:${b.locCode}`);
   }
-  for(const id of [99140,99212,99304,99306,99313]) assert.deepEqual(mapping.tramEtaTargets(id),[]);
+  for(const id of [99304,99306]) assert.deepEqual(mapping.tramEtaTargets(id),[]);
   for(const route of tram.listTramRoutes()) for(const d of route.directions) assert.equal(mapping.tramEtaVisit(d.visits.at(-1)),undefined);
   const h=tram.getTramVisitsForStop(99139);assert.ok(h.length>1);assert.equal(mapping.tramEtaVisit(h[0]).key,mapping.tramEtaVisit(h[1]).key);
 });
@@ -141,4 +141,59 @@ test('runtime index can represent multiple reviewed direction bindings without c
   const visits=[{key:'a',stopId:1,pickDrop:2},{key:'b',stopId:1,pickDrop:3}];
   const index=mapping.createTramEtaIndex(r,{version:raw.staticSourceVersion,visits:()=>visits,closed:()=>false});
   assert.equal(index.stop(1).length,2);assert.equal(index.visit(visits[0]).direction,'eastbound');assert.equal(index.visit(visits[1]).direction,'westbound');
+});
+
+test('ETA3 keeps all ETA1 identities and binds only eleven independently reviewed stops', () => {
+  const base = require('../docs/audit-data/PHASE-6A-ETA1-TRAM-CROSSWALK.json');
+  const review = require('../docs/audit-data/PHASE-6A-ETA3-TRAM-REVIEW.json');
+  const reviewBytes = fs.readFileSync(path.resolve(__dirname, '../docs/audit-data/PHASE-6A-ETA3-TRAM-REVIEW.json'));
+  assert.equal(raw.reviewSha256, require('node:crypto').createHash('sha256').update(reviewBytes).digest('hex'));
+  assert.equal(raw.operatorSha256, base.operatorSha256);
+  assert.equal(review.staticSourceVersion, base.staticSourceVersion);
+  const projected = new Map(raw.bindings.map(binding => [binding.stopId, binding]));
+  for (const entry of base.entries.filter(entry => entry.status === 'verified')) {
+    const binding = projected.get(entry.tdStopId);
+    assert.deepEqual(entry.bindings.map(b => b.operatorKey), [`hkt:stop:${binding.direction}:${binding.locCode}`]);
+    assert.deepEqual(binding.visitKeys, entry.bindings[0].boardingVisitKeys);
+  }
+  const covered = raw.bindings.filter(b => !base.entries.some(e => e.tdStopId === b.stopId && e.status === 'verified'));
+  assert.deepEqual(covered.map(b => [b.stopId, b.locCode]), [
+    [99104, '08W'], [99140, 'WM'], [99150, '98W'], [99201, 'KTT'], [99212, 'WMT'],
+    [99225, 'CBT'], [99252, '93E'], [99310, 'SKT'], [99311, '67E'], [99312, 'NPT'], [99313, 'WST'],
+  ]);
+  for (const row of review.bindings) {
+    assert.equal(mapping.tramEtaTargets(row.stopId)[0].key, row.operatorKey);
+    for (const visit of tram.getTramVisitsForStop(row.stopId).filter(v => v.pickDrop === 1))
+      assert.equal(mapping.tramEtaVisit(visit), undefined);
+  }
+  const unsupported = base.entries.filter(e => !projected.has(e.tdStopId));
+  assert.equal(unsupported.length, 9);
+  for (const e of unsupported) assert.deepEqual(mapping.tramEtaTargets(e.tdStopId), []);
+});
+
+test('new 08W, WMT and WM bindings share requests only within the same station direction', async () => {
+  const requested = [];
+  const manifest = require('./fixtures/tram-realtime/2026-12-02/manifest.json');
+  const client = clientApi.createTramEtaClient({
+    enabled: true, isAllowed: target => mapping.tramEtaTargets(target.stopId).includes(target),
+    clock: () => ({wall: Date.parse('2026-12-02T10:21:22Z'), monotonic: 0}),
+    request: async url => {
+      requested.push(url);
+      const [code, direction] = url.split('/').slice(-2);
+      const name = `${code}-${direction}.json`;
+      assert.equal(url, manifest[name].url);
+      return new Response(fs.readFileSync(path.join(__dirname, 'fixtures/tram-realtime/2026-12-02', name)));
+    },
+  });
+  const visits = tram.getTramVisitsForStop(99104);
+  const first = mapping.tramEtaVisit(visits[0]);
+  const [one, two] = await Promise.all([client.read(first), client.read(mapping.tramEtaVisit(visits[1]))]);
+  assert.equal(one, two);
+  assert.ok(one.result.entries.some(e => e.status === 'live'));
+  assert.equal((await client.read(first)), one);
+  const departure = await client.read(mapping.tramEtaTargets(99212)[0]);
+  assert.ok(departure.result.entries.every(e => e.status === 'scheduledDeparture' && e.arrivalAt === undefined));
+  const through = await client.read(mapping.tramEtaTargets(99140)[0]);
+  assert.ok(through.result.entries.some(e => e.status === 'live'));
+  assert.equal(requested.length, 3);
 });

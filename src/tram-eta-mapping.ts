@@ -13,7 +13,8 @@ export function createTramEtaIndex(input: RuntimeMapping, repository: Repository
   const byStop = new Map<number, TramEtaTarget[]>(), byVisit = new Map<string, TramEtaTarget>();
   const claimed = new Set<string>();
   if (input.schemaVersion !== 1 || input.staticSourceVersion !== repository.version ||
-    !/^[a-f0-9]{64}$/.test(input.operatorSha256) || !/^[a-f0-9]{64}$/.test(input.auditSha256)) throw new Error('Tram ETA mapping version mismatch');
+    !/^[a-f0-9]{64}$/.test(input.operatorSha256) || !/^[a-f0-9]{64}$/.test(input.auditSha256) ||
+    !/^[a-f0-9]{64}$/.test(input.reviewSha256)) throw new Error('Tram ETA mapping version mismatch');
   for (const binding of input.bindings) {
     const { stopId, locCode, direction } = binding;
     const key = `hkt:stop:${direction}:${locCode}`;

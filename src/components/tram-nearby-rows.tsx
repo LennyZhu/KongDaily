@@ -20,7 +20,7 @@ export function TramNearbyRouteCard({ choice, station, formatDistance, insideSto
   const terminal = direction.visits[direction.visits.length - 1].stop.localizedStopNames[locale];
   const towards = tram.towards(terminal);
   const directionText = bound === towards ? bound : `${bound} · ${towards}`;
-  const status = tram.status[station.serviceStatus.serviceStatus];
+  const status = station.serviceStatus.serviceStatus === 'temporarily_closed' ? tram.status.temporarily_closed : undefined;
   const boarding = insideStop ? tram.pickDrop[visit.pickDrop] : tram.boardingAt(visit.stop.localizedStopNames[locale]);
   const distance = tram.straightLineDistance(formatDistance(station.distance));
   return (
@@ -35,7 +35,7 @@ export function TramNearbyRouteCard({ choice, station, formatDistance, insideSto
         <AppText variant="detail">{directionText}</AppText>
         <AppText variant="caption" tone="muted">{boarding}</AppText>
         {!insideStop && <>
-          <AppText variant="caption" tone="muted">{status}</AppText>
+          {status && <AppText variant="caption" tone="error">{status}</AppText>}
           <AppText variant="caption" tone="primary">{distance}</AppText>
         </>}
         {affectedTerminus && <AppText variant="caption" tone="error">{tram.affectedTerminus}</AppText>}
@@ -54,7 +54,7 @@ export function TramNearbyStopCard({ row, formatDistance, expanded, onToggle }: 
   const name = station.stop.localizedStopNames[locale];
   const bounds = [...new Set(choices.map(({ direction }) => tramDirectionLabel(direction, tram, locale)))].join(' · ');
   const routeCount = tram.routeCount(new Set(choices.map(({ service }) => service.routeId)).size);
-  const status = tram.status[station.serviceStatus.serviceStatus];
+  const status = station.serviceStatus.serviceStatus === 'temporarily_closed' ? tram.status.temporarily_closed : undefined;
   const distance = tram.straightLineDistance(formatDistance(station.distance));
   return (
     <View style={styles.card}>
@@ -66,13 +66,13 @@ export function TramNearbyStopCard({ row, formatDistance, expanded, onToggle }: 
           <AppText variant="homeCardTitle">{name}</AppText>
           <AppText variant="detail" tone="muted">{station.stop.localizedStopNames[locale === 'en' ? 'zh-HK' : 'en']}</AppText>
           <AppText variant="detail">{[bounds, routeCount].filter(Boolean).join(' · ')}</AppText>
-          <AppText variant="caption" tone="muted">{status}</AppText>
+          {status && <AppText variant="caption" tone="error">{status}</AppText>}
           <AppText variant="caption" tone="primary">{distance}</AppText>
         </View>
         <Icon name={expanded ? 'chevron.up' : 'chevron.down'} size={13} />
       </Pressable>
       {expanded && <Pressable accessibilityRole="button"
-        accessibilityLabel={[tram.stopDetails, name, status].join(' · ')}
+        accessibilityLabel={[tram.stopDetails, name, status].filter(Boolean).join(' · ')}
         style={({ pressed }) => [styles.row, styles.divider, pressed && styles.pressed]}
         onPress={() => router.push(tramStopHref(station.stop.stopId))}>
         <AppText variant="detail" tone="primary" style={styles.copy}>{tram.stopDetails}</AppText>

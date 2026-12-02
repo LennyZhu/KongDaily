@@ -1,3 +1,4 @@
+const historicalWstClosure = require('../docs/audit-data/PHASE-6A-ETA3-FIX1-WST-SERVICE.json').historicalClosure;
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { existsSync, readFileSync } = require('node:fs');
@@ -2840,7 +2841,7 @@ for (const locale of ['zh-HK', 'en']) {
     await page.settle();
     const actions = () => page.rowElements(index).filter(({ type }) => type === 'Pressable');
     assert.equal(actions()[0].props.accessibilityState.expanded, true);
-    assert.match(actions()[0].props.accessibilityLabel, locale === 'en' ? /status unverified/ : /營運狀態未核實/);
+    assert.doesNotMatch(actions()[0].props.accessibilityLabel, locale === 'en' ? /status unverified/ : /營運狀態未核實/);
     assert.match(actions()[2].props.accessibilityLabel, locale === 'en' ? /Eastbound/ : /東行/);
     assert.equal(actions()[0].props.style({ pressed: false })[0].minWidth, 44);
     assert.equal(actions()[1].props.style({ pressed: false })[0].minHeight, 44);
@@ -2894,7 +2895,7 @@ test('Tram GPS failure offers recovery and a GPS fix at Happy Valley highlights 
   await page.settle();
   page.fix(page.requests.length - 1, { latitude: 22.269822, longitude: 114.184151 });
   await page.settle();
-  assert.ok(page.shows(page.tramCopy.nearbyHint));
+  assert.ok(!page.shows(page.tramCopy.nearbyHint));
   const index = page.rows().findIndex((row) => row.choice.visit.routeId === 4002 && row.choice.visit.stopId === 99304);
   assert.ok(index >= 0);
   assert.equal(page.rows()[index].choice.visit.directionId, 2);
@@ -2935,7 +2936,7 @@ test('Tram route keeps every stop in official order and switches to the actual H
 });
 
 test('Tram closed and unverified stops have distinct copy and official links; stop route choices preserve the exact visit', async (t) => {
-  const closed = mount(t, { tramEnabled: true, tramDetail: { kind: 'stop', id: '99313' }, locale: 'en' });
+  const closed = mount(t, { tramEnabled: true, tramDetail: { kind: 'stop', id: '99313' }, locale: 'en', tramStatuses: [historicalWstClosure] });
   await closed.settle();
   assert.ok(closed.visibleElements().some(({ props }) => props.accessibilityRole === 'alert'
     && props.children === closed.tramCopy.status.temporarily_closed));
@@ -2958,7 +2959,7 @@ test('Tram closed and unverified stops have distinct copy and official links; st
   await route.settle();
   assert.equal(route.directionFilters().selected, '2');
   assert.ok(route.visibleElements().some(({ type, props }) => type === 'Pressable' && props.accessibilityState?.selected === true));
-  const closedRoute = mount(t, { tramEnabled: true, tramDetail: { kind: 'route', id: '4004' }, locale: 'en' });
+  const closedRoute = mount(t, { tramEnabled: true, tramDetail: { kind: 'route', id: '4004' }, locale: 'en', tramStatuses: [historicalWstClosure] });
   await closedRoute.settle();
   assert.ok(closedRoute.shows(closedRoute.tramCopy.shekTongTsuiClosure));
   assert.ok(closedRoute.findAction(closedRoute.tramCopy.officialNotice));
@@ -2987,7 +2988,7 @@ for (const locale of ['zh-HK', 'en']) {
         description: { 'zh-HK': '已核實營運（測試樣本）', en: 'Verified operating (test fixture)' } },
     }] });
     await active.settle();
-    assert.ok(active.shows(active.tramCopy.status.active));
+    assert.ok(!active.shows(active.tramCopy.status.active));
     assert.ok(active.findAction(active.tramCopy.officialNotice));
     assert.ok(active.shows(note));
   });
@@ -3300,7 +3301,7 @@ test('Tram details inherit all twelve directions, keep full termini and highligh
     assert.equal(rows.filter(({props})=>props.accessibilityState?.selected).length,1);
     assert.ok(rows.at(-1).props.accessibilityState.selected);
     assert.ok(page.shows(page.tramCopy.pickDrop[1]) || page.shows(page.tramCopy.status.temporarily_closed));
-    if([4004,4005].includes(route.routeId)) assert.ok(page.shows(page.tramCopy.shekTongTsuiClosure));
+    if ([4004, 4005].includes(route.routeId)) assert.ok(!page.shows(page.tramCopy.shekTongTsuiClosure));
     assert.ok(!page.visibleElements().some(({props})=>props.accessibilityRole==='button' && /refresh|刷新/i.test(props.accessibilityLabel??'')));
   }
 });
@@ -3324,7 +3325,7 @@ for(const locale of ['zh-HK','en']) test(`Tram offline catalogue exposes six rou
   page.press(page.tramCopy.browseNearby);await page.settle();assert.equal(page.rows().length,0);
 });
 
-for (const locale of ['zh-HK','en']) test(`Tram detail hides TD stop IDs and names the affected terminus in accessible route notices (${locale})`, async(t)=>{
+for (const locale of ['zh-HK','en']) test(`Tram detail hides TD stop IDs and shows reopening without obsolete route notices (${locale})`, async(t)=>{
   const stop = mount(t,{tramEnabled:true,tramDetail:{kind:'stop',id:'99101'},locale});
   await stop.settle();
   assert.ok(!stop.shows(stop.tramCopy.stopId(99101)));
@@ -3336,20 +3337,19 @@ for (const locale of ['zh-HK','en']) test(`Tram detail hides TD stop IDs and nam
   for (const routeId of [4004,4005]) for (const directionId of [1,2]) {
     const page=mount(t,{tramEnabled:true,tramDetail:{kind:'route',id:String(routeId),directionId:String(directionId)},locale});
     await page.settle();
-    const alert=page.visibleElements().find(({props})=>props.accessibilityRole==='alert' && props.children===page.tramCopy.shekTongTsuiClosure);
-    assert.ok(alert);assert.equal(alert.props.tone,'error');
-    assert.ok(!page.visibleElements().some(({props})=>props.accessibilityRole==='alert' && props.children===page.tramCopy.status.temporarily_closed));
-    assert.ok(page.visibleElements().some(({props})=>typeof props.children==='string' && /07E.*94W/.test(props.children)));
-    assert.ok(page.visibleElements().some(({props})=>Array.isArray(props.children)
-      && props.children.join('').includes(page.tramCopy.checkedOn('2026-12-01'))));
-    page.press(page.tramCopy.officialNotice);
-    assert.equal(page.openedLinks.at(-1),'https://www.hktramways.com/en/service-updates-detail/141/en/press-releases');
+    assert.ok(!page.shows(page.tramCopy.shekTongTsuiClosure));
+    assert.ok(!page.shows(page.tramCopy.affectedTerminus));
+    assert.ok(!page.shows(page.tramCopy.status.active));
+    assert.ok(page.shows(page.tramCopy.pickDrop[1]) && page.shows(page.tramCopy.pickDrop[2]));
+    assert.ok(!page.visibleElements().some(({ props }) => typeof props.children === 'string' && /07E.*94W/.test(props.children)));
   }
-  const closed=mount(t,{tramEnabled:true,tramDetail:{kind:'stop',id:'99313'},locale});
-  await closed.settle();
-  assert.ok(closed.visibleElements().some(({props})=>props.accessibilityRole==='alert' && props.children===closed.tramCopy.status.temporarily_closed));
-  assert.ok(closed.shows(closed.tramCopy.closedBoarding));
-  assert.ok(!closed.shows(closed.tramCopy.stopId(99313)));
+  const restored = mount(t, { tramEnabled: true, tramDetail: { kind: 'stop', id: '99313' }, locale });
+  await restored.settle();
+  assert.ok(!restored.shows(restored.tramCopy.status.active));
+  assert.ok(!restored.shows(restored.tramCopy.closedBoarding));
+  assert.ok(!restored.shows(restored.tramCopy.stopId(99313)));
+  restored.press(restored.tramCopy.serviceResumptionNotice);
+  assert.equal(restored.openedLinks.at(-1), 'https://www.hktramways.com/tc/');
 });
 
 for (const locale of ['zh-HK','en']) {
@@ -3639,11 +3639,10 @@ for (const locale of ['zh-HK', 'en']) {
   });
 }
 test('Tram ambiguous/closed/drop-off or unselected routes never create ETA requests',async t=>{
-  for(const params of [{kind:'stop',id:'99304'},{kind:'stop',id:'99313'},{kind:'route',id:'4001'},
+  for(const params of [{kind:'stop',id:'99304'},{kind:'route',id:'4001'},
     {kind:'route',id:'4001',directionId:'1',stopId:'99140',stopSequence:'40'}]) {
     const p=mount(t,{tramEnabled:true,tramEtaEnabled:true,tramDetail:params});await p.settle();assert.equal(p.tramEtaPaths.length,0);
     if(params.kind==='stop'&&params.id==='99304') assert.ok(p.shows(p.tramCopy.eta.unsupported));
-    if(params.id==='99313') assert.ok(p.shows(p.tramCopy.status.temporarily_closed));
   }
 });
 test('Tram ETA errors and scheduled departures render honest states; static preview has no live section',async t=>{
@@ -3779,7 +3778,7 @@ test('Tram stop map sits below both names and keeps Apple Maps and failure handl
       && props.description === stop.localizedStopNames[locale === 'en' ? 'zh-HK' : 'en']);
     const map = nodes.findIndex(({ props }) => props.accessibilityLabel === label);
     const nextLabel = stopId === 99139 ? page.tramCopy.eta.stopTitle
-      : stopId === 99304 ? page.tramCopy.eta.unsupported : page.tramCopy.status.temporarily_closed;
+      : stopId === 99304 ? page.tramCopy.eta.unsupported : page.tramCopy.eta.stopTitle;
     const next = nodes.findIndex(({ props }) => props.children === nextLabel);
     assert.ok(heading >= 0 && heading < map && map < next);
     page.press(label);
@@ -3789,6 +3788,167 @@ test('Tram stop map sits below both names and keeps Apple Maps and failure handl
     assert.equal(url.searchParams.get('ll'), `${stop.latitude},${stop.longitude}`);
     assert.equal(url.searchParams.get('q'), stop.localizedStopNames[locale]);
     assert.equal(page.alerts.length, failExternalLink ? 1 : 0);
-    assert.equal(page.tramEtaPaths.length, stopId === 99139 ? 1 : 0);
+    assert.equal(page.tramEtaPaths.length, stopId === 99304 ? 0 : 1);
+  }
+});
+
+test('ETA3 reviewed platform previews preserve distinct westbound through and eastbound departure displays', async t => {
+  const folder = 'fixtures/tram-realtime/2026-12-02';
+  const manifest = require('./' + folder + '/manifest.json');
+  for (const [id, code, direction, file, scheduled] of [
+    ['99140', 'WM', 'westbound', 'WM-westbound.json', false],
+    ['99212', 'WMT', 'eastbound', 'WMT-eastbound.json', true],
+    ['99252', '93E', 'eastbound', '93E-eastbound.json', false],
+    ['99311', '67E', 'eastbound', '67E-eastbound.json', false],
+    ['99313', 'WST', 'eastbound', 'WST-eastbound.json', true],
+  ]) {
+    const page = mount(t, { tramEnabled: true, tramEtaEnabled: true, locale: 'en',
+      tramDetail: { kind: 'stop', id },
+      tramEtaNow: Date.parse(manifest[file].receivedAt),
+      tramEtaResponse: () => new Response(readFileSync(join(__dirname, folder, file))) });
+    await page.settle();
+    assert.equal(page.tramEtaPaths.length, 1);
+    assert.equal(page.tramEtaPaths[0].url, manifest[file].url);
+    assert.ok(page.visibleElements().some(({ props }) => Array.isArray(props.children)
+      && props.children.join('') === `Stop ${code} · ${page.tramCopy[direction]}`));
+    if (id === '99313') {
+      const nodes = page.visibleElements();
+      const sourceCard = nodes.find(node => Array.isArray(node.props.children)
+        && node.props.children.some(child => child?.props?.children === page.tramCopy.source));
+      assert.ok(sourceCard?.props.children.some(child => child?.props?.accessibilityRole === 'link'
+        && child.props.children.some(node => node?.props?.children === page.tramCopy.serviceResumptionNotice)));
+      const intro = nodes.find(node => Array.isArray(node.props.children)
+        && node.props.children.some(child => child?.props?.description === '石塘咀總站'));
+      assert.equal(intro.props.children.filter(Boolean).length, 3, 'heading, map and ETA share one compact region');
+      assert.ok(!page.shows(page.tramCopy.status.active));
+    }
+    const rows = tramForecastRows(page);
+    assert.equal(rows.length, 3);
+    const shown = id === '99313' ? rows[1] : rows[0];
+    assert.equal(shown.props.children[1].props.tone, scheduled ? 'muted' : 'primary');
+    if (scheduled) assert.match(shown.props.children[1].props.children, /^Scheduled departure /);
+    page.unmount();
+  }
+});
+
+test('Restored Shek Tong Tsui serves both nearby modes, All and the offline catalogue', async t => {
+  const { stops } = require('../assets/data/tram-static.json');
+  const stop = stops.find(stop => stop.stopId === 99313);
+  const page = mount(t, { transport: true, tramEnabled: true, tramEtaEnabled: true, initialRadius: 300 });
+  await page.settle();
+  page.fix(0, stop);
+  await page.settle();
+  for (const mode of ['all', 'tram']) {
+    if (mode === 'tram') {
+      page.press(page.transportCopy.modes.tram);
+      await page.settle();
+    }
+    for (const view of ['routes', 'stops']) {
+      page.press(view === 'routes' ? page.labels.byRoute : page.labels.byStop);
+      await page.settle();
+      const rows = page.rows().filter(row => row.station?.stop?.stopId === 99313);
+      const choices = rows.flatMap(row => row.choices ?? [row.choice]);
+      assert.deepEqual(choices.map(c => `${c.visit.routeId}:${c.visit.directionId}`).sort(), ['4004:1', '4005:2']);
+      assert.ok(choices.every(choice => choice.visit.pickDrop === 2 && !choice.affectedTerminus));
+      assert.ok(!page.shows(page.tramCopy.affectedTerminus));
+    }
+  }
+  page.press(page.tramCopy.moreOptions);
+  await page.settle();
+  page.press(page.tramCopy.browseCatalogue);
+  await page.settle();
+  const catalogue = page.rows().find(row => row.key === 'td:tram:stop:99313');
+  assert.ok(catalogue);
+  assert.ok(!page.shows(page.tramCopy.status.temporarily_closed));
+  assert.equal(page.tramEtaPaths.length, 0, 'Nearby and catalogue must not prefetch ETA');
+});
+
+test('Restored WST requests planned departures only on official boarding visits', async t => {
+  const folder = 'fixtures/tram-realtime/2026-12-02';
+  const file = 'WST-eastbound.json';
+  const evidence = require('./' + folder + '/manifest.json')[file];
+  for (const [routeId, directionId, sequence, board] of [
+    ['4004', '1', '1', true], ['4005', '2', '1', true], ['4004', '2', '26', false], ['4005', '1', '33', false],
+  ]) {
+    const page = mount(t, { tramEnabled: true, tramEtaEnabled: true, locale: 'en',
+      tramDetail: { kind: 'route', id: routeId, directionId, stopId: '99313', stopSequence: sequence },
+      tramEtaNow: Date.parse(evidence.receivedAt),
+      tramEtaResponse: () => new Response(readFileSync(join(__dirname, folder, file))) });
+    await page.settle();
+    assert.equal(page.tramEtaPaths.length, Number(board));
+    assert.ok(!page.shows(page.tramCopy.shekTongTsuiClosure));
+    if (board) {
+      assert.equal(page.tramEtaPaths[0].url, evidence.url);
+      assert.deepEqual(tramForecastRows(page).map(row => row.props.children[1].props.children),
+        [page.tramCopy.eta.stale, 'Scheduled departure 18:33', 'Scheduled departure 18:35']);
+    } else {
+      assert.ok(page.shows(page.tramCopy.pickDrop[1]));
+    }
+  }
+});
+
+test('Nearby tram and All present one on-demand list note and suppress routine card labels', async t => {
+  const stop = require('../assets/data/tram-static.json').stops.find(stop => stop.stopId === 99313);
+  for (const locale of ['zh-HK', 'en']) {
+    const page = mount(t, { transport: true, tramEnabled: true, locale, initialRadius: 500 });
+    await page.settle();
+    page.fix(0, stop);
+    await page.settle();
+    for (const mode of ['all', 'tram']) {
+      if (mode === 'tram') {
+        page.press(page.transportCopy.modes.tram);
+        await page.settle();
+      }
+      assert.ok(!page.shows(page.tramCopy.nearbyHint));
+      page.press(page.transportCopy.distanceInfo);
+      await page.settle();
+      assert.equal(page.visibleElements().filter(({ props }) => props.children === page.tramCopy.nearbyHint).length, 1);
+      for (const view of ['routes', 'stops']) {
+        page.press(view === 'routes' ? page.labels.byRoute : page.labels.byStop);
+        await page.settle();
+        const seen = new Set();
+        page.rows().forEach((row, index) => {
+          if (!row.kind?.startsWith('nearby-tram-')) return;
+          seen.add(row.station.serviceStatus.serviceStatus);
+          const elements = page.rowElements(index);
+          for (const label of [page.tramCopy.status.active, page.tramCopy.status.unknown]) {
+            assert.ok(elements.every(({ props }) => props.children !== label && !props.accessibilityLabel?.includes(label)));
+          }
+          if (view === 'routes') {
+            const name = row.choice.visit.stop.localizedStopNames[locale];
+            const label = locale === 'en' ? `Suggested boarding stop: ${name}` : `建議上車站：${name}`;
+            assert.ok(elements.some(({ props }) => props.children === label));
+          }
+        });
+        assert.deepEqual([...seen].sort(), ['active', 'unknown']);
+      }
+      page.press(page.transportCopy.distanceInfo);
+      await page.settle();
+      assert.ok(!page.shows(page.tramCopy.nearbyHint));
+    }
+    page.unmount();
+  }
+});
+
+test('Nearby tram and All keep the disruption warning on affected routes', async t => {
+  const stop = require('../assets/data/tram-static.json').stops.find(stop => stop.stopId === 99313);
+  const page = mount(t, { transport: true, tramEnabled: true, tramStatuses: [historicalWstClosure], initialRadius: 500 });
+  await page.settle();
+  page.fix(0, stop);
+  await page.settle();
+  for (const mode of ['all', 'tram']) {
+    if (mode === 'tram') {
+      page.press(page.transportCopy.modes.tram);
+      await page.settle();
+    }
+    page.press(page.labels.byRoute);
+    await page.settle();
+    assert.ok(page.rows().every(row => row.station?.stop?.stopId !== 99313));
+    const index = page.rows().findIndex(row => row.kind === 'nearby-tram-route' && row.choice.affectedTerminus);
+    assert.ok(index >= 0);
+    const warning = page.tramCopy.affectedTerminus;
+    const elements = page.rowElements(index);
+    assert.ok(elements.some(({ props }) => props.children === warning && props.tone === 'error'));
+    assert.ok(elements.some(({ props }) => props.accessibilityLabel?.includes(warning)));
   }
 });

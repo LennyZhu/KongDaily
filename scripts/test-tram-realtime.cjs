@@ -194,3 +194,34 @@ test('crosswalk directory identity comparison ignores JSON property insertion or
   const checked = api.validateTramCrosswalk(rawMapping, { ...context, operatorStops: reordered });
   assert.equal(checked.entries.length, 117);
 });
+
+test('ETA3 response fixtures preserve hashes, terminus departure semantics and 04W uncertain source rows', () => {
+  const fixtureDir = path.resolve(__dirname, 'fixtures/tram-realtime/2026-12-02');
+  const manifest = require('./fixtures/tram-realtime/2026-12-02/manifest.json');
+  const results = new Map();
+  for (const [filename, evidence] of Object.entries(manifest)) {
+    const bytes = fs.readFileSync(path.resolve(fixtureDir, filename));
+    assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), evidence.sha256);
+    assert.equal(bytes.length, evidence.bytes);
+    const [locCode, direction] = new URL(evidence.url).pathname.split('/').slice(-2);
+    const receivedAt = Date.parse(evidence.receivedAt);
+    const response = JSON.parse(bytes);
+    const result = api.normalizeTramEta(response, { locCode, direction, receivedAt, now: receivedAt });
+    assert.equal(result.entries.length, response.data.etas.length);
+    results.set(filename, { response, result });
+  }
+  for (const filename of ['KTT-eastbound.json', 'WMT-eastbound.json', 'CBT-westbound.json', 'SKT-westbound.json', 'NPT-westbound.json', 'WST-eastbound.json']) {
+    const { result } = results.get(filename);
+    assert.ok(result.entries.every(e => e.sourceType === 'SCHEDULED' && e.arrivalAt === undefined));
+    assert.ok(result.entries.some(e => e.status === 'scheduledDeparture' || e.status === 'stale'));
+  }
+  const west = results.get('04W-westbound.json').result;
+  assert.equal(west.entries[0].destinationCode, 'HVT');
+  assert.deepEqual(west.entries.slice(1).map(e => [e.destinationCode, e.status]), [['WD', 'unreliable'], ['KTT', 'unreliable']]);
+  const etas = (filename) => results.get(filename).response.data.etas;
+  assert.ok(etas('65E-eastbound.json').some(e => e.route_stations.join('/') === '65E/67E/NPT'));
+  assert.ok(etas('67E-eastbound.json').every(e => e.route_stations.join('/') === '67E/NPT'));
+  assert.deepEqual(etas('106-westbound.json'), etas('106-eastbound.json'));
+  assert.deepEqual(etas('HVT-westbound.json').map(e => e.estimated_dep_time), etas('HVT-eastbound.json').map(e => e.estimated_dep_time));
+  assert.notDeepEqual(etas('HVT-westbound.json').map(e => e.route_stations), etas('HVT-eastbound.json').map(e => e.route_stations));
+});
