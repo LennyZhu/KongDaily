@@ -1,0 +1,6467 @@
+{
+  "schemaVersion": 1,
+  "staticSourceVersion": "td-tram-2026-11-18-57e3ae98e234",
+  "operatorSha256": "1083035bf05ed98c4635915989eec3e1c7bd042b3a2907f754fff8d297f47f2d",
+  "verifiedOn": "2026-12-01",
+  "evidence": {
+    "operatorSource": {
+      "url": "https://api.hktramways.com/api/v1/home",
+      "requestedAt": "2026-12-01T15:12:20.590793+00:00",
+      "receivedAt": "2026-12-01T15:12:20.791153+00:00",
+      "status": "200",
+      "sha256": "1083035bf05ed98c4635915989eec3e1c7bd042b3a2907f754fff8d297f47f2d",
+      "bytes": 87255,
+      "error": ""
+    },
+    "staticSource": "assets/data/tram-static.json",
+    "basis": "multi-evidence-static-join; not all bindings were queried live",
+    "maxCandidateDistanceMetres": 65,
+    "maxVerifiedDistanceMetres": 50
+  },
+  "operatorStops": [
+    {
+      "key": "hkt:stop:westbound:SKT",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "SKT",
+      "operatorId": 117,
+      "type": "TERMINUS",
+      "name": {
+        "zh-HK": "筲箕灣總站",
+        "en": "Shau Kei Wan Terminus"
+      },
+      "latitude": 22.2778888,
+      "longitude": 114.2301703,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:02W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "02W",
+      "operatorId": 2,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "柴灣道",
+        "en": "Chai Wan Road"
+      },
+      "latitude": 22.2767613,
+      "longitude": 114.2289566,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:04W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "04W",
+      "operatorId": 4,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "新成街",
+        "en": "Sun Sing Street"
+      },
+      "latitude": 22.279517,
+      "longitude": 114.2258406,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:06W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "06W",
+      "operatorId": 6,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "海富街",
+        "en": "Hoi Foo Street"
+      },
+      "latitude": 22.2804049,
+      "longitude": 114.224419,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:08W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "08W",
+      "operatorId": 8,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "聖十字徑",
+        "en": "Holy Cross Path"
+      },
+      "latitude": 22.2812233,
+      "longitude": 114.2226474,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:10W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "10W",
+      "operatorId": 19,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "太康街",
+        "en": "Tai Hong Street"
+      },
+      "latitude": 22.2831729,
+      "longitude": 114.2210595,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:12W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "12W",
+      "operatorId": 24,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "太古城道",
+        "en": "Tai Koo Shing Road"
+      },
+      "latitude": 22.2840837,
+      "longitude": 114.2203474,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:14W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "14W",
+      "operatorId": 26,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "康山",
+        "en": "Kornhill"
+      },
+      "latitude": 22.284621,
+      "longitude": 114.2159405,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:16W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "16W",
+      "operatorId": 28,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "船塢里",
+        "en": "Shipyard Lane"
+      },
+      "latitude": 22.2846694,
+      "longitude": 114.2138645,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:18W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "18W",
+      "operatorId": 30,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "柏架山道",
+        "en": "Mount Parker Road"
+      },
+      "latitude": 22.2848196,
+      "longitude": 114.2121968,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:20W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "20W",
+      "operatorId": 32,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "芬尼街",
+        "en": "Finnie Street"
+      },
+      "latitude": 22.2884859,
+      "longitude": 114.2098747,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:22W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "22W",
+      "operatorId": 34,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "渣華道",
+        "en": "Java Road"
+      },
+      "latitude": 22.2908057,
+      "longitude": 114.2090902,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:24W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "24W",
+      "operatorId": 36,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "健康東街",
+        "en": "Healthy Street East"
+      },
+      "latitude": 22.2917122,
+      "longitude": 114.2075425,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:26W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "26W",
+      "operatorId": 38,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "健康西街",
+        "en": "Healthy Street West"
+      },
+      "latitude": 22.2920863,
+      "longitude": 114.2051547,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:28W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "28W",
+      "operatorId": 40,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "電照街",
+        "en": "Tin Chiu Street"
+      },
+      "latitude": 22.2918394,
+      "longitude": 114.2034951,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:30W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "30W",
+      "operatorId": 42,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "書局街",
+        "en": "Shu Kuk Street"
+      },
+      "latitude": 22.2912419,
+      "longitude": 114.2006137,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:NPT",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "NPT",
+      "operatorId": 116,
+      "type": "TERMINUS",
+      "name": {
+        "zh-HK": "北角總站",
+        "en": "North Point Terminus"
+      },
+      "latitude": 22.2910682,
+      "longitude": 114.1987731,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:32W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "32W",
+      "operatorId": 44,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "北角道",
+        "en": "North Point Road"
+      },
+      "latitude": 22.2905265,
+      "longitude": 114.1971242,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:34W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "34W",
+      "operatorId": 46,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "炮台山",
+        "en": "Fortress Hill"
+      },
+      "latitude": 22.2891492,
+      "longitude": 114.1942904,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:36W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "36W",
+      "operatorId": 48,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "木星街",
+        "en": "Jupiter Street"
+      },
+      "latitude": 22.2866053,
+      "longitude": 114.1929084,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:38W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "38W",
+      "operatorId": 50,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "琉璃街",
+        "en": "Lau Li Street"
+      },
+      "latitude": 22.2845056,
+      "longitude": 114.1927502,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:40W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "40W",
+      "operatorId": 52,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "留仙街",
+        "en": "Lau Sin Street"
+      },
+      "latitude": 22.2827553,
+      "longitude": 114.1922177,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:42W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "42W",
+      "operatorId": 54,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "維多利亞公園",
+        "en": "Victoria Park"
+      },
+      "latitude": 22.2806872,
+      "longitude": 114.189612,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:44W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "44W",
+      "operatorId": 56,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "信德街",
+        "en": "Shelter Street"
+      },
+      "latitude": 22.2796771,
+      "longitude": 114.1880992,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:CBT",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "CBT",
+      "operatorId": 112,
+      "type": "TERMINUS",
+      "name": {
+        "zh-HK": "銅鑼灣總站",
+        "en": "Causeway Bay Terminus"
+      },
+      "latitude": 22.2792632,
+      "longitude": 114.1870625,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:46W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "46W",
+      "operatorId": 58,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "邊寧頓街",
+        "en": "Pennington Street"
+      },
+      "latitude": 22.2795263,
+      "longitude": 114.1865616,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:48W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "48W",
+      "operatorId": 60,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "百德新街",
+        "en": "Paterson Street"
+      },
+      "latitude": 22.2798303,
+      "longitude": 114.1856235,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:105",
+      "queryDirection": "westbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "105",
+      "operatorId": 14,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "富明街",
+        "en": "Foo Ming Street"
+      },
+      "latitude": 22.279095,
+      "longitude": 114.1830553,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:106",
+      "queryDirection": "westbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "106",
+      "operatorId": 15,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "禮頓道",
+        "en": "Leighton Road"
+      },
+      "latitude": 22.2769996,
+      "longitude": 114.1823432,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:107",
+      "queryDirection": "westbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "107",
+      "operatorId": 16,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "樂活道",
+        "en": "Broadwood Road"
+      },
+      "latitude": 22.2738884,
+      "longitude": 114.1836669,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:108",
+      "queryDirection": "westbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "108",
+      "operatorId": 17,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "黃泥涌道",
+        "en": "Wong Nai Chung Road"
+      },
+      "latitude": 22.2722365,
+      "longitude": 114.1844568,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:HVT",
+      "queryDirection": "westbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "HVT",
+      "operatorId": 114,
+      "type": "TERMINUS",
+      "name": {
+        "zh-HK": "跑馬地總站",
+        "en": "Happy Valley Terminus"
+      },
+      "latitude": 22.269849,
+      "longitude": 114.184226,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:109",
+      "queryDirection": "westbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "109",
+      "operatorId": 18,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "香港墳場",
+        "en": "Hong Kong Cemetery"
+      },
+      "latitude": 22.2717432,
+      "longitude": 114.1802752,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:110",
+      "queryDirection": "westbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "110",
+      "operatorId": 20,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "皇后大道東",
+        "en": "Queen's Road East"
+      },
+      "latitude": 22.2743991,
+      "longitude": 114.1794484,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:111",
+      "queryDirection": "westbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "111",
+      "operatorId": 21,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "摩理臣山道",
+        "en": "Morrison Hill Road"
+      },
+      "latitude": 22.2758479,
+      "longitude": 114.1805434,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:112",
+      "queryDirection": "westbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "112",
+      "operatorId": 22,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "天樂里",
+        "en": "Tin Lok Lane"
+      },
+      "latitude": 22.2785043,
+      "longitude": 114.1796516,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:50W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "50W",
+      "operatorId": 62,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "堅拿道西",
+        "en": "Canal Road West"
+      },
+      "latitude": 22.2793922,
+      "longitude": 114.1813139,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:52W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "52W",
+      "operatorId": 64,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "杜老誌道",
+        "en": "Tonnochy Road"
+      },
+      "latitude": 22.2781997,
+      "longitude": 114.1777003,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:54W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "54W",
+      "operatorId": 66,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "巴路士街",
+        "en": "Burrows Street"
+      },
+      "latitude": 22.2773365,
+      "longitude": 114.175991,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:56W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "56W",
+      "operatorId": 68,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "柯布連道",
+        "en": "O'Brien Road"
+      },
+      "latitude": 22.2765789,
+      "longitude": 114.17351,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:58W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "58W",
+      "operatorId": 70,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "汕頭街",
+        "en": "Swatow Street"
+      },
+      "latitude": 22.2764287,
+      "longitude": 114.1720998,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:60W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "60W",
+      "operatorId": 72,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "機利臣街",
+        "en": "Gresson Street"
+      },
+      "latitude": 22.2771324,
+      "longitude": 114.1701948,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:62W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "62W",
+      "operatorId": 74,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "軍器廠街",
+        "en": "Arsenal Street"
+      },
+      "latitude": 22.2777951,
+      "longitude": 114.168442,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:64W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "64W",
+      "operatorId": 76,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "金鐘港鐵站",
+        "en": "Admiralty MTR Station"
+      },
+      "latitude": 22.2782803,
+      "longitude": 114.1646279,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:66W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "66W",
+      "operatorId": 78,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "紅棉道",
+        "en": "Cotton Tree Drive"
+      },
+      "latitude": 22.2792154,
+      "longitude": 114.1629092,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:68W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "68W",
+      "operatorId": 80,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "銀行街",
+        "en": "Bank Street"
+      },
+      "latitude": 22.2805854,
+      "longitude": 114.1598736,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:70W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "70W",
+      "operatorId": 82,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "畢打街",
+        "en": "Pedder Street"
+      },
+      "latitude": 22.2816918,
+      "longitude": 114.158039,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:72W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "72W",
+      "operatorId": 84,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "砵甸乍街",
+        "en": "Pottinger Street"
+      },
+      "latitude": 22.2834477,
+      "longitude": 114.1566335,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:74W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "74W",
+      "operatorId": 86,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "機利文街",
+        "en": "Gilman Street"
+      },
+      "latitude": 22.2853197,
+      "longitude": 114.1548532,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:76W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "76W",
+      "operatorId": 88,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "文華里",
+        "en": "Man Wah Lane"
+      },
+      "latitude": 22.2863329,
+      "longitude": 114.1529173,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:WM",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "WM",
+      "operatorId": 119,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "上環(西港城)",
+        "en": "Western Market"
+      },
+      "latitude": 22.2868584,
+      "longitude": 114.1507662,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:78W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "78W",
+      "operatorId": 90,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "港澳碼頭",
+        "en": "Macau Ferry Terminal"
+      },
+      "latitude": 22.2877265,
+      "longitude": 114.1500306,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:80W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "80W",
+      "operatorId": 92,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "干諾道西",
+        "en": "Connaught Road West"
+      },
+      "latitude": 22.2880448,
+      "longitude": 114.1487653,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:82W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "82W",
+      "operatorId": 94,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "修打蘭街",
+        "en": "Sutherland Street"
+      },
+      "latitude": 22.287742,
+      "longitude": 114.1461421,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:84W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "84W",
+      "operatorId": 96,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "東邊街",
+        "en": "Eastern Street"
+      },
+      "latitude": 22.287863,
+      "longitude": 114.1440386,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:86W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "86W",
+      "operatorId": 98,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "西邊街",
+        "en": "Western Street"
+      },
+      "latitude": 22.2879461,
+      "longitude": 114.1410828,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:88W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "88W",
+      "operatorId": 100,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "水街",
+        "en": "Water Street"
+      },
+      "latitude": 22.2874938,
+      "longitude": 114.1390671,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:90W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "90W",
+      "operatorId": 102,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "屈地街",
+        "en": "Whitty Street"
+      },
+      "latitude": 22.2868783,
+      "longitude": 114.1368026,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:92W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "92W",
+      "operatorId": 104,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "山道",
+        "en": "Hill Road"
+      },
+      "latitude": 22.2870781,
+      "longitude": 114.1343833,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:94W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "94W",
+      "operatorId": 106,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "屈地街電車廠",
+        "en": "Whitty Street Depot"
+      },
+      "latitude": 22.2875329,
+      "longitude": 114.1349579,
+      "shouldShowInPicker": false
+    },
+    {
+      "key": "hkt:stop:westbound:96W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "96W",
+      "operatorId": 108,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "皇后大道西",
+        "en": "Queen's Road West"
+      },
+      "latitude": 22.2863757,
+      "longitude": 114.1321959,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:98W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "98W",
+      "operatorId": 110,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "堅尼地城海傍",
+        "en": "Kennedy Town Praya"
+      },
+      "latitude": 22.2843381,
+      "longitude": 114.1303311,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:100W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "100W",
+      "operatorId": 10,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "山市街",
+        "en": "Sands Street"
+      },
+      "latitude": 22.2835125,
+      "longitude": 114.1293567,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:102W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "102W",
+      "operatorId": 12,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "士美菲路",
+        "en": "Smithfield"
+      },
+      "latitude": 22.2831909,
+      "longitude": 114.1277629,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:104W",
+      "queryDirection": "westbound",
+      "declaredDirection": "Westbound",
+      "locCode": "104W",
+      "operatorId": 13,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "爹核士街",
+        "en": "Davis Street"
+      },
+      "latitude": 22.2830543,
+      "longitude": 114.1269408,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:westbound:KTT",
+      "queryDirection": "westbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "KTT",
+      "operatorId": 115,
+      "type": "TERMINUS",
+      "name": {
+        "zh-HK": "堅尼地城總站",
+        "en": "Kennedy Town Terminus"
+      },
+      "latitude": 22.2829669,
+      "longitude": 114.1262106,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:KTT",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "KTT",
+      "operatorId": 115,
+      "type": "TERMINUS",
+      "name": {
+        "zh-HK": "堅尼地城總站",
+        "en": "Kennedy Town Terminus"
+      },
+      "latitude": 22.2829669,
+      "longitude": 114.1262106,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:01E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "01E",
+      "operatorId": 1,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "北街",
+        "en": "North Street"
+      },
+      "latitude": 22.2833882,
+      "longitude": 114.1287486,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:03E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "03E",
+      "operatorId": 3,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "荷蘭街",
+        "en": "Holland Street"
+      },
+      "latitude": 22.2843983,
+      "longitude": 114.1303539,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:05E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "05E",
+      "operatorId": 5,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "皇后大道西",
+        "en": "Queen's Road West"
+      },
+      "latitude": 22.2864651,
+      "longitude": 114.1322107,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:07E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "07E",
+      "operatorId": 7,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "山道",
+        "en": "Hill Road"
+      },
+      "latitude": 22.2871116,
+      "longitude": 114.1343611,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:WST",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "WST",
+      "operatorId": 121,
+      "type": "TERMINUS",
+      "name": {
+        "zh-HK": "石塘咀總站",
+        "en": "Shek Tong Tsui Terminus"
+      },
+      "latitude": 22.2871215,
+      "longitude": 114.1350478,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:09E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "09E",
+      "operatorId": 9,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "屈地街",
+        "en": "Whitty Street"
+      },
+      "latitude": 22.2867995,
+      "longitude": 114.1364378,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:11E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "11E",
+      "operatorId": 23,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "水街",
+        "en": "Water Street"
+      },
+      "latitude": 22.2874131,
+      "longitude": 114.1386527,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:13E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "13E",
+      "operatorId": 25,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "西邊街",
+        "en": "Western Street"
+      },
+      "latitude": 22.2878915,
+      "longitude": 114.1404397,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:15E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "15E",
+      "operatorId": 27,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "東邊街",
+        "en": "Eastern Street"
+      },
+      "latitude": 22.2879076,
+      "longitude": 114.1435088,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:17E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "17E",
+      "operatorId": 29,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "皇后街",
+        "en": "Queen Street"
+      },
+      "latitude": 22.2876917,
+      "longitude": 114.1468971,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:19E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "19E",
+      "operatorId": 31,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "港澳碼頭",
+        "en": "Macau Ferry Terminal"
+      },
+      "latitude": 22.2877966,
+      "longitude": 114.1498697,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:WMT",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "WMT",
+      "operatorId": 120,
+      "type": "TERMINUS",
+      "name": {
+        "zh-HK": "上環(西港城)總站",
+        "en": "Western Market Terminus"
+      },
+      "latitude": 22.2868932,
+      "longitude": 114.1507756,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:21E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "21E",
+      "operatorId": 33,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "禧利街",
+        "en": "Hillier Street"
+      },
+      "latitude": 22.2866072,
+      "longitude": 114.1518907,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:23E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "23E",
+      "operatorId": 35,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "機利文街",
+        "en": "Gilman Street"
+      },
+      "latitude": 22.2854785,
+      "longitude": 114.1546279,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:25E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "25E",
+      "operatorId": 37,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "租庇利街",
+        "en": "Jubilee Street"
+      },
+      "latitude": 22.2846943,
+      "longitude": 114.1556418,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:27E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "27E",
+      "operatorId": 39,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "畢打街",
+        "en": "Pedder Street"
+      },
+      "latitude": 22.2822272,
+      "longitude": 114.1576105,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:29E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "29E",
+      "operatorId": 41,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "雪廠街",
+        "en": "Ice House Street"
+      },
+      "latitude": 22.2810663,
+      "longitude": 114.1585714,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:31E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "31E",
+      "operatorId": 43,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "銀行街",
+        "en": "Bank Street"
+      },
+      "latitude": 22.2805445,
+      "longitude": 114.1601318,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:33E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "33E",
+      "operatorId": 45,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "美利道",
+        "en": "Murray Road"
+      },
+      "latitude": 22.2797732,
+      "longitude": 114.1617304,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:35E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "35E",
+      "operatorId": 47,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "金鐘港鐵站",
+        "en": "Admiralty MTR Station"
+      },
+      "latitude": 22.2783982,
+      "longitude": 114.1643322,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:37E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "37E",
+      "operatorId": 49,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "軍器廠街",
+        "en": "Arsenal Street"
+      },
+      "latitude": 22.2778367,
+      "longitude": 114.1681945,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:39E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "39E",
+      "operatorId": 51,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "分域街",
+        "en": "Fenwick Street"
+      },
+      "latitude": 22.2772484,
+      "longitude": 114.170056,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:41E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "41E",
+      "operatorId": 53,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "盧押道",
+        "en": "Luard Road"
+      },
+      "latitude": 22.276438,
+      "longitude": 114.1719764,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:43E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "43E",
+      "operatorId": 55,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "柯布連道",
+        "en": "O'Brien Road"
+      },
+      "latitude": 22.2765609,
+      "longitude": 114.1731412,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:45E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "45E",
+      "operatorId": 57,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "菲林明道",
+        "en": "Fleming Road"
+      },
+      "latitude": 22.2769884,
+      "longitude": 114.1753527,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:47E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "47E",
+      "operatorId": 59,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "杜老誌道",
+        "en": "Tonnochy Road"
+      },
+      "latitude": 22.2782667,
+      "longitude": 114.1778297,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:49E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "49E",
+      "operatorId": 61,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "堅拿道西",
+        "en": "Canal Road West"
+      },
+      "latitude": 22.2792235,
+      "longitude": 114.1807848,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:105",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "105",
+      "operatorId": 14,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "富明街",
+        "en": "Foo Ming Street"
+      },
+      "latitude": 22.279095,
+      "longitude": 114.1830553,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:106",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "106",
+      "operatorId": 15,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "禮頓道",
+        "en": "Leighton Road"
+      },
+      "latitude": 22.2769996,
+      "longitude": 114.1823432,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:107",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "107",
+      "operatorId": 16,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "樂活道",
+        "en": "Broadwood Road"
+      },
+      "latitude": 22.2738884,
+      "longitude": 114.1836669,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:108",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "108",
+      "operatorId": 17,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "黃泥涌道",
+        "en": "Wong Nai Chung Road"
+      },
+      "latitude": 22.2722365,
+      "longitude": 114.1844568,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:HVT",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "HVT",
+      "operatorId": 114,
+      "type": "TERMINUS",
+      "name": {
+        "zh-HK": "跑馬地總站",
+        "en": "Happy Valley Terminus"
+      },
+      "latitude": 22.269849,
+      "longitude": 114.184226,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:109",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "109",
+      "operatorId": 18,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "香港墳場",
+        "en": "Hong Kong Cemetery"
+      },
+      "latitude": 22.2717432,
+      "longitude": 114.1802752,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:110",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "110",
+      "operatorId": 20,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "皇后大道東",
+        "en": "Queen's Road East"
+      },
+      "latitude": 22.2743991,
+      "longitude": 114.1794484,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:111",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "111",
+      "operatorId": 21,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "摩理臣山道",
+        "en": "Morrison Hill Road"
+      },
+      "latitude": 22.2758479,
+      "longitude": 114.1805434,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:112",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Happy Valley Loop",
+      "locCode": "112",
+      "operatorId": 22,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "天樂里",
+        "en": "Tin Lok Lane"
+      },
+      "latitude": 22.2785043,
+      "longitude": 114.1796516,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:51E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "51E",
+      "operatorId": 63,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "波斯富街",
+        "en": "Percival Street"
+      },
+      "latitude": 22.2800388,
+      "longitude": 114.1829675,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:53E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "53E",
+      "operatorId": 65,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "百德新街",
+        "en": "Paterson Street"
+      },
+      "latitude": 22.2796913,
+      "longitude": 114.1861372,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:55E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "55E",
+      "operatorId": 67,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "信德街",
+        "en": "Shelter Street"
+      },
+      "latitude": 22.2796082,
+      "longitude": 114.187941,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:57E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "57E",
+      "operatorId": 69,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "維多利亞公園",
+        "en": "Victoria Park"
+      },
+      "latitude": 22.2804738,
+      "longitude": 114.1892505,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:59E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "59E",
+      "operatorId": 71,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "興發街",
+        "en": "Hing Fat Street"
+      },
+      "latitude": 22.2817346,
+      "longitude": 114.1911113,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:61E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "61E",
+      "operatorId": 73,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "永興街",
+        "en": "Wing Hing Street"
+      },
+      "latitude": 22.2850088,
+      "longitude": 114.192838,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:63E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "63E",
+      "operatorId": 75,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "木星街",
+        "en": "Jupiter Street"
+      },
+      "latitude": 22.2864123,
+      "longitude": 114.1928963,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:65E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "65E",
+      "operatorId": 77,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "炮台山",
+        "en": "Fortress Hill"
+      },
+      "latitude": 22.2891454,
+      "longitude": 114.1942542,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:67E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "67E",
+      "operatorId": 79,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "春秧街",
+        "en": "Chun Yeung Street"
+      },
+      "latitude": 22.2910713,
+      "longitude": 114.1967078,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:69E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "69E",
+      "operatorId": 81,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "北角道",
+        "en": "North Point Road"
+      },
+      "latitude": 22.2905656,
+      "longitude": 114.1971939,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:71E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "71E",
+      "operatorId": 83,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "書局街",
+        "en": "Shu Kuk Street"
+      },
+      "latitude": 22.2912891,
+      "longitude": 114.2007203,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:73E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "73E",
+      "operatorId": 85,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "電照街",
+        "en": "Tin Chiu Street"
+      },
+      "latitude": 22.2918754,
+      "longitude": 114.203593,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:75E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "75E",
+      "operatorId": 87,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "健康西街",
+        "en": "Healthy Street West"
+      },
+      "latitude": 22.2921149,
+      "longitude": 114.20527,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:77E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "77E",
+      "operatorId": 89,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "健康東街",
+        "en": "Healthy Street East"
+      },
+      "latitude": 22.2917376,
+      "longitude": 114.2075533,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:79E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "79E",
+      "operatorId": 91,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "渣華道",
+        "en": "Java Road"
+      },
+      "latitude": 22.2907412,
+      "longitude": 114.2091002,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:81E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "81E",
+      "operatorId": 93,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "芬尼街",
+        "en": "Finnie Street"
+      },
+      "latitude": 22.2884921,
+      "longitude": 114.2098975,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:83E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "83E",
+      "operatorId": 95,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "柏架山道",
+        "en": "Mount Parker Road"
+      },
+      "latitude": 22.2856045,
+      "longitude": 114.2112064,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:85E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "85E",
+      "operatorId": 97,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "船塢里",
+        "en": "Shipyard Lane"
+      },
+      "latitude": 22.2846899,
+      "longitude": 114.2138739,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:87E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "87E",
+      "operatorId": 99,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "康山",
+        "en": "Kornhill"
+      },
+      "latitude": 22.284639,
+      "longitude": 114.2160653,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:89E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "89E",
+      "operatorId": 101,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "太古城道",
+        "en": "Tai Koo Shing Road"
+      },
+      "latitude": 22.2840744,
+      "longitude": 114.220385,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:91E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "91E",
+      "operatorId": 103,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "太康街",
+        "en": "Tai Hong Street"
+      },
+      "latitude": 22.2831505,
+      "longitude": 114.2211098,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:93E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "93E",
+      "operatorId": 105,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "太安街",
+        "en": "Tai On Street"
+      },
+      "latitude": 22.2823352,
+      "longitude": 114.2217422,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:95E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "95E",
+      "operatorId": 107,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "海富街",
+        "en": "Hoi Foo Street"
+      },
+      "latitude": 22.2804254,
+      "longitude": 114.2244244,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:97E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "97E",
+      "operatorId": 109,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "西灣河電車廠",
+        "en": "Sai Wan Ho Depot"
+      },
+      "latitude": 22.280164,
+      "longitude": 114.22583,
+      "shouldShowInPicker": false
+    },
+    {
+      "key": "hkt:stop:eastbound:99E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "99E",
+      "operatorId": 111,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "南康街",
+        "en": "Nam Hong Street"
+      },
+      "latitude": 22.2787369,
+      "longitude": 114.226339,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:101E",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Eastbound",
+      "locCode": "101E",
+      "operatorId": 11,
+      "type": "STATION",
+      "name": {
+        "zh-HK": "柴灣道",
+        "en": "Chai Wan Road"
+      },
+      "latitude": 22.2767551,
+      "longitude": 114.2291189,
+      "shouldShowInPicker": true
+    },
+    {
+      "key": "hkt:stop:eastbound:SKT",
+      "queryDirection": "eastbound",
+      "declaredDirection": "Westbound",
+      "locCode": "SKT",
+      "operatorId": 117,
+      "type": "TERMINUS",
+      "name": {
+        "zh-HK": "筲箕灣總站",
+        "en": "Shau Kei Wan Terminus"
+      },
+      "latitude": 22.2778888,
+      "longitude": 114.2301703,
+      "shouldShowInPicker": true
+    }
+  ],
+  "entries": [
+    {
+      "tdStopId": 99101,
+      "name": {
+        "zh-HK": "柴灣道 (西行方向)",
+        "en": "Chai Wan Road (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:02W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:2",
+            "td:tram:route:4002:1:2",
+            "td:tram:route:4007:1:2"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:02W",
+          "distanceMetres": 5.63,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:101E",
+          "distanceMetres": 22.32,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99102,
+      "name": {
+        "zh-HK": "新成街 (西行方向)",
+        "en": "Sun Sing Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:04W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:3",
+            "td:tram:route:4002:1:3",
+            "td:tram:route:4007:1:3"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:04W",
+          "distanceMetres": 7.149,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99103,
+      "name": {
+        "zh-HK": "海富街 (西行方向)",
+        "en": "Hoi Foo Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:06W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:4",
+            "td:tram:route:4002:1:4",
+            "td:tram:route:4007:1:4"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:06W",
+          "distanceMetres": 4.88,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:95E",
+          "distanceMetres": 6.139,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99104,
+      "name": {
+        "zh-HK": "聖十字徑 (西行方向)",
+        "en": "Holy Cross Patht (West bound)"
+      },
+      "status": "ambiguous",
+      "reason": "Conflicting/missing direction, name, geometry or unique multi-evidence match",
+      "bindings": [],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:08W",
+          "distanceMetres": 5.929,
+          "chineseNameMatch": true,
+          "englishNameMatch": false,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99105,
+      "name": {
+        "zh-HK": "太康街 (西行方向)",
+        "en": "Tai Hong Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:10W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:6",
+            "td:tram:route:4002:1:6",
+            "td:tram:route:4007:1:6"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:10W",
+          "distanceMetres": 1.854,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:91E",
+          "distanceMetres": 6.811,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99106,
+      "name": {
+        "zh-HK": "太古城道 (西行方向)",
+        "en": "Tai Koo Shing Road (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:12W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:7",
+            "td:tram:route:4002:1:7",
+            "td:tram:route:4007:1:7"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:12W",
+          "distanceMetres": 3.331,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:89E",
+          "distanceMetres": 7.328,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99107,
+      "name": {
+        "zh-HK": "康山 (西行方向)",
+        "en": "Kornhill (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:14W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:8",
+            "td:tram:route:4002:1:8",
+            "td:tram:route:4007:1:8"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:14W",
+          "distanceMetres": 7.425,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:87E",
+          "distanceMetres": 7.236,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99108,
+      "name": {
+        "zh-HK": "船塢里 (西行方向)",
+        "en": "Shipyard Lane (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:16W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:9",
+            "td:tram:route:4002:1:9",
+            "td:tram:route:4007:1:9"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:16W",
+          "distanceMetres": 8.75,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:85E",
+          "distanceMetres": 10.703,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99109,
+      "name": {
+        "zh-HK": "柏架山道 (西行方向)",
+        "en": "Mount Parker Road (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:18W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:10",
+            "td:tram:route:4002:1:10",
+            "td:tram:route:4007:1:10"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:18W",
+          "distanceMetres": 12.257,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99110,
+      "name": {
+        "zh-HK": "芬尼街 (西行方向)",
+        "en": "Finnie Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:20W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:11",
+            "td:tram:route:4002:1:11",
+            "td:tram:route:4007:1:11"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:20W",
+          "distanceMetres": 12.322,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:81E",
+          "distanceMetres": 13.025,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99111,
+      "name": {
+        "zh-HK": "渣華道 (西行方向)",
+        "en": "Java Road (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:22W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:12",
+            "td:tram:route:4002:1:12",
+            "td:tram:route:4007:1:12"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:22W",
+          "distanceMetres": 7.023,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:79E",
+          "distanceMetres": 1.883,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99112,
+      "name": {
+        "zh-HK": "健康東街 (西行方向)",
+        "en": "Healthy Street East (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:24W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:13",
+            "td:tram:route:4002:1:13",
+            "td:tram:route:4007:1:13"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:24W",
+          "distanceMetres": 11.487,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:77E",
+          "distanceMetres": 12.535,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99113,
+      "name": {
+        "zh-HK": "健康西街 (西行方向)",
+        "en": "Healthy Street West (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:26W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:14",
+            "td:tram:route:4002:1:14",
+            "td:tram:route:4007:1:14"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:26W",
+          "distanceMetres": 7.76,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:75E",
+          "distanceMetres": 20.02,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99114,
+      "name": {
+        "zh-HK": "電照街 (西行方向)",
+        "en": "Tin Chiu Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:28W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:15",
+            "td:tram:route:4002:1:15",
+            "td:tram:route:4007:1:15"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:28W",
+          "distanceMetres": 17.697,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:73E",
+          "distanceMetres": 8.33,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99115,
+      "name": {
+        "zh-HK": "書局街 (西行方向)",
+        "en": "Shu Kuk Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:30W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:16",
+            "td:tram:route:4002:1:16",
+            "td:tram:route:4007:1:16"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:30W",
+          "distanceMetres": 5.69,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:71E",
+          "distanceMetres": 7.514,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99116,
+      "name": {
+        "zh-HK": "北角道 (西行方向)",
+        "en": "North Point Road (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:32W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:17",
+            "td:tram:route:4002:1:17",
+            "td:tram:route:4005:1:2",
+            "td:tram:route:4007:1:17"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:32W",
+          "distanceMetres": 5.535,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:69E",
+          "distanceMetres": 13.921,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99117,
+      "name": {
+        "zh-HK": "炮台山 (西行方向)",
+        "en": "Fortress Hill (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:34W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:18",
+            "td:tram:route:4002:1:18",
+            "td:tram:route:4005:1:3",
+            "td:tram:route:4007:1:18"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:34W",
+          "distanceMetres": 4.287,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:65E",
+          "distanceMetres": 8.007,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99118,
+      "name": {
+        "zh-HK": "木星街 (西行方向)",
+        "en": "Jupiter Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:36W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:19",
+            "td:tram:route:4002:1:19",
+            "td:tram:route:4005:1:4",
+            "td:tram:route:4007:1:19"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:36W",
+          "distanceMetres": 2.898,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:63E",
+          "distanceMetres": 24.043,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99119,
+      "name": {
+        "zh-HK": "琉璃街 (西行方向)",
+        "en": "Lau Li Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:38W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:20",
+            "td:tram:route:4002:1:20",
+            "td:tram:route:4005:1:5",
+            "td:tram:route:4007:1:20"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:38W",
+          "distanceMetres": 3.2,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99120,
+      "name": {
+        "zh-HK": "留仙街 (西行方向)",
+        "en": "Lau Sin Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:40W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:21",
+            "td:tram:route:4002:1:21",
+            "td:tram:route:4005:1:6",
+            "td:tram:route:4007:1:21"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:40W",
+          "distanceMetres": 10.769,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99121,
+      "name": {
+        "zh-HK": "維多利亞公園 (西行方向)",
+        "en": "Victoria Park (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:42W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:22",
+            "td:tram:route:4002:1:22",
+            "td:tram:route:4005:1:7",
+            "td:tram:route:4007:1:22"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:42W",
+          "distanceMetres": 2.359,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:57E",
+          "distanceMetres": 42.332,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99122,
+      "name": {
+        "zh-HK": "信德街 (西行方向)",
+        "en": "Shelter Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:44W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:23",
+            "td:tram:route:4002:1:23",
+            "td:tram:route:4005:1:8",
+            "td:tram:route:4007:1:23"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:44W",
+          "distanceMetres": 2.493,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:55E",
+          "distanceMetres": 16.324,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99123,
+      "name": {
+        "zh-HK": "邊寧頓街 (西行方向)",
+        "en": "Pennington Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:46W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:24",
+            "td:tram:route:4002:1:24",
+            "td:tram:route:4004:2:2",
+            "td:tram:route:4005:1:9",
+            "td:tram:route:4007:1:24"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:46W",
+          "distanceMetres": 3.68,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99124,
+      "name": {
+        "zh-HK": "百德新街 (西行方向)",
+        "en": "Paterson Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:48W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:25",
+            "td:tram:route:4002:1:25",
+            "td:tram:route:4004:2:3",
+            "td:tram:route:4005:1:10",
+            "td:tram:route:4007:1:25"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:48W",
+          "distanceMetres": 18.04,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99125,
+      "name": {
+        "zh-HK": "堅拿道西 (西行方向)",
+        "en": "Canal Road West (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:50W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:26",
+            "td:tram:route:4004:2:4",
+            "td:tram:route:4005:1:11",
+            "td:tram:route:4007:1:26"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:50W",
+          "distanceMetres": 8.143,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:49E",
+          "distanceMetres": 49.859,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99126,
+      "name": {
+        "zh-HK": "杜老誌道 (西行方向)",
+        "en": "Tonnochy Road (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:52W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:27",
+            "td:tram:route:4003:2:6",
+            "td:tram:route:4004:2:5",
+            "td:tram:route:4005:1:12",
+            "td:tram:route:4007:1:27"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:52W",
+          "distanceMetres": 4.875,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:47E",
+          "distanceMetres": 19.885,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99127,
+      "name": {
+        "zh-HK": "巴路士街 (西行方向)",
+        "en": "Burrows Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:54W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:28",
+            "td:tram:route:4003:2:7",
+            "td:tram:route:4004:2:6",
+            "td:tram:route:4005:1:13",
+            "td:tram:route:4007:1:28"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:54W",
+          "distanceMetres": 12.121,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99128,
+      "name": {
+        "zh-HK": "柯布連道 (西行方向)",
+        "en": "O'Brien Road (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:56W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:29",
+            "td:tram:route:4003:2:8",
+            "td:tram:route:4004:2:7",
+            "td:tram:route:4005:1:14",
+            "td:tram:route:4007:1:29"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:56W",
+          "distanceMetres": 11.119,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:43E",
+          "distanceMetres": 27.747,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99129,
+      "name": {
+        "zh-HK": "汕頭街 (西行方向)",
+        "en": "Swatow Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:58W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:30",
+            "td:tram:route:4003:2:9",
+            "td:tram:route:4004:2:8",
+            "td:tram:route:4005:1:15",
+            "td:tram:route:4007:1:30"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:58W",
+          "distanceMetres": 5.324,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99130,
+      "name": {
+        "zh-HK": "機利臣街 (西行方向)",
+        "en": "Gresson Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:60W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:31",
+            "td:tram:route:4003:2:10",
+            "td:tram:route:4004:2:9",
+            "td:tram:route:4005:1:16",
+            "td:tram:route:4007:1:31"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:60W",
+          "distanceMetres": 3.878,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99131,
+      "name": {
+        "zh-HK": "分域街 (東行方向)",
+        "en": "Fenwick Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:39E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:11",
+            "td:tram:route:4003:1:21",
+            "td:tram:route:4004:1:17",
+            "td:tram:route:4005:2:17",
+            "td:tram:route:4007:2:21"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:39E",
+          "distanceMetres": 2.747,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99132,
+      "name": {
+        "zh-HK": "軍器廠街 (西行方向)",
+        "en": "Arsenal Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:62W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:32",
+            "td:tram:route:4003:2:11",
+            "td:tram:route:4004:2:10",
+            "td:tram:route:4005:1:17",
+            "td:tram:route:4007:1:32"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:62W",
+          "distanceMetres": 7.575,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:37E",
+          "distanceMetres": 33.325,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99133,
+      "name": {
+        "zh-HK": "金鐘港鐵站 (西行方向)",
+        "en": "Admiralty MTR Station (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:64W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:33",
+            "td:tram:route:4003:2:12",
+            "td:tram:route:4004:2:11",
+            "td:tram:route:4005:1:18",
+            "td:tram:route:4007:1:33"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:64W",
+          "distanceMetres": 8.866,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:35E",
+          "distanceMetres": 25.627,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99134,
+      "name": {
+        "zh-HK": "紅棉道 (西行方向)",
+        "en": "Cotton Tree Drive (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:66W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:34",
+            "td:tram:route:4003:2:13",
+            "td:tram:route:4004:2:12",
+            "td:tram:route:4005:1:19",
+            "td:tram:route:4007:1:34"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:66W",
+          "distanceMetres": 3.734,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99135,
+      "name": {
+        "zh-HK": "銀行街 (西行方向)",
+        "en": "Bank Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:68W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:35",
+            "td:tram:route:4003:2:14",
+            "td:tram:route:4004:2:13",
+            "td:tram:route:4005:1:20",
+            "td:tram:route:4007:1:35"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:68W",
+          "distanceMetres": 23.263,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:31E",
+          "distanceMetres": 50.216,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99136,
+      "name": {
+        "zh-HK": "畢打街 (西行方向)",
+        "en": "Pedder Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:70W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:36",
+            "td:tram:route:4003:2:15",
+            "td:tram:route:4004:2:14",
+            "td:tram:route:4005:1:21",
+            "td:tram:route:4007:1:36"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:70W",
+          "distanceMetres": 10.891,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:27E",
+          "distanceMetres": 63.391,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99137,
+      "name": {
+        "zh-HK": "砵甸乍街 (西行方向)",
+        "en": "Pottinger Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:72W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:37",
+            "td:tram:route:4003:2:16",
+            "td:tram:route:4004:2:15",
+            "td:tram:route:4005:1:22",
+            "td:tram:route:4007:1:37"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:72W",
+          "distanceMetres": 7.849,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99138,
+      "name": {
+        "zh-HK": "機利文街 (西行方向)",
+        "en": "Gilman Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:74W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:38",
+            "td:tram:route:4003:2:17",
+            "td:tram:route:4004:2:16",
+            "td:tram:route:4005:1:23",
+            "td:tram:route:4007:1:38"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:74W",
+          "distanceMetres": 12.501,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:23E",
+          "distanceMetres": 41.616,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99139,
+      "name": {
+        "zh-HK": "文華里 (西行方向)",
+        "en": "Man Wah Lane (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:76W",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:1:39",
+            "td:tram:route:4003:2:18",
+            "td:tram:route:4004:2:17",
+            "td:tram:route:4005:1:24",
+            "td:tram:route:4007:1:39"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:76W",
+          "distanceMetres": 6.616,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99140,
+      "name": {
+        "zh-HK": "上環街市(西港城)總站",
+        "en": "Western Market Terminus"
+      },
+      "status": "ambiguous",
+      "reason": "Terminus/branch/special platform requires independent operational mapping",
+      "bindings": [],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:WMT",
+          "distanceMetres": 10.082,
+          "chineseNameMatch": false,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [
+        "td:tram:route:4001:1:40"
+      ],
+      "special": true
+    },
+    {
+      "tdStopId": 99141,
+      "name": {
+        "zh-HK": "港澳碼頭 (西行方向)",
+        "en": "Macau Ferry Terminal (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:78W",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:2:20",
+            "td:tram:route:4004:2:19",
+            "td:tram:route:4005:1:26",
+            "td:tram:route:4007:1:41"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:78W",
+          "distanceMetres": 14.831,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:19E",
+          "distanceMetres": 5.933,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99142,
+      "name": {
+        "zh-HK": "干諾道西 (西行方向)",
+        "en": "Connaught Road West (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:80W",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:2:21",
+            "td:tram:route:4004:2:20",
+            "td:tram:route:4005:1:27",
+            "td:tram:route:4007:1:42"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:80W",
+          "distanceMetres": 4.219,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99143,
+      "name": {
+        "zh-HK": "修打蘭街 (西行方向)",
+        "en": "Sutherland Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:82W",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:2:22",
+            "td:tram:route:4004:2:21",
+            "td:tram:route:4005:1:28",
+            "td:tram:route:4007:1:43"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:82W",
+          "distanceMetres": 6.546,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99144,
+      "name": {
+        "zh-HK": "東邊街 (西行方向)",
+        "en": "Eastern Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:84W",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:2:23",
+            "td:tram:route:4004:2:22",
+            "td:tram:route:4005:1:29",
+            "td:tram:route:4007:1:44"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:84W",
+          "distanceMetres": 5.221,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:15E",
+          "distanceMetres": 59.704,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99145,
+      "name": {
+        "zh-HK": "西邊街 (西行方向)",
+        "en": "Western Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:86W",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:2:24",
+            "td:tram:route:4004:2:23",
+            "td:tram:route:4005:1:30",
+            "td:tram:route:4007:1:45"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:86W",
+          "distanceMetres": 1.912,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99146,
+      "name": {
+        "zh-HK": "水街 (西行方向)",
+        "en": "Water Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:88W",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:2:25",
+            "td:tram:route:4004:2:24",
+            "td:tram:route:4005:1:31",
+            "td:tram:route:4007:1:46"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:88W",
+          "distanceMetres": 4.036,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:11E",
+          "distanceMetres": 39.568,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99147,
+      "name": {
+        "zh-HK": "屈地街 (西行方向)",
+        "en": "Whitty Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:90W",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:2:26",
+            "td:tram:route:4004:2:25",
+            "td:tram:route:4005:1:32",
+            "td:tram:route:4007:1:47"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:90W",
+          "distanceMetres": 2.734,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:09E",
+          "distanceMetres": 35.899,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99148,
+      "name": {
+        "zh-HK": "山道 (西行方向)",
+        "en": "Hill Road (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:92W",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:2:27",
+            "td:tram:route:4007:1:48"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:92W",
+          "distanceMetres": 16.135,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:07E",
+          "distanceMetres": 19.877,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99149,
+      "name": {
+        "zh-HK": "皇后大道西 (西行方向)",
+        "en": "Queen's Road West (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:96W",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:2:28",
+            "td:tram:route:4007:1:49"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:96W",
+          "distanceMetres": 29.213,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:05E",
+          "distanceMetres": 39.184,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99150,
+      "name": {
+        "zh-HK": "堅尼地城海傍 (西行方向)",
+        "en": "Kennnedy Town Praya (West bound)"
+      },
+      "status": "ambiguous",
+      "reason": "Conflicting/missing direction, name, geometry or unique multi-evidence match",
+      "bindings": [],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:98W",
+          "distanceMetres": 4.683,
+          "chineseNameMatch": true,
+          "englishNameMatch": false,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99151,
+      "name": {
+        "zh-HK": "山市街 (西行方向)",
+        "en": "Sands Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:100W",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:2:30",
+            "td:tram:route:4007:1:51"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:100W",
+          "distanceMetres": 3.006,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99152,
+      "name": {
+        "zh-HK": "士美菲路 (西行方向)",
+        "en": "Smithfield (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:102W",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:2:31",
+            "td:tram:route:4007:1:52"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:102W",
+          "distanceMetres": 6.163,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99153,
+      "name": {
+        "zh-HK": "爹核士街 (西行方向)",
+        "en": "Davis Street (West bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:westbound:104W",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:2:32",
+            "td:tram:route:4007:1:53"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:104W",
+          "distanceMetres": 9.899,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "westbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99201,
+      "name": {
+        "zh-HK": "堅尼地城總站",
+        "en": "Kennnedy Town Terminus"
+      },
+      "status": "ambiguous",
+      "reason": "Terminus/branch/special platform requires independent operational mapping",
+      "bindings": [],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:KTT",
+          "distanceMetres": 10.832,
+          "chineseNameMatch": true,
+          "englishNameMatch": false,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:KTT",
+          "distanceMetres": 10.832,
+          "chineseNameMatch": true,
+          "englishNameMatch": false,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [
+        "td:tram:route:4003:2:33",
+        "td:tram:route:4007:1:54"
+      ],
+      "special": true
+    },
+    {
+      "tdStopId": 99202,
+      "name": {
+        "zh-HK": "北街 (東行方向)",
+        "en": "North Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:01E",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:1:2",
+            "td:tram:route:4007:2:2"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:01E",
+          "distanceMetres": 4.145,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99203,
+      "name": {
+        "zh-HK": "荷蘭街 (東行方向)",
+        "en": "Holland Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:03E",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:1:3",
+            "td:tram:route:4007:2:3"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:03E",
+          "distanceMetres": 29.215,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99204,
+      "name": {
+        "zh-HK": "皇后大道西 (東行方向)",
+        "en": "Queen's Road West (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:05E",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:1:4",
+            "td:tram:route:4007:2:4"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:96W",
+          "distanceMetres": 24.215,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:05E",
+          "distanceMetres": 14.263,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99205,
+      "name": {
+        "zh-HK": "山道 (東行方向)",
+        "en": "Hill Road (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:07E",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:1:5",
+            "td:tram:route:4007:2:5"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:92W",
+          "distanceMetres": 15.642,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:07E",
+          "distanceMetres": 11.842,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99206,
+      "name": {
+        "zh-HK": "屈地街 (東行方向)",
+        "en": "Whitty Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:09E",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:1:6",
+            "td:tram:route:4004:1:2",
+            "td:tram:route:4005:2:2",
+            "td:tram:route:4007:2:6"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:90W",
+          "distanceMetres": 37.93,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:09E",
+          "distanceMetres": 2.505,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99207,
+      "name": {
+        "zh-HK": "水街 (東行方向)",
+        "en": "Water Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:11E",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:1:7",
+            "td:tram:route:4004:1:3",
+            "td:tram:route:4005:2:3",
+            "td:tram:route:4007:2:7"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:88W",
+          "distanceMetres": 50.359,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:11E",
+          "distanceMetres": 7.336,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99208,
+      "name": {
+        "zh-HK": "西邊街 (東行方向)",
+        "en": "Western Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:13E",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:1:8",
+            "td:tram:route:4004:1:4",
+            "td:tram:route:4005:2:4",
+            "td:tram:route:4007:2:8"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:86W",
+          "distanceMetres": 44.773,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:13E",
+          "distanceMetres": 24.152,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99209,
+      "name": {
+        "zh-HK": "東邊街 (東行方向)",
+        "en": "Eastern Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:15E",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:1:9",
+            "td:tram:route:4004:1:5",
+            "td:tram:route:4005:2:5",
+            "td:tram:route:4007:2:9"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:84W",
+          "distanceMetres": 41.404,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:15E",
+          "distanceMetres": 13.396,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99210,
+      "name": {
+        "zh-HK": "皇后街 (東行方向)",
+        "en": "Queen Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:17E",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:1:10",
+            "td:tram:route:4004:1:6",
+            "td:tram:route:4005:2:6",
+            "td:tram:route:4007:2:10"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:17E",
+          "distanceMetres": 19.252,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99211,
+      "name": {
+        "zh-HK": "港澳碼頭 (東行方向)",
+        "en": "Macau Ferry Terminal (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:19E",
+          "boardingVisitKeys": [
+            "td:tram:route:4003:1:11",
+            "td:tram:route:4004:1:7",
+            "td:tram:route:4005:2:7",
+            "td:tram:route:4007:2:11"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:78W",
+          "distanceMetres": 9.264,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:19E",
+          "distanceMetres": 25.09,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99212,
+      "name": {
+        "zh-HK": "上環街市(西港城)總站",
+        "en": "Western Market Terminus"
+      },
+      "status": "ambiguous",
+      "reason": "Terminus/branch/special platform requires independent operational mapping",
+      "bindings": [],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:WMT",
+          "distanceMetres": 8.406,
+          "chineseNameMatch": false,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": true
+    },
+    {
+      "tdStopId": 99213,
+      "name": {
+        "zh-HK": "禧利街 (東行方向)",
+        "en": "Hillier Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:21E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:2",
+            "td:tram:route:4003:1:12",
+            "td:tram:route:4004:1:8",
+            "td:tram:route:4005:2:8",
+            "td:tram:route:4007:2:12"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:21E",
+          "distanceMetres": 2.68,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99214,
+      "name": {
+        "zh-HK": "機利文街 (東行方向)",
+        "en": "Gilman Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:23E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:3",
+            "td:tram:route:4003:1:13",
+            "td:tram:route:4004:1:9",
+            "td:tram:route:4005:2:9",
+            "td:tram:route:4007:2:13"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:74W",
+          "distanceMetres": 26.47,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:23E",
+          "distanceMetres": 3.615,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99215,
+      "name": {
+        "zh-HK": "租庇利街 (東行方向)",
+        "en": "Jubilee Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:25E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:4",
+            "td:tram:route:4003:1:14",
+            "td:tram:route:4004:1:10",
+            "td:tram:route:4005:2:10",
+            "td:tram:route:4007:2:14"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:25E",
+          "distanceMetres": 2.292,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99216,
+      "name": {
+        "zh-HK": "畢打街 (東行方向)",
+        "en": "Pedder Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:27E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:5",
+            "td:tram:route:4003:1:15",
+            "td:tram:route:4004:1:11",
+            "td:tram:route:4005:2:11",
+            "td:tram:route:4007:2:15"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:27E",
+          "distanceMetres": 2.45,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99217,
+      "name": {
+        "zh-HK": "雪廠街 (東行方向)",
+        "en": "Ice House Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:29E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:6",
+            "td:tram:route:4003:1:16",
+            "td:tram:route:4004:1:12",
+            "td:tram:route:4005:2:12",
+            "td:tram:route:4007:2:16"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:29E",
+          "distanceMetres": 5.379,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99218,
+      "name": {
+        "zh-HK": "銀行街 (東行方向)",
+        "en": "Bank Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:31E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:7",
+            "td:tram:route:4003:1:17",
+            "td:tram:route:4004:1:13",
+            "td:tram:route:4005:2:13",
+            "td:tram:route:4007:2:17"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:68W",
+          "distanceMetres": 39.504,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:31E",
+          "distanceMetres": 12.561,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99219,
+      "name": {
+        "zh-HK": "美利道 (東行方向)",
+        "en": "Murray Road (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:33E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:8",
+            "td:tram:route:4003:1:18",
+            "td:tram:route:4004:1:14",
+            "td:tram:route:4005:2:14",
+            "td:tram:route:4007:2:18"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:33E",
+          "distanceMetres": 28.091,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99220,
+      "name": {
+        "zh-HK": "金鐘港鐵站 (東行方向)",
+        "en": "Admiralty MTR Station (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:35E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:9",
+            "td:tram:route:4003:1:19",
+            "td:tram:route:4004:1:15",
+            "td:tram:route:4005:2:15",
+            "td:tram:route:4007:2:19"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:64W",
+          "distanceMetres": 28.767,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:35E",
+          "distanceMetres": 5.689,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99221,
+      "name": {
+        "zh-HK": "軍器廠街 (東行方向)",
+        "en": "Arsenal Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:37E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:10",
+            "td:tram:route:4003:1:20",
+            "td:tram:route:4004:1:16",
+            "td:tram:route:4005:2:16",
+            "td:tram:route:4007:2:20"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:62W",
+          "distanceMetres": 28.776,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:37E",
+          "distanceMetres": 3.463,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99222,
+      "name": {
+        "zh-HK": "盧押道 (東行方向)",
+        "en": "Luard Road (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:41E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:12",
+            "td:tram:route:4003:1:22",
+            "td:tram:route:4004:1:18",
+            "td:tram:route:4005:2:18",
+            "td:tram:route:4007:2:22"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:41E",
+          "distanceMetres": 3.598,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99223,
+      "name": {
+        "zh-HK": "柯布連道 (東行方向)",
+        "en": "O'Brien Road (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:43E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:13",
+            "td:tram:route:4003:1:23",
+            "td:tram:route:4004:1:19",
+            "td:tram:route:4005:2:19",
+            "td:tram:route:4007:2:23"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:56W",
+          "distanceMetres": 32.216,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:43E",
+          "distanceMetres": 6.384,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99224,
+      "name": {
+        "zh-HK": "菲林明道 (東行方向)",
+        "en": "Fleming Road (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:45E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:14",
+            "td:tram:route:4003:1:24",
+            "td:tram:route:4004:1:20",
+            "td:tram:route:4005:2:20",
+            "td:tram:route:4007:2:24"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:45E",
+          "distanceMetres": 10.151,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99225,
+      "name": {
+        "zh-HK": "銅鑼灣總站",
+        "en": "Causeway Bay Terminus"
+      },
+      "status": "ambiguous",
+      "reason": "Terminus/branch/special platform requires independent operational mapping",
+      "bindings": [],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:CBT",
+          "distanceMetres": 4.248,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [
+        "td:tram:route:4004:1:25"
+      ],
+      "special": true
+    },
+    {
+      "tdStopId": 99226,
+      "name": {
+        "zh-HK": "杜老誌道 (東行方向)",
+        "en": "Tonnochy Road (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:47E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:15",
+            "td:tram:route:4003:1:25",
+            "td:tram:route:4004:1:21",
+            "td:tram:route:4005:2:21",
+            "td:tram:route:4007:2:25"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:52W",
+          "distanceMetres": 8.043,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:47E",
+          "distanceMetres": 8.475,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99227,
+      "name": {
+        "zh-HK": "堅拿道西 (東行方向)",
+        "en": "Canal Road West (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:49E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:16",
+            "td:tram:route:4002:2:6",
+            "td:tram:route:4003:1:26",
+            "td:tram:route:4004:1:22",
+            "td:tram:route:4005:2:22",
+            "td:tram:route:4007:2:26"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:50W",
+          "distanceMetres": 36.565,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:49E",
+          "distanceMetres": 21.407,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99228,
+      "name": {
+        "zh-HK": "波斯富街 (東行方向)",
+        "en": "Percival Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:51E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:17",
+            "td:tram:route:4002:2:7",
+            "td:tram:route:4004:1:23",
+            "td:tram:route:4005:2:23",
+            "td:tram:route:4007:2:27"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:51E",
+          "distanceMetres": 4.779,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99230,
+      "name": {
+        "zh-HK": "百德新街 (東行方向)",
+        "en": "Paterson Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:53E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:18",
+            "td:tram:route:4002:2:8",
+            "td:tram:route:4004:1:24",
+            "td:tram:route:4005:2:24",
+            "td:tram:route:4007:2:28"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:48W",
+          "distanceMetres": 53.905,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:53E",
+          "distanceMetres": 2.175,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99231,
+      "name": {
+        "zh-HK": "信德街 (東行方向)",
+        "en": "Shelter Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:55E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:19",
+            "td:tram:route:4002:2:9",
+            "td:tram:route:4005:2:25",
+            "td:tram:route:4007:2:29"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:44W",
+          "distanceMetres": 21.752,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:55E",
+          "distanceMetres": 4.714,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99232,
+      "name": {
+        "zh-HK": "維多利亞公園 (東行方向)",
+        "en": "Victoria Park (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:57E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:20",
+            "td:tram:route:4002:2:10",
+            "td:tram:route:4005:2:26",
+            "td:tram:route:4007:2:30"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:42W",
+          "distanceMetres": 28.493,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:57E",
+          "distanceMetres": 16.227,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99233,
+      "name": {
+        "zh-HK": "興發街 (東行方向)",
+        "en": "Hing Fat Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:59E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:21",
+            "td:tram:route:4002:2:11",
+            "td:tram:route:4005:2:27",
+            "td:tram:route:4007:2:31"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:59E",
+          "distanceMetres": 13.841,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99234,
+      "name": {
+        "zh-HK": "永興街 (東行方向)",
+        "en": "Wing Hing Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:61E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:22",
+            "td:tram:route:4002:2:12",
+            "td:tram:route:4005:2:28",
+            "td:tram:route:4007:2:32"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:61E",
+          "distanceMetres": 14.279,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99235,
+      "name": {
+        "zh-HK": "木星街 (東行方向)",
+        "en": "Jupiter Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:63E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:23",
+            "td:tram:route:4002:2:13",
+            "td:tram:route:4005:2:29",
+            "td:tram:route:4007:2:33"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:36W",
+          "distanceMetres": 19.885,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:63E",
+          "distanceMetres": 2.795,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99236,
+      "name": {
+        "zh-HK": "炮台山 (東行方向)",
+        "en": "Fortress Hill (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:65E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:24",
+            "td:tram:route:4002:2:14",
+            "td:tram:route:4005:2:30",
+            "td:tram:route:4007:2:34"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:34W",
+          "distanceMetres": 6.766,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:65E",
+          "distanceMetres": 8.218,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99237,
+      "name": {
+        "zh-HK": "北角道 (東行方向)",
+        "en": "North Point Road (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:69E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:25",
+            "td:tram:route:4002:2:15",
+            "td:tram:route:4007:2:35"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:32W",
+          "distanceMetres": 6.323,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:69E",
+          "distanceMetres": 11.926,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99238,
+      "name": {
+        "zh-HK": "書局街 (東行方向)",
+        "en": "Shu Kuk Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:71E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:26",
+            "td:tram:route:4002:2:16",
+            "td:tram:route:4007:2:36"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:30W",
+          "distanceMetres": 6.932,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:71E",
+          "distanceMetres": 7.365,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99239,
+      "name": {
+        "zh-HK": "電照街 (東行方向)",
+        "en": "Tin Chiu Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:73E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:27",
+            "td:tram:route:4002:2:17",
+            "td:tram:route:4007:2:37"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:28W",
+          "distanceMetres": 17.532,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:73E",
+          "distanceMetres": 6.781,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99240,
+      "name": {
+        "zh-HK": "健康西街 (東行方向)",
+        "en": "Healthy Street West (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:75E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:28",
+            "td:tram:route:4002:2:18",
+            "td:tram:route:4007:2:38"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:26W",
+          "distanceMetres": 5.083,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:75E",
+          "distanceMetres": 9.225,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99241,
+      "name": {
+        "zh-HK": "健康東街 (東行方向)",
+        "en": "Healthy Street East (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:77E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:29",
+            "td:tram:route:4002:2:19",
+            "td:tram:route:4007:2:39"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:24W",
+          "distanceMetres": 4.51,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:77E",
+          "distanceMetres": 2.547,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99242,
+      "name": {
+        "zh-HK": "渣華道 (東行方向)",
+        "en": "Java Road (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:79E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:30",
+            "td:tram:route:4002:2:20",
+            "td:tram:route:4007:2:40"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:22W",
+          "distanceMetres": 6.322,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:79E",
+          "distanceMetres": 13.525,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99243,
+      "name": {
+        "zh-HK": "芬尼街 (東行方向)",
+        "en": "Finnie Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:81E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:31",
+            "td:tram:route:4002:2:21",
+            "td:tram:route:4007:2:41"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:20W",
+          "distanceMetres": 12.972,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:81E",
+          "distanceMetres": 12.268,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99244,
+      "name": {
+        "zh-HK": "柏架山道 (東行方向)",
+        "en": "Mount Parker Road (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:83E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:32",
+            "td:tram:route:4002:2:22",
+            "td:tram:route:4007:2:42"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:83E",
+          "distanceMetres": 18.778,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99245,
+      "name": {
+        "zh-HK": "船塢里 (東行方向)",
+        "en": "Shipyard Lane (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:85E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:33",
+            "td:tram:route:4002:2:23",
+            "td:tram:route:4007:2:43"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:16W",
+          "distanceMetres": 4.56,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:85E",
+          "distanceMetres": 4.157,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99246,
+      "name": {
+        "zh-HK": "康山 (東行方向)",
+        "en": "Kornhill (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:87E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:34",
+            "td:tram:route:4002:2:24",
+            "td:tram:route:4007:2:44"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:14W",
+          "distanceMetres": 12.05,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:87E",
+          "distanceMetres": 3.301,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99247,
+      "name": {
+        "zh-HK": "太古城道 (東行方向)",
+        "en": "Tai Koo Shing Road (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:89E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:35",
+            "td:tram:route:4002:2:25",
+            "td:tram:route:4007:2:45"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:12W",
+          "distanceMetres": 8.825,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:89E",
+          "distanceMetres": 4.972,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99248,
+      "name": {
+        "zh-HK": "太康街 (東行方向)",
+        "en": "Tai Hong Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:91E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:36",
+            "td:tram:route:4002:2:26",
+            "td:tram:route:4007:2:46"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:10W",
+          "distanceMetres": 10.709,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:91E",
+          "distanceMetres": 4.98,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99249,
+      "name": {
+        "zh-HK": "海富街 (東行方向)",
+        "en": "Hoi Foo Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:95E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:38",
+            "td:tram:route:4002:2:28",
+            "td:tram:route:4007:2:48"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:06W",
+          "distanceMetres": 7.022,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:95E",
+          "distanceMetres": 5.718,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99250,
+      "name": {
+        "zh-HK": "南康街 (東行方向)",
+        "en": "Nam Hong Street (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:99E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:39",
+            "td:tram:route:4002:2:29",
+            "td:tram:route:4007:2:49"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:99E",
+          "distanceMetres": 6.392,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99251,
+      "name": {
+        "zh-HK": "柴灣道 (東行方向)",
+        "en": "Chai Wan Road (East bound)"
+      },
+      "status": "verified",
+      "reason": "Bilingual names + coordinates + explicit track direction + route boarding relationship",
+      "bindings": [
+        {
+          "operatorKey": "hkt:stop:eastbound:101E",
+          "boardingVisitKeys": [
+            "td:tram:route:4001:2:40",
+            "td:tram:route:4002:2:30",
+            "td:tram:route:4007:2:50"
+          ]
+        }
+      ],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:02W",
+          "distanceMetres": 36.266,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:101E",
+          "distanceMetres": 19.605,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99252,
+      "name": {
+        "zh-HK": "太安街 (東行方向)",
+        "en": "Tai Hong Street (East bound)"
+      },
+      "status": "ambiguous",
+      "reason": "Conflicting/missing direction, name, geometry or unique multi-evidence match",
+      "bindings": [],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:93E",
+          "distanceMetres": 4.314,
+          "chineseNameMatch": true,
+          "englishNameMatch": false,
+          "tdNamedDirection": "eastbound",
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": false
+    },
+    {
+      "tdStopId": 99301,
+      "name": {
+        "zh-HK": "富明街",
+        "en": "Foo Ming Street"
+      },
+      "status": "ambiguous",
+      "reason": "Terminus/branch/special platform requires independent operational mapping",
+      "bindings": [],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:105",
+          "distanceMetres": 29.638,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Happy Valley Loop",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:105",
+          "distanceMetres": 29.638,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Happy Valley Loop",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": true
+    },
+    {
+      "tdStopId": 99302,
+      "name": {
+        "zh-HK": "禮頓道",
+        "en": "Leighton Road"
+      },
+      "status": "ambiguous",
+      "reason": "Terminus/branch/special platform requires independent operational mapping",
+      "bindings": [],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:106",
+          "distanceMetres": 6.361,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Happy Valley Loop",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:106",
+          "distanceMetres": 6.361,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Happy Valley Loop",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": true
+    },
+    {
+      "tdStopId": 99303,
+      "name": {
+        "zh-HK": "樂活道",
+        "en": "Broadwood Road"
+      },
+      "status": "ambiguous",
+      "reason": "Terminus/branch/special platform requires independent operational mapping",
+      "bindings": [],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:107",
+          "distanceMetres": 5.738,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Happy Valley Loop",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:107",
+          "distanceMetres": 5.738,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Happy Valley Loop",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": true
+    },
+    {
+      "tdStopId": 99304,
+      "name": {
+        "zh-HK": "跑馬地總站",
+        "en": "Happy Valley Terminus"
+      },
+      "status": "ambiguous",
+      "reason": "Terminus/branch/special platform requires independent operational mapping",
+      "bindings": [],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:HVT",
+          "distanceMetres": 8.281,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Happy Valley Loop",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:HVT",
+          "distanceMetres": 8.281,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Happy Valley Loop",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [
+        "td:tram:route:4002:1:30",
+        "td:tram:route:4003:1:31"
+      ],
+      "special": true
+    },
+    {
+      "tdStopId": 99305,
+      "name": {
+        "zh-HK": "皇后大道東",
+        "en": "Queen's Road East"
+      },
+      "status": "ambiguous",
+      "reason": "Terminus/branch/special platform requires independent operational mapping",
+      "bindings": [],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:110",
+          "distanceMetres": 3.195,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Happy Valley Loop",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:110",
+          "distanceMetres": 3.195,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Happy Valley Loop",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": true
+    },
+    {
+      "tdStopId": 99306,
+      "name": {
+        "zh-HK": "軒尼詩道",
+        "en": "Hennessy Road"
+      },
+      "status": "unmapped",
+      "reason": "Terminus/branch/special platform requires independent operational mapping",
+      "bindings": [],
+      "candidates": [],
+      "dropOffVisitKeys": [],
+      "special": true
+    },
+    {
+      "tdStopId": 99307,
+      "name": {
+        "zh-HK": "黃泥涌道",
+        "en": "Wong Nai Chung Road"
+      },
+      "status": "ambiguous",
+      "reason": "Terminus/branch/special platform requires independent operational mapping",
+      "bindings": [],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:108",
+          "distanceMetres": 57.147,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Happy Valley Loop",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:108",
+          "distanceMetres": 57.147,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Happy Valley Loop",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [],
+      "special": true
+    },
+    {
+      "tdStopId": 99308,
+      "name": {
+        "zh-HK": "天主教墳場",
+        "en": "Colonial Cemetery"
+      },
+      "status": "unmapped",
+      "reason": "Terminus/branch/special platform requires independent operational mapping",
+      "bindings": [],
+      "candidates": [],
+      "dropOffVisitKeys": [],
+      "special": true
+    },
+    {
+      "tdStopId": 99309,
+      "name": {
+        "zh-HK": "禮頓道",
+        "en": "Leighton Road"
+      },
+      "status": "unmapped",
+      "reason": "Terminus/branch/special platform requires independent operational mapping",
+      "bindings": [],
+      "candidates": [],
+      "dropOffVisitKeys": [],
+      "special": true
+    },
+    {
+      "tdStopId": 99310,
+      "name": {
+        "zh-HK": "筲箕灣總站",
+        "en": "Shau Kei Wan Terminus"
+      },
+      "status": "ambiguous",
+      "reason": "Terminus/branch/special platform requires independent operational mapping",
+      "bindings": [],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:SKT",
+          "distanceMetres": 4.654,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        },
+        {
+          "operatorKey": "hkt:stop:eastbound:SKT",
+          "distanceMetres": 4.654,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [
+        "td:tram:route:4001:2:41",
+        "td:tram:route:4002:2:31",
+        "td:tram:route:4007:2:51"
+      ],
+      "special": true
+    },
+    {
+      "tdStopId": 99311,
+      "name": {
+        "zh-HK": "北角道 (東行方向)",
+        "en": "North Point Road (East bound)"
+      },
+      "status": "unmapped",
+      "reason": "Terminus/branch/special platform requires independent operational mapping",
+      "bindings": [],
+      "candidates": [],
+      "dropOffVisitKeys": [],
+      "special": true
+    },
+    {
+      "tdStopId": 99312,
+      "name": {
+        "zh-HK": "北角總站",
+        "en": "North Point Terminus"
+      },
+      "status": "ambiguous",
+      "reason": "Terminus/branch/special platform requires independent operational mapping",
+      "bindings": [],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:westbound:NPT",
+          "distanceMetres": 11.226,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Westbound",
+          "queryDirection": "westbound"
+        }
+      ],
+      "dropOffVisitKeys": [
+        "td:tram:route:4005:2:32"
+      ],
+      "special": true
+    },
+    {
+      "tdStopId": 99313,
+      "name": {
+        "zh-HK": "石塘咀總站",
+        "en": "Shek Tong Tsui Terminus"
+      },
+      "status": "closed",
+      "reason": "Existing closure override; never enable from a live response",
+      "bindings": [],
+      "candidates": [
+        {
+          "operatorKey": "hkt:stop:eastbound:WST",
+          "distanceMetres": 4.662,
+          "chineseNameMatch": true,
+          "englishNameMatch": true,
+          "tdNamedDirection": null,
+          "operatorDeclaredDirection": "Eastbound",
+          "queryDirection": "eastbound"
+        }
+      ],
+      "dropOffVisitKeys": [
+        "td:tram:route:4004:2:26",
+        "td:tram:route:4005:1:33"
+      ],
+      "special": true
+    }
+  ],
+  "destinations": [
+    {
+      "key": "hkt:destination:CBT",
+      "code": "CBT",
+      "name": {
+        "zh-HK": "銅鑼灣",
+        "en": "Causeway Bay"
+      },
+      "staticRouteAssignment": "none: label-only; equal destination does not prove route compatibility"
+    },
+    {
+      "key": "hkt:destination:HVT",
+      "code": "HVT",
+      "name": {
+        "zh-HK": "跑馬地",
+        "en": "Happy Valley"
+      },
+      "staticRouteAssignment": "none: label-only; equal destination does not prove route compatibility"
+    },
+    {
+      "key": "hkt:destination:HVT_B",
+      "code": "HVT_B",
+      "name": {
+        "zh-HK": "跑馬地",
+        "en": "Happy Valley"
+      },
+      "staticRouteAssignment": "none: label-only; equal destination does not prove route compatibility"
+    },
+    {
+      "key": "hkt:destination:HVT_K",
+      "code": "HVT_K",
+      "name": {
+        "zh-HK": "跑馬地",
+        "en": "Happy Valley"
+      },
+      "staticRouteAssignment": "none: label-only; equal destination does not prove route compatibility"
+    },
+    {
+      "key": "hkt:destination:KTT",
+      "code": "KTT",
+      "name": {
+        "zh-HK": "堅尼地城",
+        "en": "Kennedy Town"
+      },
+      "staticRouteAssignment": "none: label-only; equal destination does not prove route compatibility"
+    },
+    {
+      "key": "hkt:destination:NPT",
+      "code": "NPT",
+      "name": {
+        "zh-HK": "北角",
+        "en": "North Point"
+      },
+      "staticRouteAssignment": "none: label-only; equal destination does not prove route compatibility"
+    },
+    {
+      "key": "hkt:destination:ED",
+      "code": "ED",
+      "name": {
+        "zh-HK": "西灣河車廠",
+        "en": "Sai Wan Ho Depot"
+      },
+      "staticRouteAssignment": "none: label-only; equal destination does not prove route compatibility"
+    },
+    {
+      "key": "hkt:destination:SKT",
+      "code": "SKT",
+      "name": {
+        "zh-HK": "筲箕灣",
+        "en": "Shau Kei Wan"
+      },
+      "staticRouteAssignment": "none: label-only; equal destination does not prove route compatibility"
+    },
+    {
+      "key": "hkt:destination:WST",
+      "code": "WST",
+      "name": {
+        "zh-HK": "石塘咀",
+        "en": "Shek Tong Tsui"
+      },
+      "staticRouteAssignment": "none: label-only; equal destination does not prove route compatibility"
+    },
+    {
+      "key": "hkt:destination:WM",
+      "code": "WM",
+      "name": {
+        "zh-HK": "上環(西港城)",
+        "en": "Western Market"
+      },
+      "staticRouteAssignment": "none: label-only; equal destination does not prove route compatibility"
+    },
+    {
+      "key": "hkt:destination:WMT",
+      "code": "WMT",
+      "name": {
+        "zh-HK": "上環(西港城)",
+        "en": "Western Market"
+      },
+      "staticRouteAssignment": "none: label-only; equal destination does not prove route compatibility"
+    },
+    {
+      "key": "hkt:destination:WD",
+      "code": "WD",
+      "name": {
+        "zh-HK": "屈地街車廠",
+        "en": "Whitty Street Depot"
+      },
+      "staticRouteAssignment": "none: label-only; equal destination does not prove route compatibility"
+    }
+  ],
+  "unmatchedOperatorKeys": [
+    "hkt:stop:westbound:SKT",
+    "hkt:stop:westbound:08W",
+    "hkt:stop:westbound:NPT",
+    "hkt:stop:westbound:CBT",
+    "hkt:stop:westbound:105",
+    "hkt:stop:westbound:106",
+    "hkt:stop:westbound:107",
+    "hkt:stop:westbound:108",
+    "hkt:stop:westbound:HVT",
+    "hkt:stop:westbound:109",
+    "hkt:stop:westbound:110",
+    "hkt:stop:westbound:111",
+    "hkt:stop:westbound:112",
+    "hkt:stop:westbound:WM",
+    "hkt:stop:westbound:94W",
+    "hkt:stop:westbound:98W",
+    "hkt:stop:westbound:KTT",
+    "hkt:stop:eastbound:KTT",
+    "hkt:stop:eastbound:WST",
+    "hkt:stop:eastbound:WMT",
+    "hkt:stop:eastbound:105",
+    "hkt:stop:eastbound:106",
+    "hkt:stop:eastbound:107",
+    "hkt:stop:eastbound:108",
+    "hkt:stop:eastbound:HVT",
+    "hkt:stop:eastbound:109",
+    "hkt:stop:eastbound:110",
+    "hkt:stop:eastbound:111",
+    "hkt:stop:eastbound:112",
+    "hkt:stop:eastbound:67E",
+    "hkt:stop:eastbound:93E",
+    "hkt:stop:eastbound:97E",
+    "hkt:stop:eastbound:SKT"
+  ],
+  "coverage": {
+    "tdEntities": 117,
+    "verifiedTd": 97,
+    "operatorRecords": 130,
+    "mappedOperatorRecords": 97,
+    "boardableVisits": 415,
+    "mappedBoardableVisits": 374,
+    "byDirection": [
+      {
+        "routeId": 4001,
+        "directionId": 1,
+        "boardable": 39,
+        "mapped": 37
+      },
+      {
+        "routeId": 4001,
+        "directionId": 2,
+        "boardable": 40,
+        "mapped": 38
+      },
+      {
+        "routeId": 4002,
+        "directionId": 1,
+        "boardable": 29,
+        "mapped": 23
+      },
+      {
+        "routeId": 4002,
+        "directionId": 2,
+        "boardable": 30,
+        "mapped": 24
+      },
+      {
+        "routeId": 4003,
+        "directionId": 1,
+        "boardable": 30,
+        "mapped": 25
+      },
+      {
+        "routeId": 4003,
+        "directionId": 2,
+        "boardable": 32,
+        "mapped": 25
+      },
+      {
+        "routeId": 4004,
+        "directionId": 1,
+        "boardable": 24,
+        "mapped": 23
+      },
+      {
+        "routeId": 4004,
+        "directionId": 2,
+        "boardable": 25,
+        "mapped": 23
+      },
+      {
+        "routeId": 4005,
+        "directionId": 1,
+        "boardable": 32,
+        "mapped": 30
+      },
+      {
+        "routeId": 4005,
+        "directionId": 2,
+        "boardable": 31,
+        "mapped": 29
+      },
+      {
+        "routeId": 4007,
+        "directionId": 1,
+        "boardable": 53,
+        "mapped": 49
+      },
+      {
+        "routeId": 4007,
+        "directionId": 2,
+        "boardable": 50,
+        "mapped": 48
+      }
+    ]
+  }
+}
