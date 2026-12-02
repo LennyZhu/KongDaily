@@ -3,14 +3,16 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { AppState } from 'react-native';
 
 import {
-  forecastFeed, observationFeed, warningDetailsFeed, warningSummaryFeed, weatherRetryInterval, type WeatherFeed,
+  forecastFeed, observationFeed, warningDetailsFeed, warningSummaryFeed, uvFeed, regionalTemperatureFeed, type WeatherFeed,
 } from '@/weather-data';
 import {
   forecastDaysForDisplay, forecastStaleAge, hasOtherLanguageWeatherText, weatherHideAge, weatherStaleAge, type WeatherLocale,
 } from '@/weather';
+import { regionalStaleAge } from '@/weather-regional';
+import { currentUv, reportUv, uvMaxAge, uvNextBoundary, uvOpening } from '@/weather-uv';
 import { warningMaxAge, warningStatus } from '@/weather-warnings';
 
-function useWeatherFeed<Report>(feed: WeatherFeed<Report>, locale: WeatherLocale, poll = true) {
+function useWeatherFeed<Report>(feed: WeatherFeed<Report>, locale: WeatherLocale, poll = true, enabled = true) {
   const { hydrated, entries } = useSyncExternalStore(feed.subscribe, feed.getState, feed.getState);
   const [now, setNow] = useState(Date.now);
   const [active, setActive] = useState(false);
@@ -25,6 +27,7 @@ function useWeatherFeed<Report>(feed: WeatherFeed<Report>, locale: WeatherLocale
       const current = ++generation;
       clearTimeout(timer);
       setNow(Date.now());
+      if (!enabled) return;
       void feed.refresh(locale, () => focused.current && generation === current).then(() => {
         if (generation === current && focused.current && AppState.currentState === 'active') {
           setNow(Date.now());
@@ -52,15 +55,16 @@ function useWeatherFeed<Report>(feed: WeatherFeed<Report>, locale: WeatherLocale
       clearTimeout(timer);
       subscription.remove();
     };
-  }, [feed, locale, poll]));
+  }, [feed, locale, poll, enabled]));
 
   const entry = entries[locale];
-  const retryAt = (entry.attemptedAt ?? 0) + weatherRetryInterval;
+  const retryAt = feed.nextManualCheck(locale, now);
   return {
     hydrated, entries, entry, now, active, setNow, retryAt,
     failure: entry.failure, refreshing: Boolean(entry.refreshing),
-    canRefresh: active && hydrated && !entry.refreshing && now >= retryAt,
+    canRefresh: enabled && active && hydrated && !entry.refreshing && now >= retryAt,
     refresh: () => {
+      if (!enabled) return;
       setNow(Date.now());
       void feed.refresh(locale, () => focused.current, true).then(() => {
         if (focused.current) setNow(Date.now());
@@ -105,9 +109,40 @@ export function useWeather(locale: WeatherLocale) {
   useWeatherDeadline(active, nextDeadline, setNow);
 
   return {
-    report, raw, stale, now, failure, refreshing, canRefresh, refresh,
+    report, raw, stale, now, failure, refreshing, canRefresh, refresh, receivedAt: snapshot?.fetchedAt,
     loading: !hydrated || (!raw && !failure),
     languageFallback: Boolean(snapshot && (snapshot.locale !== locale || hasOtherLanguageWeatherText(snapshot.report, locale))),
+  };
+}
+
+export function useUv(weather: ReturnType<typeof useWeather>) {
+  const now = Date.now();
+  const fromReport = reportUv(weather.raw);
+  const hasReport = currentUv(fromReport, now);
+  const fallback = useWeatherFeed(uvFeed, 'en', true, !hasReport && !weather.loading);
+  const snapshot = fallback.entry.snapshot;
+  const reading = hasReport ? fromReport : currentUv(snapshot?.report, now) ? snapshot?.report : undefined;
+  const at = reading?.observedAt;
+  useWeatherDeadline(fallback.active, Math.min(uvNextBoundary(now), at === undefined ? Infinity : at + uvMaxAge), fallback.setNow);
+  const daytime = uvOpening(now) === now;
+  return {
+    reading, receivedAt: hasReport ? weather.receivedAt : snapshot?.fetchedAt,
+    failure: daytime && !hasReport ? fallback.failure : undefined,
+    loading: daytime && !reading && (weather.loading || fallback.refreshing || !fallback.hydrated),
+    refresh: fallback.refresh,
+  };
+}
+
+export function useRegionalTemperatures() {
+  const feed = useWeatherFeed(regionalTemperatureFeed, 'en');
+  const report = feed.entry.snapshot?.report;
+  const deadlines = report?.readings.flatMap(({ observedAt }) =>
+    [observedAt, observedAt + regionalStaleAge, observedAt + weatherHideAge]) ?? [];
+  useWeatherDeadline(feed.active, Math.min(Infinity, ...deadlines.filter(time => time > feed.now),
+    feed.retryAt > feed.now ? feed.retryAt : Infinity), feed.setNow);
+  return {
+    report, now: feed.now, failure: feed.failure, refreshing: feed.refreshing, canRefresh: feed.canRefresh, refresh: feed.refresh,
+    loading: !feed.hydrated || (!report && !feed.failure),
   };
 }
 

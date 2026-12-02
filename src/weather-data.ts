@@ -1,6 +1,8 @@
 import { AppState } from 'react-native';
 
 import { getDatabase } from '@/database';
+import { parseRegionalTemperatures, regionalCsvUrl, regionalInterval } from '@/weather-regional';
+import { parseUvCsv, uvCsvUrl, uvInterval, uvOpening } from '@/weather-uv';
 import {
   forecastApiType, hongKongForecastDay, parseForecastReport, parseWeatherReport, weatherApiType, type WeatherLocale,
 } from '@/weather';
@@ -26,23 +28,29 @@ class WeatherRequestError extends Error {
   }
 }
 
-async function requestWeather<Report>(apiType: WeatherApiType, locale: WeatherLocale, signal: AbortSignal,
-  parse: (payload: unknown) => Report | undefined) {
+async function requestWeather<Report>(url: string, signal: AbortSignal,
+  parse: (payload: unknown) => Report | undefined, csv: boolean) {
   const controller = new AbortController();
   const cancel = () => controller.abort();
   if (signal.aborted) cancel();
   else signal.addEventListener('abort', cancel);
   let timedOut = false;
-  const timeout = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, requestTimeout);
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timeout = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+      reject(new WeatherRequestError('timeout'));
+    }, requestTimeout);
+  });
   let payload: string;
   try {
-    const response = await fetch(`${baseUrl}?dataType=${apiType}&lang=${locale === 'en' ? 'en' : 'tc'}`,
-      { signal: controller.signal });
-    if (!response.ok) throw new WeatherRequestError('http');
-    payload = await response.text();
+    const download = async () => {
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) throw new WeatherRequestError('http');
+      return response.text();
+    };
+    payload = await Promise.race([download(), deadline]);
   } catch (error) {
     if (signal.aborted || error instanceof WeatherRequestError) throw error;
     if (timedOut) throw new WeatherRequestError('timeout');
@@ -57,16 +65,16 @@ async function requestWeather<Report>(apiType: WeatherApiType, locale: WeatherLo
 
   let json: unknown;
   try {
-    json = JSON.parse(payload);
+    json = csv ? payload : JSON.parse(payload);
   } catch {
     throw new WeatherRequestError('json');
   }
   const report = parse(json);
   if (!report) throw new WeatherRequestError('invalid');
-  return { report, payload };
+  return { report, payload: csv ? JSON.stringify(payload) : payload };
 }
 
-async function saveSnapshot(apiType: WeatherApiType, locale: WeatherLocale, fetchedAt: number,
+async function saveSnapshot(apiType: string, locale: WeatherLocale, fetchedAt: number,
   officialTime: number | undefined, payload: string) {
   const db = await getDatabase();
   await db.runAsync(
@@ -79,10 +87,14 @@ async function saveSnapshot(apiType: WeatherApiType, locale: WeatherLocale, fetc
   );
 }
 
-function createWeatherFeed<Report>(apiType: WeatherApiType, parse: (payload: unknown) => Report | undefined, {
+function createWeatherFeed<Report>(apiType: WeatherApiType | 'hko-uv-15min' | 'hko-regional-temperature', parse: (payload: unknown) => Report | undefined, {
   officialTime, isUsable, interval = refreshInterval, verifyOnLaunch = false, checkBy,
+  manualInterval, csvUrl, openAt,
 }: {
-  officialTime?: (report: Report) => number;
+  officialTime?: (report: Report) => number | undefined;
+  manualInterval?: number;
+  csvUrl?: string;
+  openAt?: (now: number) => number;
   isUsable?: (report: Report, now: number) => boolean;
   interval?: number;
   verifyOnLaunch?: boolean;
@@ -135,8 +147,17 @@ function createWeatherFeed<Report>(apiType: WeatherApiType, parse: (payload: unk
     const checks = [lastFetch, attemptedAt ?? 0].filter((value) => value <= now);
     const scheduled = Math.max(0, ...checks) + interval;
     const deadline = snapshot?.verified && checkBy ? checkBy(snapshot.report, snapshot.fetchedAt) : Infinity;
-    return (attemptedAt ?? 0) < deadline
+    const next = (attemptedAt ?? 0) < deadline
       ? Math.min(scheduled, Math.max(deadline, (attemptedAt ?? 0) + weatherRetryInterval)) : scheduled;
+    return openAt?.(Math.max(now, next)) ?? next;
+  }
+
+  function nextManualCheck(locale: WeatherLocale, now: number) {
+    const entry = state.entries[locale];
+    const last = manualInterval === undefined ? entry.attemptedAt
+      : Math.max(entry.attemptedAt ?? 0, entry.snapshot?.fetchedAt ?? 0);
+    const next = (last !== undefined && last <= now ? last : 0) + (manualInterval ?? weatherRetryInterval);
+    return openAt?.(Math.max(now, next)) ?? next;
   }
 
   async function refresh(locale: WeatherLocale, canStart: () => boolean, manual = false) {
@@ -146,7 +167,7 @@ function createWeatherFeed<Report>(apiType: WeatherApiType, parse: (payload: unk
     if (existing) return existing;
     const now = Date.now();
     const attempt = state.entries[locale].attemptedAt;
-    const due = manual ? (attempt !== undefined && attempt <= now ? attempt : 0) + weatherRetryInterval : nextCheck(locale, now);
+    const due = manual ? nextManualCheck(locale, now) : nextCheck(locale, now);
     if (now < due) return;
 
     const controller = new AbortController();
@@ -156,7 +177,8 @@ function createWeatherFeed<Report>(apiType: WeatherApiType, parse: (payload: unk
     change(locale, { refreshing: true, attemptedAt: now });
     const work = (async () => {
       try {
-        const { report, payload } = await requestWeather(apiType, locale, controller.signal, parse);
+        const url = csvUrl ?? `${baseUrl}?dataType=${apiType}&lang=${locale === 'en' ? 'en' : 'tc'}`;
+        const { report, payload } = await requestWeather(url, controller.signal, parse, Boolean(csvUrl));
         if (controller.signal.aborted) return;
         const prior = state.entries[locale].snapshot;
         const officialUpdateTime = officialTime?.(report);
@@ -191,7 +213,7 @@ function createWeatherFeed<Report>(apiType: WeatherApiType, parse: (payload: unk
     return () => { listeners.delete(listener); };
   }
 
-  return { subscribe, getState: () => state, refresh, nextCheck };
+  return { subscribe, getState: () => state, refresh, nextCheck, nextManualCheck };
 }
 
 export type WeatherFeed<Report> = ReturnType<typeof createWeatherFeed<Report>>;
@@ -215,4 +237,20 @@ export const warningSummaryFeed = createWeatherFeed(warningSummaryApiType, parse
 export const warningDetailsFeed = createWeatherFeed(warningDetailsApiType, parseWarningDetails, {
   interval: warningCheckInterval,
   verifyOnLaunch: true,
+});
+
+export const uvFeed = createWeatherFeed('hko-uv-15min', parseUvCsv, {
+  officialTime: (report) => report.observedAt,
+  interval: uvInterval,
+  manualInterval: uvInterval,
+  csvUrl: uvCsvUrl,
+  openAt: uvOpening,
+});
+
+export const regionalTemperatureFeed = createWeatherFeed('hko-regional-temperature', parseRegionalTemperatures, {
+  officialTime: (report) => report.observedAt,
+  isUsable: (report, now) => report.observedAt <= now,
+  interval: regionalInterval,
+  manualInterval: regionalInterval,
+  csvUrl: regionalCsvUrl,
 });

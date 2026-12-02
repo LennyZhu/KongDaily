@@ -12,21 +12,17 @@ import {
   formatWeatherTime, primaryWeather, weatherCondition, weatherDatasetUrl, weatherStaleAge,
   weatherTermsUrl,
 } from '@/weather';
-import { useForecast, useWeather } from '@/weather-hooks';
+import { useForecast, useUv, useWeather } from '@/weather-hooks';
+import { uvDatasetUrl, uvLevel } from '@/weather-uv';
 
 export default function WeatherScreen() {
   const { copy, locale } = useLanguage();
   const router = useRouter();
   const labels = copy.weather;
   const weather = useWeather(locale);
-  const [showStations, setShowStations] = useState(false);
+  const uv = useUv(weather);
   const [showRainfall, setShowRainfall] = useState(false);
-  const temps = weather.report?.temperature;
   const rain = weather.report?.rainfall;
-  const temperatures = temps?.readings ?? [];
-  const { temperature } = primaryWeather(weather.report);
-  const regionalPreview = temperatures.filter((reading) => reading !== temperature).slice(0, 2);
-  const shownTemperatures = showStations || temperatures.length <= 2 ? temperatures : regionalPreview;
   const fullTime = (time: number) => formatWeatherTime(time, locale, true);
 
   function openOfficial(url: string) {
@@ -35,37 +31,21 @@ export default function WeatherScreen() {
 
   return (
     <Screen hasHeader contentStyle={styles.screen}>
-      <ObservationCard weather={weather} />
+      <ObservationCard weather={weather} onRefresh={() => { weather.refresh(); uv.refresh(); }} />
 
       <WeatherWarningLink />
 
       <ForecastPreview onOpen={() => router.push('/weather/forecast')} />
 
+      <UvSection uv={uv} />
+
       <View style={styles.section}>
-        <View style={styles.sectionHeading}>
-          <AppText variant="homeHeading" accessibilityRole="header" style={styles.grow}>{labels.temperatures}</AppText>
-          <AppText variant="caption" tone="muted" style={styles.sideLabel}>{labels.stationData}</AppText>
-        </View>
-        {temps && <AppText variant="brandSubtitle" tone="muted">{labels.observed(fullTime(temps.recordTime))}</AppText>}
-        <View style={styles.panel}>
-          {shownTemperatures.length === 0 && <AppText variant="detail" tone="muted" style={styles.empty}>{labels.noValue}</AppText>}
-          {shownTemperatures.map(({ place, value }, index) => (
-            <View key={place} style={[styles.listRow, index > 0 && styles.separator]}>
-              <AppText variant="detail" style={styles.grow}>{place}</AppText>
-              <AppText variant="homeCardTitle" style={styles.number}>{value}°C</AppText>
-            </View>
-          ))}
-          {temperatures.length > 2 && (
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: showStations }}
-              onPress={() => setShowStations((shown) => !shown)}
-              style={({ pressed }) => [styles.listRow, styles.separator, pressed && styles.pressed]}>
-              <AppText variant="detail" tone="primary" style={styles.grow}>
-                {showStations ? labels.showLess : labels.showStations(temperatures.length)}
-              </AppText>
-              <Icon name={showStations ? 'chevron.up' : 'chevron.down'} size={13} />
-            </Pressable>
-          )}
-        </View>
+        <AppText variant="homeHeading" accessibilityRole="header">{labels.temperatures}</AppText>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/weather/regional')}
+          style={({ pressed }) => [styles.panel, styles.listRow, pressed && styles.pressed]}>
+          <AppText variant="detail" tone="primary" style={styles.grow}>{labels.regional.open}</AppText>
+          <Icon name="chevron.right" size={13} />
+        </Pressable>
       </View>
 
       <View style={styles.section}>
@@ -104,6 +84,11 @@ export default function WeatherScreen() {
           style={({ pressed }) => [styles.sourceLink, pressed && styles.pressed]}>
           <AppText variant="detail" tone="primary" style={styles.linkText}>{labels.attribution}</AppText>
           <Icon name="arrow.up.right" size={13} />
+        </Pressable>
+        <Pressable accessibilityRole="link" onPress={() => openOfficial(uvDatasetUrl(locale))}
+          style={({ pressed }) => [styles.sourceLink, pressed && styles.pressed]}>
+          <AppText variant="brandSubtitle" tone="primary" style={styles.linkText}>{labels.uvDetail.source}</AppText>
+          <Icon name="arrow.up.right" size={12} />
         </Pressable>
         <AppText variant="brandSubtitle" tone="muted" style={styles.center}>{labels.ownership}</AppText>
         <AppText variant="brandSubtitle" tone="muted" style={styles.center}>{labels.hongKongTime}</AppText>
@@ -164,12 +149,40 @@ function ForecastPreview({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-function ObservationCard({ weather }: { weather: ReturnType<typeof useWeather> }) {
+const uvColors = { low: '#387544', moderate: '#bd8d16', high: '#b75719', veryHigh: '#b5303c', extreme: '#75459d' };
+
+function UvSection({ uv }: { uv: ReturnType<typeof useUv> }) {
+  const { copy: { weather }, locale } = useLanguage();
+  const labels = weather.uvDetail;
+  const reading = uv.reading;
+  const level = reading?.value === undefined ? undefined : uvLevel(reading.value);
+  const hint = level === 'low' ? labels.low : level === 'veryHigh' || level === 'extreme' ? labels.extraProtection : labels.protection;
+
+  return <View style={styles.section}>
+    <AppText variant="homeHeading" accessibilityRole="header">{weather.uv}</AppText>
+    <View style={[styles.panel, styles.uvPanel]} accessibilityLiveRegion="polite">
+      {level && reading ? <>
+        <View accessible accessibilityLabel={`${weather.uv} ${reading.value} · ${labels.levels[level]}`} style={styles.uvReading}>
+          <View accessible={false} style={[styles.uvIndicator, { backgroundColor: uvColors[level] }]} />
+          <AppText variant="title" style={styles.number}>{reading.value}</AppText>
+          <AppText variant="detail" style={styles.grow}>{labels.levels[level]}</AppText>
+        </View>
+        <AppText variant="detail">{hint}</AppText>
+        {reading.observedAt !== undefined && <AppText variant="caption" tone="muted">
+          {[reading.place, weather.observed(formatWeatherTime(reading.observedAt, locale, true))].filter(Boolean).join(' · ')}
+        </AppText>}
+      </> : <AppText variant="detail" tone={uv.failure ? 'error' : 'muted'}>
+        {uv.failure ? weather.issues[uv.failure] : uv.loading ? weather.loading : labels.noObservation}
+      </AppText>}
+      {level && uv.failure && <AppText variant="caption" tone="error" accessibilityRole="alert">{weather.issues[uv.failure]}</AppText>}
+    </View>
+  </View>;
+}
+
+function ObservationCard({ weather, onRefresh }: { weather: ReturnType<typeof useWeather>; onRefresh: () => void }) {
   const { copy, locale } = useLanguage();
   const labels = copy.weather;
   const { temperature, humidity } = primaryWeather(weather.report);
-  const uvGroup = weather.report?.uv;
-  const uv = uvGroup?.readings[0];
   const [icon, condition] = weatherCondition(weather.report?.icons[0]);
   const time = (timestamp: number, full = weather.stale) => formatWeatherTime(timestamp, locale, full);
   const temperatureTime = weather.raw?.temperature?.recordTime;
@@ -187,7 +200,7 @@ function ObservationCard({ weather }: { weather: ReturnType<typeof useWeather> }
         <Pressable accessibilityRole="button" accessibilityLabel={weather.failure ? labels.retry : labels.refresh}
           accessibilityHint={weather.canRefresh || weather.refreshing ? undefined : labels.retryWait}
           accessibilityState={{ disabled: !weather.canRefresh, busy: weather.refreshing }} disabled={!weather.canRefresh}
-          onPress={weather.refresh}
+          onPress={onRefresh}
           style={({ pressed }) => [styles.refresh, !weather.canRefresh && styles.refreshDisabled, pressed && styles.pressed]}>
           {weather.refreshing ? <ActivityIndicator color={colors.onPrimary} size="small" />
             : <Icon name="arrow.clockwise" size={19} color={colors.onPrimary} />}
@@ -216,16 +229,9 @@ function ObservationCard({ weather }: { weather: ReturnType<typeof useWeather> }
         <WeatherMetric label={labels.humidity} value={humidity ? `${humidity.value}%` : labels.noValue}
           note={humidity && weather.report?.humidity
             ? labels.humidityObservation(humidity.place, time(weather.report.humidity.recordTime)) : undefined} />
-        <WeatherMetric label={labels.uv} value={uv ? String(uv.value) : labels.noValue} qualifier={uv?.intensity} />
         <WeatherMetric label={labels.temperatureTime}
           value={temperatureTime === undefined ? labels.noValue : time(temperatureTime)} />
       </View>
-      {uv && uvGroup && (
-        <AppText variant="brandSubtitle" tone="onPrimaryMuted">
-          {[labels.uvAt(uv.place), uvGroup.period, uvGroup.recordTime !== undefined ? time(uvGroup.recordTime) : undefined]
-            .filter(Boolean).join(' · ')}
-        </AppText>
-      )}
       {weather.raw && (
         <AppText variant="brandSubtitle" tone="onPrimaryMuted">{labels.updated(time(weather.raw.updateTime, true))}</AppText>
       )}
@@ -238,13 +244,12 @@ function ObservationCard({ weather }: { weather: ReturnType<typeof useWeather> }
   );
 }
 
-function WeatherMetric({ label, value, qualifier, note }: { label: string; value: string; qualifier?: string; note?: string }) {
+function WeatherMetric({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <View style={styles.metric}>
       <AppText variant="caption" tone="onPrimaryMuted">{label}</AppText>
       <AppText variant="title" tone="onPrimary" style={styles.number}>
         {value}
-        {qualifier && <AppText variant="caption" tone="onPrimaryMuted">{` ${qualifier}`}</AppText>}
       </AppText>
       {note && <AppText variant="brandSubtitle" tone="onPrimaryMuted">{note}</AppText>}
     </View>
@@ -254,8 +259,6 @@ function WeatherMetric({ label, value, qualifier, note }: { label: string; value
 const styles = StyleSheet.create({
   screen: { gap: space.lg },
   section: { gap: space.sm },
-  sectionHeading: { flexDirection: 'row', alignItems: 'baseline', gap: space.sm },
-  sideLabel: { maxWidth: '38%', textAlign: 'right' },
   grow: { flex: 1, minWidth: 0 },
   hero: { padding: space.lg, gap: space.sm, overflow: 'hidden', borderRadius: radius.largeCard },
   heroHeading: { flexDirection: 'row', alignItems: 'center', gap: space.md },
@@ -278,6 +281,9 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, borderRadius: radius.largeCard,
     backgroundColor: colors.surface, overflow: 'hidden',
   },
+  uvPanel: { padding: space.md, gap: space.xs },
+  uvReading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  uvIndicator: { width: 5, height: 20, borderRadius: radius.pill },
   forecastHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   forecastLink: { minHeight: touchTarget, maxWidth: '51%', flexDirection: 'row', alignItems: 'center', gap: space.xs },
   forecastRight: { flexShrink: 1, textAlign: 'right' },

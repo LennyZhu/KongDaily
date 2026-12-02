@@ -64,6 +64,18 @@ function time(value: unknown) {
   return parsed;
 }
 
+export function numericObservation(value: unknown) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+  if (typeof value !== 'string' || !/^-?\d+(?:\.\d+)?$/.test(value.trim())) return;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+export function hkoCsvTime(text: string) {
+  if (!/^\d{12}$/.test(text)) return;
+  return time(`${text.slice(0, 4)}-${text.slice(4, 6)}-${text.slice(6, 8)}T${text.slice(8, 10)}:${text.slice(10, 12)}:00+08:00`);
+}
+
 export { record as weatherRecord, string as weatherString, time as weatherTimestamp };
 
 function readings<T extends { place: string }>(group: unknown, parse: (row: Record<string, unknown>) => T | undefined) {
@@ -99,7 +111,7 @@ export function parseWeatherReport(payload: unknown): WeatherReport | undefined 
   const uvGroup = record(root.uvindex);
   const uvReadings = readings(uvGroup, (row) => {
     const place = string(row.place);
-    const value = number(row.value, 0);
+    const value = number(numericObservation(row.value), 0);
     return place && value !== undefined ? { place, value, intensity: string(row.desc) } : undefined;
   });
   const uv = uvReadings.length

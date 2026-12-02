@@ -45,6 +45,11 @@ function RootStack() {
         headerStyle: { backgroundColor: colors.tintedBackground },
         headerShadowVisible: false,
       }} />
+      <Stack.Screen name="weather/regional" options={{
+        title: copy.weather.temperatures,
+        headerStyle: { backgroundColor: colors.tintedBackground },
+        headerShadowVisible: false,
+      }} />
       <Stack.Screen name="weather/warnings" options={{
         title: copy.weather.warning.title,
         headerStyle: { backgroundColor: colors.tintedBackground },
