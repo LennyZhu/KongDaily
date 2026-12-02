@@ -280,6 +280,7 @@ async function verify() {
   stubs['@/components/home-favorite-gmb'] = { HomeFavoriteGmb: 'HomeFavoriteGmb' };
   stubs['@/railway-favorite-hooks'] = { useRailwayFavorites: () => ({ items: railwayItems, status: 'ready' }) };
   stubs['@/home-ferry-clock'] = { useHomeFerryClock: () => 0 };
+  stubs['@/tram-favorites'] = { useTramFavorites: () => ({ items: [], status: 'ready' }) };
   stubs['@/ferry-favorites'] = { useFerryFavorites: () => ({ items: [], status: 'ready' }) };
   stubs['@/gmb-favorites'] = { useGmbFavorites: () => ({ items: gmbItems, status: 'ready' }) };
   stubs['@/home-transport-pins'] = {

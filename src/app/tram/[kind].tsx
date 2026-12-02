@@ -7,6 +7,9 @@ import { tramRouteHref, tramStopHref } from '@/global-search-navigation';
 import { useLanguage } from '@/language';
 import { colors, radius, space, touchTarget } from '@/theme';
 import { tramDirectionLabel } from '@/tram-direction';
+import { TramFavoriteAction, TramStopFavoriteActions } from '@/components/tram-favorite-action';
+import { tramFavoriteForVisit } from '@/tram-favorite-identity';
+import { useHomeTransitRouter } from '@/home-transit-intent';
 import { TramArrivals } from '@/components/tram-arrivals';
 import { tramEtaTargets, tramEtaVisit } from '@/tram-eta-mapping';
 import { tramEtaPreviewEnabled, tramFeatureEnabled } from '@/tram-feature';
@@ -78,10 +81,12 @@ function TramRouteDetail({ route, initialDirection, selectedVisit }: {
   route: TramRoute; initialDirection: TramDirection; selectedVisit?: TramVisit;
 }) {
   const { copy: { tram }, locale } = useLanguage();
-  const router = useRouter();
+  const router = useHomeTransitRouter();
+  const plainRouter = useRouter();
   const [direction, setDirection] = useState(initialDirection);
   const { visits } = direction;
   const selected = selectedVisit?.directionId === direction.directionId ? selectedVisit : undefined;
+  const favorite = selected && tramFavoriteForVisit(selected);
   const selectedEta = selected && tramEtaPreviewEnabled ? tramEtaVisit(selected) : undefined;
   const closed = [...new Set(visits.map(({ stopId }) => stopId))].flatMap((stopId) => {
     const status = getTramStopServiceStatus(stopId);
@@ -109,7 +114,9 @@ function TramRouteDetail({ route, initialDirection, selectedVisit }: {
       {closed.map(({ stopId, status }) => <ServiceNotice key={stopId} status={status}
         title={stopId === 99313 ? tram.shekTongTsuiClosure : undefined} />)}
       {selected && <View style={[styles.panel, styles.selected]}>
-        <AppText variant="detail" tone="primary">{tram.chosenStop} · {selected.stopSequence}</AppText>
+        {favorite ? <TramFavoriteAction favorite={favorite} stop={selected.stop} leading={
+          <AppText variant="detail" tone="primary" style={styles.selectedLabel}>{tram.chosenStop} · {selected.stopSequence}</AppText>
+        } /> : <AppText variant="detail" tone="primary">{tram.chosenStop} · {selected.stopSequence}</AppText>}
         <StopNames stop={selected.stop} />
       </View>}
       {selected && tramEtaPreviewEnabled && <TramArrivals key={selected.key} targets={selectedEta ? [selectedEta] : []} context="route" />}
@@ -121,7 +128,7 @@ function TramRouteDetail({ route, initialDirection, selectedVisit }: {
             return (
               <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: key === selected?.key }}
                 style={({ pressed }) => [styles.row, index > 0 && styles.divider, key === selected?.key && styles.selected, pressed && styles.pressed]}
-                onPress={() => router.push(tramStopHref(stopId))}>
+                onPress={() => (pickDrop === 1 || state === 'temporarily_closed' ? plainRouter : router).push(tramStopHref(stopId))}>
                 <AppText variant="detail" tone="muted" style={styles.order}>{stopSequence}</AppText>
                 <View style={styles.rowCopy}>
                   <StopNames stop={stop} />
@@ -142,7 +149,8 @@ function TramRouteDetail({ route, initialDirection, selectedVisit }: {
 
 function TramStopDetail({ stop }: { stop: TramStop }) {
   const { copy: { tram }, locale } = useLanguage();
-  const router = useRouter();
+  const router = useHomeTransitRouter();
+  const plainRouter = useRouter();
   const status = getTramStopServiceStatus(stop.stopId) ?? { serviceStatus: 'unknown' };
   const serviceLink = status.serviceStatus === 'active' && status.notice ? {
     label: stop.stopId === 99313 ? tram.serviceResumptionNotice : tram.officialNotice,
@@ -162,7 +170,7 @@ function TramStopDetail({ stop }: { stop: TramStop }) {
       return (
         <Pressable key={visit.key} accessibilityRole="button"
           accessibilityLabel={`${canBoard ? tram.boardingRoutes : tram.visitInformation} · ${route.localizedRouteNames[locale]} · ${tramDirectionLabel(direction, tram, locale)} · ${tram.towards(terminus)} · ${tram.pickDrop[visit.pickDrop]}`}
-          onPress={() => router.push(tramRouteHref(route.routeId, visit))}
+          onPress={() => (canBoard ? router : plainRouter).push(tramRouteHref(route.routeId, visit))}
           style={({ pressed }) => [styles.row, index > 0 && styles.divider, pressed && styles.pressed]}>
           <View style={styles.rowCopy}>
             <AppText variant="homeCardTitle">{route.localizedRouteNames[locale]}</AppText>
@@ -180,7 +188,9 @@ function TramStopDetail({ stop }: { stop: TramStop }) {
     <Screen hasHeader>
       <View style={styles.stopIntro}>
         <PageHeading title={stop.localizedStopNames[locale]} description={stop.localizedStopNames[locale === 'en' ? 'zh-HK' : 'en']} />
-        <OfficialLink mapLink label={tram.openMap} url={`https://maps.apple.com/?ll=${stop.latitude},${stop.longitude}&q=${encodeURIComponent(stop.localizedStopNames[locale])}`} />
+        <TramStopFavoriteActions stop={stop} mapAction={
+          <OfficialLink mapLink label={tram.openMap} url={`https://maps.apple.com/?ll=${stop.latitude},${stop.longitude}&q=${encodeURIComponent(stop.localizedStopNames[locale])}`} />
+        } />
         {status.serviceStatus === 'temporarily_closed' && <ServiceNotice status={status} />}
         {tramEtaPreviewEnabled && status.serviceStatus !== 'temporarily_closed' && <TramArrivals targets={tramEtaTargets(stop.stopId)} context="stop" />}
       </View>
@@ -239,7 +249,8 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: colors.pressed },
   selected: { backgroundColor: colors.tint },
   action: { minHeight: touchTarget, minWidth: touchTarget, flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  mapAction: { alignSelf: 'flex-end', maxWidth: '100%' },
+  mapAction: { marginStart: 'auto', maxWidth: '100%' },
+  selectedLabel: { flexGrow: 1, flexShrink: 1 },
   fit: { flexShrink: 1 },
   empty: { padding: space.md },
 });

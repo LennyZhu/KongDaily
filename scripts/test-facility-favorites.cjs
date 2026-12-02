@@ -20,7 +20,7 @@ const encodeIndex = (index) => JSON.stringify({ ...index, recordsSha256: digest(
   (_key, value) => value && typeof value === 'object' && !Array.isArray(value)
     ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, value[key]])) : value)) });
 
-function loadApp(file, { failAfterV8 = false, failAfterV9 = false, failAfterV10 = false, failAfterV11 = false, failAfterV12 = false, failAfterV13 = false, failAfterV14 = false, changeCatalog, registry, beforeQuery, stubs = {} } = {}) {
+function loadApp(file, { failAfterV8 = false, failAfterV9 = false, failAfterV10 = false, failAfterV11 = false, failAfterV12 = false, failAfterV13 = false, failAfterV14 = false, failAfterV15 = false, changeCatalog, registry, beforeQuery, stubs = {} } = {}) {
   const loaded = new Map();
   let connection;
   function databaseAdapter(db, afterExec) {
@@ -67,6 +67,10 @@ function loadApp(file, { failAfterV8 = false, failAfterV9 = false, failAfterV10 
             if (failAfterV13 && sql.includes('PRAGMA user_version = 13')) {
               failAfterV13 = false; throw new Error('Injected failure after v13 DDL');
             }
+            if (failAfterV15 && sql.includes('PRAGMA user_version = 15')) {
+              failAfterV15 = false;
+              throw new Error('Injected failure after v15 DDL');
+            }
             if (failAfterV14 && sql.includes('PRAGMA user_version = 14')) {
               failAfterV14 = false;
               throw new Error('Injected failure after v14 DDL');
@@ -93,6 +97,7 @@ function loadApp(file, { failAfterV8 = false, failAfterV9 = false, failAfterV10 
     const testExports = {
       'app/(tabs)/nearby': 'FacilityListRow',
       'components/facility-selection-card': 'FacilitySummary',
+      'components/home-favorite-tram': 'HomeTramArrivals',
       'app/(tabs)/saved': 'SavedBuses, SavedFacilities, SavedRailways, SavedMinibuses, TransportFavoriteActions',
       'app/light-rail/[kind]': 'LightRailStationServices, LightRailRouteStops',
       'app/mtr/[kind]': 'MtrLineStations',
@@ -127,7 +132,7 @@ function loadApp(file, { failAfterV8 = false, failAfterV9 = false, failAfterV10 
 }
 
 function legacyColumns(rows) {
-  return rows.map((row) => { const { direction_id, ferry_id, ...old } = row; return Object.assign(Object.create(null), old); });
+  return rows.map((row) => { const { direction_id, ferry_id, tram_id, ...old } = row; return Object.assign(Object.create(null), old); });
 }
 
 function version(db) {
@@ -167,7 +172,7 @@ function inspectV7Data(file) {
     const tables = db.prepare(`SELECT name, sql FROM sqlite_schema
       WHERE type IN ('table', 'trigger', 'index') AND sql IS NOT NULL
         AND name NOT IN ('facility_favorites', 'railway_favorites', 'home_transport_pins', 'remove_home_bus_pin', 'remove_home_railway_pin',
-          'gmb_favorites', 'ferry_favorites', 'preserve_ferry_identity', 'remove_home_ferry_pin', 'home_pin_v11_orphans', 'remove_home_gmb_pin', 'require_home_pin_target',
+          'gmb_favorites', 'ferry_favorites', 'tram_favorites', 'remove_home_tram_pin', 'preserve_tram_identity', 'preserve_ferry_identity', 'remove_home_ferry_pin', 'home_pin_v11_orphans', 'remove_home_gmb_pin', 'require_home_pin_target',
           'require_home_pin_reinsert', 'preserve_pinned_bus_id', 'preserve_pinned_railway_identity', 'preserve_pinned_gmb_id') ORDER BY name`).all();
     return [tables, tables.filter(({ sql }) => sql.startsWith('CREATE TABLE')).map(({ name }) =>
       db.prepare(`SELECT * FROM ${name} ORDER BY rowid`).all())];
@@ -240,7 +245,7 @@ async function test() {
   const fresh = join(scratch, 'fresh.db');
   const freshApp = loadApp(fresh);
   const freshDb = await freshApp.load('database').getDatabase();
-  assert.equal((await freshDb.getFirstAsync('PRAGMA user_version')).user_version, 14);
+  assert.equal((await freshDb.getFirstAsync('PRAGMA user_version')).user_version, 15);
   assert.equal(await freshApp.load('database').readLanguage(), 'system');
   freshApp.close();
 
@@ -270,7 +275,7 @@ async function test() {
   assert.equal(rolledBack.prepare("SELECT 1 FROM sqlite_schema WHERE name='facility_favorites'").get(), undefined);
   rolledBack.close();
   assert.deepEqual(inspectV7Data(file), before);
-  assert.equal((await (await db.getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 14);
+  assert.equal((await (await db.getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 15);
   assert.equal(await db.readLanguage(), 'en');
   assert.deepEqual(inspectV7Data(file), before);
 
@@ -1213,7 +1218,7 @@ async function testRailwayFavorites() {
   const hasText = (tree, value) => tree.some(({ props }) => props?.children === value || props?.title === value);
   try {
     const db = await app.load('database').getDatabase();
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 14);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 15);
     assert.deepEqual(await db.getAllAsync('SELECT * FROM facility_favorites'), originalFacilities);
     const oldBus = await app.load('bus-favorites').readBusFavorites();
     assert.equal(oldBus[0].id, 'legacy-bus');
@@ -1894,7 +1899,7 @@ async function testHomePinMigration() {
     const store = migrated.load('home-transport-pins');
     assert.deepEqual(await store.readHomePins(), order);
     const db = new DatabaseSync(file);
-    assert.equal(version(db), 14);
+    assert.equal(version(db), 15);
     assert.deepEqual(['bus_favorites', 'railway_favorites'].map((table) => legacyColumns(db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all())), before);
     db.close();
     if (count === 1) {
@@ -1978,7 +1983,7 @@ async function testMinibusV11Migration() {
       assert.deepEqual(await store.readHomePins(), valid);
       const database = await app.load('database').getDatabase();
       const check = new DatabaseSync(file);
-      assert.equal(version(check), 14);
+      assert.equal(version(check), 15);
       assert.deepEqual(readOriginal(check), original);
       check.close();
       assert.deepEqual((await database.getAllAsync('SELECT position FROM home_transport_pins ORDER BY position')).map(({ position }) => position), [1, 2]);
@@ -2120,7 +2125,7 @@ async function testPublishedV8Upgrade() {
       assert.equal((await app.load('bus-favorites').readBusFavorites()).length, 3);
       assert.deepEqual(await app.load('gmb-favorites').listGmbFavorites(), []);
       const after = new DatabaseSync(file);
-      assert.equal(version(after), 14);
+      assert.equal(version(after), 15);
       assert.deepEqual(select(after), before);
       assert.equal(after.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
       after.close();
@@ -2166,7 +2171,7 @@ async function testV12FourPins() {
   const upgraded = loadApp(file);
   const database = await upgraded.load('database').getDatabase();
   const check = new DatabaseSync(file);
-  assert.equal(version(check), 14);
+  assert.equal(version(check), 15);
   assert.deepEqual(contents(check), before);
   check.close();
   const store = upgraded.load('home-transport-pins');
@@ -2207,6 +2212,7 @@ async function testHomeAddTransit() {
   let app;
   const stubs = {
     '@/hkkf-preview': { hkkfPreviewEnabled: true },
+    '@/tram-feature': { tramFeatureEnabled: true },
     react: {
       useRef(initial) { return slots[cursor++] ??= { current: initial }; },
       useState(initial) {
@@ -2359,6 +2365,20 @@ async function testHomeAddTransit() {
     assert.equal((await pins.readHomePins()).length, 4);
     await ferry.setFerryFavorite(inbound, false);
     assert.deepEqual(await pins.readHomePins(), beforePins);
+    const tramStore = app.load('tram-favorites');
+    const [tram] = app.load('tram-favorite-identity').tramFavoriteOptions(99139);
+    intent = undefined; slots = [];
+    await render(tram, false).save();
+    assert.equal(tramStore.useTramFavorites().items.length, 0);
+    await tramStore.setTramFavorite(tram, true);
+    intent = 'add-home-transit'; slots = [];
+    const tramShortcut = ui.HomeTransitPinAction({ action: render(tram, true), saved: true });
+    elements(tramShortcut).find(({ type }) => type === 'Pressable').props.onPress();
+    await pins.waitForTransportFavoriteWrites();
+    assert.equal((await pins.readHomePins()).at(-1).id, tram.id);
+    assert.equal(render(tram, true).message, app.load('i18n').messages.en.homeAddTransit.pinned);
+    await tramStore.setTramFavorite(tram, false);
+    assert.deepEqual(await pins.readHomePins(), beforePins);
     intent = undefined;
     app.close();
     const restarted = loadApp(file);
@@ -2404,7 +2424,7 @@ async function testV13RailDirections() {
     const pins = app.load('home-transport-pins');
     const hooks = app.load('railway-favorite-hooks');
     const legacy = await repo.listRailwayFavorites();
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 14);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 15);
     assert.equal(legacy.length, 4);
     assert.ok(legacy.every((favorite) => !favorite.directionId));
     assert.deepEqual((await db.getAllAsync('SELECT direction_id FROM railway_favorites')).map((row) => row.direction_id), Array(4).fill('legacy'));
@@ -2469,7 +2489,7 @@ async function testV13RailDirections() {
       await reopened.setRailwayFavorite(up, false);
       assert.ok((await reopened.listRailwayFavorites()).some((favorite) => reopened.railwayFavoriteId(favorite) === reopened.railwayFavoriteId(down)));
       assert.ok(!(await restarted.load('home-transport-pins').readHomePins()).some((pin) => pins.homePinKey(pin) === pins.homePinKey(up)));
-      assert.equal((await (await restarted.load('database').getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 14);
+      assert.equal((await (await restarted.load('database').getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 15);
     } finally { restarted.close(); }
     console.log('PASS: exact v12→v13, atomic rollback, explicit directions, legacy compatibility/conversion/duplicate merge, pin slots/order, single-direction removal and restart');
   } finally { app.close(); }
@@ -2499,7 +2519,7 @@ async function testFerryPreferencesV14() {
   `);
   const oldTables = ['user_settings', 'bus_favorites', 'railway_favorites', 'gmb_favorites', 'home_transport_pins'];
   const oldData = (db) => oldTables.map((table) => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()
-    .map(({ ferry_id, ...row }) => row));
+    .map(({ ferry_id, tram_id, ...row }) => row));
   const before = oldData(seed);
   seed.close();
   const broken = loadApp(file, { failAfterV14: true });
@@ -2518,7 +2538,7 @@ async function testFerryPreferencesV14() {
   } });
   const db = await app.load('database').getDatabase();
   const upgraded = new DatabaseSync(file);
-  assert.equal(version(upgraded), 14);
+  assert.equal(version(upgraded), 15);
   assert.deepEqual(oldData(upgraded), before);
   upgraded.close();
   const pins = app.load('home-transport-pins');
@@ -2614,10 +2634,221 @@ async function testFerryPreferencesV14() {
   console.log('PASS: exact v13 upgrade and rollback, eight ferry identities, saved-only at capacity, atomic pin failure, mixed reorder, disabled reservations and restart');
 }
 
+async function testTramPreferencesV15() {
+  const file = join(scratch, 'tram-v15.db');
+  const prior = execFileSync('git', ['show', 'bd67ead:src/database.ts'], { cwd: root, encoding: 'utf8' });
+  const historical = [...prior.matchAll(/transaction\.execAsync\(`([^\x60]+)`\)/g)].map(match => match[1]);
+  assert.equal(historical.length, 14);
+  assert.deepEqual(sqlFromSource.slice(0, 14), historical);
+  const seed = new DatabaseSync(file);
+  seed.exec(historical.join('\n'));
+  seed.exec(`
+    INSERT INTO user_settings VALUES (1, 'en');
+    INSERT INTO bus_favorites (id,source,route_number,direction,stop_id,stop_seq,repeated_stop,
+      station_zh,station_en,destination_zh,destination_en,created_at,updated_at)
+      VALUES ('bus','citybus','1','outbound','000001',1,0,'站','Stop','終點','End',1,1);
+    INSERT INTO railway_favorites VALUES
+      ('mtr','ISL','ADM','legacy','港島綫','Island Line','金鐘','Admiralty',1,1),
+      ('light_rail','610','380','2','610','610','洪水橋','Hung Shui Kiu',1,1);
+    INSERT INTO gmb_favorites VALUES ('2009246:2:3:10',2009246,2,3,10,'KLN','2','站','Stop','總站','End',1);
+    INSERT INTO ferry_favorites (id,operator_id,route_id,direction_id,created_at)
+      VALUES ('hkkf:route:3:outbound','hkkf',3,'outbound',1);
+    INSERT INTO home_transport_pins (position,mode,bus_id) VALUES (1,'bus','bus');
+    INSERT INTO home_transport_pins (position,mode,line_id,station_id,direction_id) VALUES (2,'mtr','ISL','ADM','legacy');
+    INSERT INTO home_transport_pins (position,mode,ferry_id) VALUES (3,'ferry','hkkf:route:3:outbound');
+  `);
+  const legacy = db => ['user_settings', 'bus_favorites', 'railway_favorites', 'gmb_favorites', 'ferry_favorites', 'home_transport_pins']
+    .map(table => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all().map(({ tram_id, ...row }) => row));
+  const before = legacy(seed);
+  seed.close();
+
+  const broken = loadApp(file, { failAfterV15: true });
+  await assert.rejects(broken.load('database').getDatabase(), /v15 DDL/);
+  const restored = new DatabaseSync(file);
+  assert.equal(version(restored), 14);
+  assert.deepEqual(legacy(restored), before);
+  assert.equal(restored.prepare("SELECT 1 FROM sqlite_schema WHERE name='tram_favorites'").get(), undefined);
+  restored.close();
+
+  const gate = { tramFeatureEnabled: true };
+  const stubs = { '@/tram-feature': gate, '@/hkkf-preview': { hkkfPreviewEnabled: true },
+    react: { useEffect() {}, useSyncExternalStore: (_subscribe, get) => get() } };
+  let failPin = false;
+  const app = loadApp(file, { stubs, beforeQuery(sql) {
+    if (failPin && sql.startsWith('INSERT INTO home_transport_pins')) throw Error('Injected tram pin failure');
+  } });
+  const db = await app.load('database').getDatabase();
+  const upgraded = new DatabaseSync(file);
+  assert.equal(version(upgraded), 15);
+  assert.deepEqual(legacy(upgraded), before);
+  upgraded.close();
+  const pins = app.load('home-transport-pins');
+  const store = app.load('tram-favorites');
+  const id = app.load('tram-favorite-identity');
+  const tram = app.load('tram-static');
+  const [west] = id.tramFavoriteOptions(99139);
+  assert.equal(id.tramFavoriteTarget(west).locCode, '76W');
+  const visits = tram.getTramBoardingVisitsForStop(west.stopId);
+  assert.ok(new Set(visits.map(visit => visit.routeId)).size > 1);
+  assert.deepEqual(new Set(visits.map(visit => id.tramFavoriteForVisit(visit).id)), new Set([west.id]));
+  const [east] = id.tramFavoriteOptions(99240);
+  assert.equal(id.tramFavoriteTarget(east).direction, 'eastbound');
+  assert.notEqual(west.id, east.id);
+  assert.equal(tram.getTramStop(99140).localizedStopNames['zh-HK'], tram.getTramStop(99212).localizedStopNames['zh-HK']);
+  assert.notEqual(id.tramFavoriteOptions(99140)[0].id, id.tramFavoriteOptions(99212)[0].id);
+  const candidates = [
+    { key: 'west-verified', locCode: '76W', direction: 'westbound' },
+    { key: 'east-verified', locCode: '76E', direction: 'eastbound' },
+  ];
+  const split = loadApp(':memory:', { stubs: { '@/tram-eta-mapping': {
+    tramEtaTargets: () => candidates,
+    tramEtaVisit: visit => visit.key === visits[0].key ? candidates[0] : candidates[1],
+  } } }).load('tram-favorite-identity');
+  const choices = split.tramFavoriteOptions(west.stopId);
+  assert.equal(choices.length, 2);
+  assert.notEqual(choices[0].id, choices[1].id);
+  assert.deepEqual(choices.map(split.tramFavoriteTarget), candidates);
+  assert.equal(split.tramFavoriteTarget(west), undefined, 'An older stop-only favorite cannot guess a new binding');
+  assert.equal(split.tramFavoriteForVisit(visits[0]).id, choices[0].id);
+  const [chaiWan] = id.tramFavoriteOptions(99101);
+  assert.equal(id.tramFavoriteTarget(chaiWan).locCode, '02W');
+  const chaiWanVisits = tram.getTramBoardingVisitsForStop(99101);
+  assert.deepEqual(chaiWanVisits.map(visit => visit.routeId).sort(), [4001, 4002, 4007]);
+  assert.equal(await store.setTramFavorite(chaiWan, true), 'ok');
+  assert.ok(chaiWanVisits.every(visit => store.useTramFavorites().items.some(item => item.id === id.tramFavoriteForVisit(visit).id)));
+  assert.equal(await store.setTramFavorite(id.tramFavoriteForVisit(chaiWanVisits[0]), false), 'ok');
+  assert.deepEqual(store.useTramFavorites().items, []);
+  const [happyValley] = id.tramFavoriteOptions(99304);
+  assert.ok(happyValley);
+  assert.equal(id.tramFavoriteTarget(happyValley), undefined);
+  const [terminus] = id.tramFavoriteOptions(99313);
+  assert.equal(id.tramFavoriteTarget(terminus).locCode, 'WST');
+  const dropOff = tram.getTramVisitsForStop(99304).find(visit => visit.pickDrop === 1);
+  assert.ok(dropOff);
+  assert.equal(id.tramFavoriteForVisit(dropOff), undefined);
+  assert.equal(await store.setTramFavorite(id.tramFavorite(99999), true, true), 'failed');
+
+  failPin = true;
+  assert.equal(await store.setTramFavorite(west, true, true), 'failed');
+  assert.equal(await db.getFirstAsync('SELECT 1 FROM tram_favorites WHERE id = ?', west.id), null);
+  assert.equal((await pins.readHomePins()).length, 3);
+  failPin = false;
+  assert.deepEqual(await Promise.all([
+    store.setTramFavorite(west, true, true), store.setTramFavorite(west, true, true),
+    store.setTramFavorite(east, true, true),
+  ]), ['ok', 'ok', 'limit']);
+  assert.equal((await db.getAllAsync('SELECT id FROM tram_favorites')).length, 2);
+  assert.deepEqual((await pins.readHomePins()).map(pin => pin.mode), ['bus','mtr','ferry','tram']);
+  await assert.rejects(db.runAsync("INSERT INTO home_transport_pins (position, mode, tram_id) VALUES (5, 'tram', ?)", east.id), /CHECK/);
+  assert.equal(await store.setTramFavorite(happyValley, true), 'ok');
+  assert.equal(await pins.changeHomePin({ type: 'unpin', pin: west }), 'ok');
+  assert.ok(await db.getFirstAsync('SELECT 1 FROM tram_favorites WHERE id = ?', west.id));
+  assert.equal(await pins.changeHomePin({ type: 'pin', pin: happyValley }), 'ok');
+  assert.equal(await pins.changeHomePin({ type: 'move', pin: happyValley, step: -1 }), 'ok');
+  app.close();
+
+  const restarted = loadApp(file, { stubs });
+  const restartedPins = restarted.load('home-transport-pins');
+  const restartedStore = restarted.load('tram-favorites');
+  await restartedStore.loadTramFavorites();
+  assert.deepEqual(new Set(restartedStore.useTramFavorites().items.map(f => f.id)), new Set([west.id, east.id, happyValley.id]));
+  assert.deepEqual((await restartedPins.readHomePins()).map(pin => pin.mode), ['bus','mtr','tram','ferry']);
+  gate.tramFeatureEnabled = false;
+  assert.deepEqual(restartedStore.useTramFavorites().items, []);
+  assert.equal(restartedPins.isVisibleHomePin(happyValley), false);
+  assert.equal(await restartedStore.setTramFavorite(happyValley, false), 'failed');
+  assert.equal(await restartedPins.changeHomePin({ type: 'unpin', pin: happyValley }), 'failed');
+  assert.equal(await restartedPins.changeHomePin({ type: 'pin', pin: { mode: 'gmb', id: '2009246:2:3:10' } }), 'limit');
+  gate.tramFeatureEnabled = true;
+  assert.equal(await restartedStore.setTramFavorite(happyValley, false), 'ok');
+  assert.deepEqual((await restartedPins.readHomePins()).map(pin => pin.mode), ['bus','mtr','ferry']);
+  assert.equal((await (await restarted.load('database').getDatabase()).getAllAsync('PRAGMA foreign_key_check')).length, 0);
+  restarted.close();
+  console.log('PASS: exact v14 upgrade, v15 rollback, tram identity, Web-free static fallback, concurrent shared pin limit, restart and hidden pin reservations');
+}
+
+async function testTramHomeCard() {
+  let locale = 'en';
+  const gate = { tramFeatureEnabled: true, tramEtaPreviewEnabled: true };
+  const routes = [], readModes = [], registrations = [];
+  let status = 'ready';
+  let closed = false;
+  const original = loadApp(':memory:').load('tram-static');
+  const app = loadApp(':memory:', { stubs: {
+    '@/language': { useLanguage: () => ({ locale, copy: app.load('i18n').messages[locale] }) },
+    'expo-router': { useRouter: () => ({ push: href => routes.push(href) }) },
+    'react-native': { View: 'View', Pressable: 'Pressable', StyleSheet: { create: value => value, hairlineWidth: 1 } },
+    '@/components/ui': { AppText: 'AppText', Icon: 'Icon', EmptyState: 'EmptyState' },
+    '@/components/saved-bus-ui': { savedBusStyles: { card: {} } },
+    '@/tram-feature': gate,
+    '@/tram-static': { ...original, getTramStopServiceStatus: stopId => closed && stopId === 99313
+      ? { serviceStatus: 'temporarily_closed' } : original.getTramStopServiceStatus(stopId) },
+    '@/home-eta-refresh': { useHomeEtaRegistration: (register, refresh) => { registrations.push(register); register(refresh); } },
+    '@/tram-eta-hooks': { useTramEta: (target, options) => {
+      readModes.push({ target, options });
+      const receivedAt = Date.parse('2026-12-02T23:59:00+08:00');
+      const near = { status: 'live', destination: 'Kennedy Town', minutes: 4, arrivalAt: receivedAt + 4 * 60_000 };
+      const departure = { status: 'scheduledDeparture', destination: 'North Point', scheduledDepartureAt: receivedAt + 120_000 };
+      return { result: { status, receivedAt, entries: [near, near, departure, near] }, refresh: async () => {} };
+    } },
+  } });
+  const { HomeFavoriteTram, HomeTramArrivals } = app.load('components/home-favorite-tram');
+  const identity = app.load('tram-favorite-identity');
+  const [terminus] = identity.tramFavoriteOptions(99313);
+  const [staticOnly] = identity.tramFavoriteOptions(99304);
+  const [chaiWan] = identity.tramFavoriteOptions(99101);
+  const registerRefresh = (refresh) => { assert.equal(typeof refresh, 'function'); };
+  const printed = tree => elements(tree).filter(node => node.type === 'AppText').map(node => node.props.children).flat().join(' ');
+  for (locale of ['en', 'zh-HK']) {
+    const copy = app.load('i18n').messages[locale].tram;
+    const card = HomeFavoriteTram({ favorite: terminus, registerRefresh });
+    const cardNodes = elements(card);
+    assert.ok(cardNodes.some(({ props }) => props.name === 'chevron.right'));
+    assert.ok(cardNodes.some(({ props }) => props.style?.borderTopWidth === 1));
+    assert.ok(printed(card).includes(`WST · ${copy.eastbound}`));
+    const directionalName = HomeFavoriteTram({ favorite: chaiWan, registerRefresh });
+    assert.ok(printed(directionalName).includes('02W'));
+    assert.ok(!printed(directionalName).includes(`02W · ${copy.westbound}`));
+    card.props.onPress();
+    assert.deepEqual(routes.at(-1), { pathname: '/tram/[kind]', params: { kind: 'stop', id: '99313' } });
+    const registered = elements(card).find(node => node.type === HomeTramArrivals);
+    assert.ok(registered);
+    const rendered = HomeTramArrivals(registered.props);
+    const predictions = elements(rendered).filter(node => node.props.accessible);
+    assert.equal(predictions.length, 3);
+    assert.equal(predictions[0].props.children[1].props.variant, 'homeCardTitle');
+    assert.equal(predictions[2].props.children[1].props.variant, 'detail');
+    assert.equal(new Set(predictions.map(node => node.key)).size, 3);
+    assert.ok(printed(rendered).includes(copy.eta.minutes(4)));
+    assert.ok(printed(rendered).includes(copy.eta.scheduled + ' 2026-12-03 00:01'));
+    assert.deepEqual(readModes.at(-1).options, { manualOnly: true });
+    assert.equal(readModes.at(-1).target.locCode, 'WST');
+    assert.equal(registrations.at(-1), registerRefresh);
+    status = 'stale';
+    assert.equal(printed(HomeTramArrivals(registered.props)), copy.eta.stale);
+    status = 'noForecast';
+    assert.equal(printed(HomeTramArrivals(registered.props)), copy.eta.noForecast);
+    status = 'ready';
+    assert.ok(printed(HomeFavoriteTram({ favorite: staticOnly, registerRefresh })).includes(copy.eta.homeUnsupported));
+    assert.equal(elements(HomeFavoriteTram({ favorite: staticOnly, registerRefresh })).some(node => node.type === HomeTramArrivals), false);
+    gate.tramEtaPreviewEnabled = false;
+    assert.equal(elements(HomeFavoriteTram({ favorite: terminus, registerRefresh })).some(node => node.type === HomeTramArrivals), false);
+    gate.tramEtaPreviewEnabled = true;
+  }
+  closed = true;
+  assert.equal(identity.tramFavoriteOptions(99313).length, 0);
+  assert.equal(identity.tramFavoriteTarget(terminus), undefined);
+  assert.ok(printed(HomeFavoriteTram({ favorite: terminus, registerRefresh })).includes(app.load('i18n').messages[locale].tram.status.temporarily_closed));
+  assert.equal(elements(HomeFavoriteTram({ favorite: terminus, registerRefresh })).some(node => node.type === HomeTramArrivals), false);
+  console.log('PASS: rendered Home tram cards, duplicate source rows, three forecasts, cross-date planned departure, disabled and closed fixtures');
+}
+
 test().then(testNearbyFavoriteButtons).then(testSavedFacilityIntegration).then(testRouteStopQuickFavorite).then(testRailwayFavorites).then(testHomePinMigration).then(testMinibusV11Migration)
   .then(testHomeAddTransit)
   .then(testV13RailDirections)
   .then(testFerryPreferencesV14)
+  .then(testTramPreferencesV15)
+  .then(testTramHomeCard)
   .then(testV12FourPins)
   .then(testPublishedV8Upgrade)
   .then(() => console.log('PASS: registry, SQLite v11, facility favorites, nearby bilingual filters, bus and railway favorites and shared Home pins'))

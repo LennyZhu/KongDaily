@@ -18,6 +18,7 @@ function StopArrivals({ target, context }: { target: TramEtaTarget; context: Arr
   const message = loading ? labels.loading : status === 'stale' ? labels.stale : status === 'unreliable' ? labels.unreliable
     : result?.reason === 'timeout' ? labels.timeout : result?.reason === 'rateLimited' ? labels.rateLimited
       : status === 'noForecast' ? labels.noForecast : status && status !== 'ready' ? labels.unavailable : undefined;
+  const showStaleSummary = status === 'stale' && !loading;
   const receivedDay = result ? formatHongKongTime(result.receivedAt).slice(0, 10) : '';
   const time = (at: number) => {
     const text = formatHongKongTime(at);
@@ -30,7 +31,7 @@ function StopArrivals({ target, context }: { target: TramEtaTarget; context: Arr
     <View style={styles.heading}>
       <View style={styles.copy}>
         <AppText variant="title" accessibilityRole="header">{context === 'stop' ? labels.stopTitle : labels.title}</AppText>
-        <AppText variant="detail">{context === 'stop' ? labels.stopCode(target.locCode) : labels.stationCode(target.locCode)} · {target.direction === 'eastbound' ? tram.eastbound : tram.westbound}</AppText>
+        <AppText variant="detail">{labels.stopCode(target.locCode)} · {target.direction === 'eastbound' ? tram.eastbound : tram.westbound}</AppText>
       </View>
       <Pressable onPress={refresh} disabled={loading} accessibilityRole="button" accessibilityLabel={labels.refresh}
         accessibilityState={{ disabled: loading, busy: loading }} style={styles.refresh}>
@@ -50,10 +51,13 @@ function StopArrivals({ target, context }: { target: TramEtaTarget; context: Arr
       const text = outdated ? labels.stale : entry.status === 'live' ? labels.minutes(entry.minutes!)
         : entry.status === 'due' ? labels.due : entry.status === 'arrived' ? labels.arrived
           : entry.status === 'scheduledDeparture' ? `${labels.scheduled} ${time(entry.scheduledDepartureAt!)}` : labels.unreliable;
+      const destinationText = name ? tram.towards(name) : labels.unreliable;
+      const rowStatus = entry.status === 'unreliable' ? labels.unreliable : labels.stale;
       return <View key={`${identity}:${occurrence}`} style={[styles.row, i > 0 && styles.divider,
-        i === 0 && styles.firstPrediction, i === result.entries.length - 1 && styles.lastPrediction]} accessible>
-        <AppText variant="body" style={styles.copy}>{name ? tram.towards(name) : labels.unreliable}</AppText>
-        <AppText variant={emphasize ? 'title' : 'detail'} tone={emphasize ? 'primary' : 'muted'} style={styles.time}>{text}</AppText>
+        i === 0 && styles.firstPrediction, i === result.entries.length - 1 && styles.lastPrediction]} accessible
+        accessibilityLabel={showStaleSummary ? `${destinationText} · ${rowStatus}` : undefined}>
+        <AppText variant="body" style={styles.copy}>{destinationText}</AppText>
+        <AppText variant={emphasize ? 'title' : 'detail'} tone={emphasize ? 'primary' : 'muted'} style={styles.time}>{showStaleSummary ? '—' : text}</AppText>
       </View>;
     })}</View>}
     {result && result.entries.length > 0 && <AppText variant="caption" tone="muted">{labels.received(time(result.receivedAt))} · {locale === 'en' ? 'Hong Kong time' : '香港時間'}</AppText>}

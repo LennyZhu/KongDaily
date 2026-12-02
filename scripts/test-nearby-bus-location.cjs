@@ -34,7 +34,7 @@ function mount(t, {
   failExternalLink = false,
   permission = granted, servicesEnabled = true, appState = 'active', locale = 'zh-HK', transport = false,
   lastKnownPosition = null, initialRadius = 500, intent, delayCatalogue = false, offlineCatalogue = false, failBusNearby = false, mtrDetail, lightRailDetail, gmbDetail,
-  ferryPreview = false, development = ferryPreview, ferryDetail, ferryNow = Date.parse('2026-11-23T00:01:00+08:00'), ferryResponse, tramDetail, tramEnabled = false, tramEtaEnabled = false, tramEtaResponse, tramEtaNow = Date.parse('2026-12-01T15:12:20.994Z'), unavailableTram = false, tramStatuses, tramNoBoarding = false, failTramNearby = false,
+  ferryPreview = false, development = ferryPreview, ferryDetail, ferryNow = Date.parse('2026-11-23T00:01:00+08:00'), ferryResponse, tramDetail, tramEnabled = false, tramEtaEnabled = false, tramEtaResponse, tramEtaNow = Date.parse('2026-12-01T15:12:20.994Z'), unavailableTram = false, tramStatuses, tramNoBoarding = false, failTramNearby = false, tramSaved = new Map(),
 } = {}) {
   const events = new EventEmitter();
   const requests = [];
@@ -63,6 +63,7 @@ function mount(t, {
   let etaNow = 0;
   const ferryStartedAt = ferryNow;
   const ferrySaved = new Map();
+  const tramFavoriteWrites = [];
   let dismissals = 0;
   let catalogueReads = 0;
   let finishCatalogue;
@@ -167,7 +168,7 @@ function mount(t, {
     },
     'expo-router': {
       useRouter: () => ({ push: (href) => routes.push(href) }),
-      useLocalSearchParams: () => mtrDetail ?? lightRailDetail ?? gmbDetail ?? ferryDetail ?? tramDetail ?? { intent },
+      useLocalSearchParams: () => mtrDetail ?? lightRailDetail ?? gmbDetail ?? ferryDetail ?? (tramDetail ? { intent, ...tramDetail } : { intent }),
       useFocusEffect: (effect) => load(require.resolve('expo-router/build/useFocusEffect')).useFocusEffect(effect),
     },
     './link/useLoadedNavigation': { useOptionalNavigation: () => navigation },
@@ -183,7 +184,20 @@ function mount(t, {
         return 'ok';
       },
     },
-    '@/components/home-transit-save': { HomeTransitPinAction: () => null, useHomeTransitSave: () => ({ enabled: false, busy: false }) },
+    '@/tram-favorites': {
+      useTramFavorites: () => ({ items: [...tramSaved.values()], status: 'ready' }),
+      setTramFavorite: async (favorite, saved, pin = false) => {
+        tramFavoriteWrites.push({ favorite, saved, pin });
+        if (saved) tramSaved.set(favorite.id, favorite); else tramSaved.delete(favorite.id);
+        dirty = true;
+        return 'ok';
+      },
+    },
+    '@/components/home-transit-save': {
+      HomeTransitPinAction: () => null,
+      useHomeTransitSave: (favorite) => ({ enabled: favorite?.mode === 'tram' && intent === 'add-home-transit', busy: false,
+        save: () => mocks['@/tram-favorites'].setTramFavorite(favorite, true, true) }),
+    },
     '@/components/railway-favorite-action': {
       RailwayStationHeading: ({ title, description }) => ({ type: 'PageHeading', props: { title, description } }),
       FavoriteButton: ({ label, accessibilityLabel, selected, onPress, busy }) => ({
@@ -534,7 +548,7 @@ function mount(t, {
     calls, labels, landmarks, requests, queries, routes, settings, alerts, openedLinks, settle, press, shows, unmount, findAction,
     visibleElements, renderFilters: (props) => source('components/ui').Filters(props),
     transportCopy: copy.transport, tramCopy: copy.tram, busCopy: copy.bus, mtrCopy: copy.mtr, lightRailCopy: copy.lightRail,
-    tramEtaPaths, ferryPaths, ferryCopy: copy.ferry,
+    tramFavoriteWrites, tramEtaPaths, ferryPaths, ferryCopy: copy.ferry,
     setFerryTime(value) { ferryNow = Date.parse(value); }, savedGmb, gmbPaths, gmbCopy: copy.minibus, catalogueRoutes, theme: source('theme'),
     mtr: () => source('mtr-static'),
     lightRail: () => source('light-rail-static'),
@@ -2950,7 +2964,8 @@ test('Tram closed and unverified stops have distinct copy and official links; st
   assert.ok(!unknown.shows(unknown.tramCopy.status.unknown));
   assert.ok(unknown.shows(unknown.tramCopy.staticStopNote));
   assert.ok(!unknown.shows(unknown.tramCopy.status.temporarily_closed));
-  const routes = unknown.visibleElements().filter(({ type, props }) => type === 'Pressable' && props.accessibilityRole === 'button');
+  const routes = unknown.visibleElements().filter(({ type, props }) => type === 'Pressable' && props.accessibilityRole === 'button'
+    && [unknown.tramCopy.boardingRoutes, unknown.tramCopy.visitInformation].some(label => props.accessibilityLabel?.startsWith(label)));
   assert.equal(routes.length, 4);
   routes.find(({ props }) => props.accessibilityLabel?.includes(unknown.tramCopy.boardingRoutes)).props.onPress();
   const params = unknown.routes.at(-1).params;
@@ -3619,10 +3634,12 @@ for (const locale of ['zh-HK', 'en']) {
     p.press(p.tramCopy.eta.refresh);await p.settle();assert.equal(p.tramEtaPaths.length,1,'manual refresh respects fresh cache spacing');
     for(let i=0;i<91;i++)p.tickEta();await p.settle(); // Render aging is normally ticked by the interval.
     p.appState('background');p.appState('active');await p.settle();assert.equal(p.tramEtaPaths.length,1,'foreground is not an automatic poll');
-    assert.ok(p.shows(p.tramCopy.eta.stale));
+    assert.equal(p.visibleElements().filter(({ props }) => props.children === p.tramCopy.eta.stale).length, 1);
+    assert.ok(tramForecastRows(p).length > 1);
     for (const row of tramForecastRows(p)) {
       const status = row.props.children[1].props;
-      assert.equal(status.children, p.tramCopy.eta.stale);
+      assert.equal(status.children, '—');
+      assert.equal(row.props.accessibilityLabel, `${row.props.children[0].props.children} · ${p.tramCopy.eta.stale}`);
       assert.equal(status.variant, 'detail');
       assert.equal(status.tone, 'muted');
     }
@@ -3633,6 +3650,7 @@ for (const locale of ['zh-HK', 'en']) {
     const p=mount(t,{tramEnabled:true,tramEtaEnabled:true,tramDetail:{kind:'route',id:'4001',directionId:'1',stopId:'99139',stopSequence:String(seq)},locale});
     await p.settle();assert.equal(p.tramEtaPaths.length,1);assert.ok(p.shows(p.tramCopy.eta.title));
     assert.ok(!p.shows(p.tramCopy.eta.stopTitle));assert.ok(p.shows(p.tramCopy.eta.scope));
+    assert.ok(p.visibleElements().some(({ props }) => [props.children].flat().join('') === `${p.tramCopy.eta.stopCode('76W')} · ${p.tramCopy.westbound}`));
     assert.equal(p.tramCopy.eta.scope, locale==='en'?'Predictions include all destinations served at this stop, not just this route.':'顯示此站所有目的地的電車預報，不限於本路線。');
     p.directionFilters().onSelect('2');await p.settle();assert.equal(p.tramEtaPaths.length,1);assert.ok(!p.shows(p.tramCopy.eta.title));
     p.directionFilters().onSelect('1');await p.settle();assert.equal(p.tramEtaPaths.length,1,'same station uses shared cache');
@@ -3770,7 +3788,13 @@ test('Tram stop map sits below both names and keeps Apple Maps and failure handl
     assert.equal(action.props.accessibilityLabel, label);
     assert.equal(action.props.accessibilityRole, 'link');
     assert.ok(action.props.accessibilityHint);
-    assert.equal(style.alignSelf, 'flex-end');
+    assert.equal(style.marginStart, 'auto');
+    const actionRow = page.visibleElements().find(({ props }) => Array.isArray(props.children)
+      && props.children.some(child => child?.props?.accessibilityLabel === label));
+    assert.equal(actionRow.props.style.flexWrap, 'wrap');
+    const bookmark = actionRow.props.children.find(child => child?.props?.accessibilityState?.selected === false);
+    assert.ok(bookmark);
+    assert.ok(bookmark.props.style({ pressed: false })[0].minHeight >= 44);
     assert.ok(style.minHeight >= 44 && style.minWidth >= 44);
     assert.deepEqual(action.props.children.flat().filter(child => child.props?.name).map(child => child.props.name), ['mappin', 'arrow.up.right']);
     const nodes = page.visibleElements();
@@ -3951,4 +3975,71 @@ test('Nearby tram and All keep the disruption warning on affected routes', async
     assert.ok(elements.some(({ props }) => props.children === warning && props.tone === 'error'));
     assert.ok(elements.some(({ props }) => props.accessibilityLabel?.includes(warning)));
   }
+});
+
+test('tram detail saves a physical boarding stop, preserves the scoped Home add intent, and excludes alighting-only visits', async t => {
+  for (const locale of ['zh-HK', 'en']) {
+    const copy = locale === 'zh-HK' ? { save: '收藏', saved: '已收藏' } : { save: 'Save', saved: 'Saved' };
+    const page = mount(t, { tramEnabled: true, tramDetail: { kind: 'stop', id: '99139' }, locale });
+    await page.settle();
+    const bookmark = page.findAction(copy.save);
+    assert.equal(bookmark.props.accessibilityState.selected, false);
+    assert.ok(bookmark.props.style({ pressed: false })[0].minHeight >= 44);
+    bookmark.props.onPress();
+    await page.settle();
+    assert.deepEqual(page.tramFavoriteWrites.map(write => [write.favorite.id, write.saved, write.pin]), [['td:tram:stop:99139', true, false]]);
+    assert.equal(page.findAction(copy.saved).props.accessibilityState.selected, true);
+    page.press(copy.saved);
+    await page.settle();
+    assert.equal(page.tramFavoriteWrites.at(-1).saved, false);
+    assert.equal(page.tramEtaPaths.length, 0);
+  }
+  const added = mount(t, { tramEnabled: true, tramDetail: { kind: 'stop', id: '99139' }, locale: 'en', intent: 'add-home-transit' });
+  await added.settle();
+  const boarding = added.visibleElements().find(({ type, props }) => type === 'Pressable' &&
+    props.accessibilityLabel?.startsWith(added.tramCopy.boardingRoutes));
+  boarding.props.onPress();
+  const routeParams = added.routes.at(-1).params;
+  assert.equal(routeParams.intent, 'add-home-transit');
+  const route = mount(t, { tramEnabled: true, tramDetail: routeParams, locale: 'en', intent: routeParams.intent });
+  await route.settle();
+  route.press('Save');
+  await route.settle();
+  assert.deepEqual(route.tramFavoriteWrites.map(write => [write.favorite.id, write.pin]), [['td:tram:stop:99139', true]]);
+  const terminal = mount(t, { tramEnabled: true, tramDetail: { kind: 'stop', id: '99304' }, locale: 'en', intent: 'add-home-transit' });
+  await terminal.settle();
+  const dropOff = terminal.visibleElements().find(({ type, props }) => type === 'Pressable' &&
+    props.accessibilityLabel?.startsWith(terminal.tramCopy.visitInformation));
+  dropOff.props.onPress();
+  const dropOffRoute = terminal.routes.at(-1).params;
+  assert.equal(dropOffRoute.intent, undefined);
+  const excluded = mount(t, { tramEnabled: true, tramDetail: dropOffRoute, locale: 'en' });
+  await excluded.settle();
+  assert.equal(excluded.visibleElements().some(({ props }) => props.accessibilityLabel?.startsWith('Save ·')), false);
+});
+
+test('Chai Wan Road 02W shares its bookmark across stop detail and every mapped route', async t => {
+  const tramSaved = new Map();
+  const shared = { tramSaved, tramEnabled: true, locale: 'en' };
+  const stop = mount(t, { ...shared, tramDetail: { kind: 'stop', id: '99101' } });
+  await stop.settle();
+  stop.press('Save');
+  await stop.settle();
+  assert.deepEqual([...tramSaved.keys()], ['td:tram:stop:99101']);
+  for (const id of ['4001', '4002', '4007']) {
+    const route = mount(t, { ...shared, tramDetail: { kind: 'route', id, directionId: '1', stopId: '99101', stopSequence: '2' } });
+    await route.settle();
+    const bookmark = route.findAction('Saved');
+    assert.equal(bookmark.props.accessibilityState.selected, true);
+    const actionRow = route.visibleElements().find(({ props }) => Array.isArray(props.children)
+      && props.children.some(child => child?.props?.accessibilityLabel === bookmark.props.accessibilityLabel));
+    assert.equal(actionRow.props.style.flexWrap, 'wrap');
+    assert.ok(actionRow.props.children.some(child => [child?.props?.children].flat().join('') === `${route.tramCopy.chosenStop} · 2`));
+    if (id === '4007') route.press('Saved');
+    await route.settle();
+  }
+  assert.equal(tramSaved.size, 0);
+  const returned = mount(t, { ...shared, tramDetail: { kind: 'stop', id: '99101' } });
+  await returned.settle();
+  assert.equal(returned.findAction('Save').props.accessibilityState.selected, false);
 });

@@ -6,6 +6,8 @@ import { busFavoriteId, type BusVisitSummary } from '@/bus-favorites';
 import { setFerryFavorite, type FerryFavorite } from '@/ferry-favorites';
 import { setGmbFavorite, type GmbFavorite } from '@/gmb-favorites';
 import { homePinKey, useHomePins } from '@/home-transport-pins';
+import { setTramFavorite } from '@/tram-favorites';
+import type { TramFavorite } from '@/tram-favorite-identity';
 import { useHomeTransitIntent } from '@/home-transit-intent';
 import { useLanguage } from '@/language';
 import { saveRailwayToHome } from '@/railway-favorite-hooks';
@@ -13,7 +15,7 @@ import type { RailwayFavoriteIdentity } from '@/railway-favorites';
 import { AppText, Icon } from '@/components/ui';
 import { colors, space, touchTarget } from '@/theme';
 
-type HomeService = { mode: 'bus'; visit: BusVisitSummary } | RailwayFavoriteIdentity | GmbFavorite | FerryFavorite;
+type HomeService = { mode: 'bus'; visit: BusVisitSummary } | RailwayFavoriteIdentity | GmbFavorite | FerryFavorite | TramFavorite;
 
 export function useHomeTransitSave(service: HomeService, saved: boolean, allowManualPin = false) {
   const enabled = useHomeTransitIntent();
@@ -37,7 +39,8 @@ export function useHomeTransitSave(service: HomeService, saved: boolean, allowMa
       result = service.mode === 'bus'
         ? await changeBusFavorites({ type: 'save', visit: service.visit, pinToHome: true })
         : service.mode === 'gmb' ? await setGmbFavorite(service, true, true)
-          : service.mode === 'ferry' ? await setFerryFavorite(service, true, true) : await saveRailwayToHome(service);
+          : service.mode === 'ferry' ? await setFerryFavorite(service, true, true)
+            : service.mode === 'tram' ? await setTramFavorite(service, true, true) : await saveRailwayToHome(service);
     } catch { result = 'failed'; }
     pending.current = false;
     if (!active.current) return;

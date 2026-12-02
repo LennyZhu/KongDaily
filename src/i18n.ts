@@ -355,8 +355,9 @@ const zhHK = {
   },
   tram: {
     eta: {
+      homeUnsupported: '暫未支援實時預報', pullToRefresh: '下拉更新預報',
       staticNote: '路線及停靠資料為靜態資料，最新營運安排以營辦商公告為準。',
-      title: '此站到站預報', stationCode: (code: string) => `營辦商站牌 ${code}`,
+      title: '此站到站預報',
       stopTitle: '到站預報', stopCode: (code: string) => `站牌 ${code}`,
       scope: '顯示此站所有目的地的電車預報，不限於本路線。',
       loading: '正在查詢預報…', refresh: '更新電車到站預報', due: '即將到站', arrived: '已到站',
@@ -366,6 +367,8 @@ const zhHK = {
       minutes: (n: number) => `約 ${n} 分鐘`, received: (time: string) => `資料接收：${time}`,
       source: '香港電車到站資訊', reference: '預報只供參考，最新服務安排以營辦商公布為準。',
     },
+    savedHeading: '已收藏電車站', emptySaved: '未有收藏電車站', boardingStop: '上車站',
+    reservedPins: (count: number) => `有 ${count} 個首頁位置由暫未開放的收藏保留。`,
     search: '搜尋電車路線或車站',
     browseCatalogue: '查看全港路線及車站',
     browseNearby: '返回附近電車',
@@ -869,7 +872,7 @@ const zhHK = {
   },
   saved: {
     moreActions: '更多操作',
-    categories: { ferry: '渡輪', all: '全部', buses: '巴士', mtr: '港鐵', lightRail: '輕鐵', minibus: '專線小巴', places: '地點' },
+    categories: { tram: '電車', ferry: '渡輪', all: '全部', buses: '巴士', mtr: '港鐵', lightRail: '輕鐵', minibus: '專線小巴', places: '地點' },
     busSection: '常用巴士',
     empty: {
       all: '暫無收藏',
@@ -1297,8 +1300,9 @@ const en: typeof zhHK = {
   },
   tram: {
     eta: {
+      homeUnsupported: 'Live predictions not yet supported', pullToRefresh: 'Pull down to refresh predictions',
       staticNote: 'Route and stop patterns use static data. Check operator notices for current arrangements.',
-      title: 'Arrivals at this stop', stationCode: (code: string) => `Operator stop ${code}`,
+      title: 'Arrivals at this stop',
       stopTitle: 'Arrivals', stopCode: (code: string) => `Stop ${code}`,
       scope: 'Predictions include all destinations served at this stop, not just this route.',
       loading: 'Checking predictions…', refresh: 'Refresh tram predictions', due: 'Due', arrived: 'Arrived',
@@ -1308,6 +1312,8 @@ const en: typeof zhHK = {
       minutes: (n: number) => `About ${n} min`, received: (time: string) => `Received: ${time}`,
       source: 'Hong Kong Tramways arrival information', reference: 'Predictions are for reference. Check operator announcements for current arrangements.',
     },
+    savedHeading: 'Saved tram stops', emptySaved: 'No saved tram stops', boardingStop: 'Boarding stop',
+    reservedPins: (count: number) => `${count} Home slots reserved for currently unavailable favorites.`,
     search: 'Search tram routes or stops',
     browseCatalogue: 'Browse all routes and stops',
     browseNearby: 'Back to nearby trams',
@@ -1812,7 +1818,7 @@ const en: typeof zhHK = {
   },
   saved: {
     moreActions: 'More actions',
-    categories: { ferry: 'Ferry', all: 'All', buses: 'Buses', mtr: 'MTR', lightRail: 'Light Rail', minibus: 'Minibus', places: 'Places' },
+    categories: { tram: 'Tram', ferry: 'Ferry', all: 'All', buses: 'Buses', mtr: 'MTR', lightRail: 'Light Rail', minibus: 'Minibus', places: 'Places' },
     busSection: 'Favorite buses',
     empty: {
       all: 'Nothing saved yet',

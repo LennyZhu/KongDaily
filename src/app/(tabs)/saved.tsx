@@ -14,17 +14,21 @@ import { facilityText, facilityType } from '@/facilities';
 import { loadFerryFavorites, setFerryFavorite, useFerryFavorites } from '@/ferry-favorites';
 import { hkkfDirection, hkkfPierDisplayName, hkkfRouteName } from '@/hkkf-data';
 import { hkkfPreviewEnabled } from '@/hkkf-preview';
-import { gmbRouteHref, hkkfRouteHref } from '@/global-search-navigation';
+import { gmbRouteHref, hkkfRouteHref, tramStopHref } from '@/global-search-navigation';
 import { loadGmbFavorites, setGmbFavorite, useGmbFavorites } from '@/gmb-favorites';
 import { changeHomePin, homePinKey, homeTransportLimit, isVisibleHomePin, loadHomePins, useHomePins, type HomePin } from '@/home-transport-pins';
 import { useLanguage } from '@/language';
 import { loadRailwayFavorites, removeSavedRailway, useRailwayFavorites } from '@/railway-favorite-hooks';
 import { railwayDirection, railwayDirectionLabel } from '@/railway-directions';
 import { railwayFavoriteHref, resolveRailwayService, type RailwayMode } from '@/railway-favorites';
+import { loadTramFavorites, setTramFavorite, useTramFavorites } from '@/tram-favorites';
+import { tramFavoriteTarget } from '@/tram-favorite-identity';
+import { tramFeatureEnabled } from '@/tram-feature';
+import { getTramStop, getTramStopServiceStatus } from '@/tram-static';
 import { colors, radius, space, touchTarget } from '@/theme';
 
-const categories = (['all', 'buses', 'mtr', 'lightRail', 'minibus', 'ferry', 'places'] as const)
-  .filter((category) => category !== 'ferry' || hkkfPreviewEnabled);
+const categories = (['all', 'buses', 'mtr', 'lightRail', 'minibus', 'ferry', 'tram', 'places'] as const)
+  .filter(category => (category !== 'ferry' || hkkfPreviewEnabled) && (category !== 'tram' || tramFeatureEnabled));
 
 export default function SavedScreen() {
   const { copy } = useLanguage();
@@ -59,6 +63,7 @@ export default function SavedScreen() {
         )}
         {(category === 'all' || category === 'minibus') && <SavedMinibuses />}
         {hkkfPreviewEnabled && (category === 'all' || category === 'ferry') && <SavedFerries />}
+        {tramFeatureEnabled && (category === 'all' || category === 'tram') && <SavedTrams />}
         {(category === 'all' || category === 'places') && <SavedFacilities />}
       </TabSwipeRegion>
     </Screen>
@@ -246,15 +251,56 @@ function SavedFerries() {
   </View>;
 }
 
+function SavedTrams() {
+  const { copy, locale } = useLanguage();
+  const { tram } = copy;
+  const router = useRouter();
+  const { items, status } = useTramFavorites();
+  return <View style={styles.list}>
+    <AppText variant="section" accessibilityRole="header">{tram.savedHeading}</AppText>
+    {status === 'loading' && <EmptyState icon="clock" title={copy.railwayFavorites.loading} />}
+    {status === 'error' && <>
+      <EmptyState icon="exclamationmark.circle" title={copy.railwayFavorites.read} />
+      <BusAction label={copy.bus.retry} onPress={() => void loadTramFavorites()} />
+    </>}
+    {status === 'ready' && items.length === 0 && <EmptyState icon="bookmark" title={tram.emptySaved} />}
+    {items.map(favorite => {
+      const stop = getTramStop(favorite.stopId);
+      const closed = getTramStopServiceStatus(favorite.stopId)?.serviceStatus === 'temporarily_closed';
+      const target = tramFavoriteTarget(favorite);
+      const summary = target ? `${target.locCode} · ${target.direction === 'eastbound' ? tram.eastbound : tram.westbound}` : tram.boardingStop;
+      return <View key={favorite.id} style={savedBusStyles.card}>
+        <View style={styles.transportLine}>
+          <Pressable accessibilityRole={stop ? 'button' : undefined} disabled={!stop}
+            style={({ pressed }) => [styles.facilityRow, pressed && styles.pressed]}
+            onPress={() => router.push(tramStopHref(favorite.stopId))}>
+            <View style={styles.facilityBadge}><Icon name="tram" size={18} /></View>
+            <View style={styles.facilityCopy}>
+              <AppText variant="homeCardTitle">{stop?.localizedStopNames[locale] ?? tram.unavailable}</AppText>
+              {closed ? <AppText variant="caption" tone="error">{tram.status.temporarily_closed}</AppText>
+                : stop && <AppText variant="caption" tone="muted">{summary}</AppText>}
+              <HomePinPosition pin={favorite} />
+            </View>
+          </Pressable>
+          <TransportFavoriteActions pin={favorite} onRemove={() => setTramFavorite(favorite, false)} />
+        </View>
+      </View>;
+    })}
+  </View>;
+}
+
 function HomePinSummary() {
   const { copy } = useLanguage();
   const { pins, status } = useHomePins();
   if (status === 'loading') return <AppText variant="caption" tone="muted">{copy.homePins.loading}</AppText>;
   if (status === 'error') return <BusAction label={copy.bus.retry} onPress={() => void loadHomePins()} />;
-  const reserved = pins.filter((pin) => !isVisibleHomePin(pin)).length;
+  const hidden = pins.filter(pin => !isVisibleHomePin(pin));
+  const ferryReserved = hidden.filter(pin => pin.mode === 'ferry').length;
+  const tramReserved = hidden.filter(pin => pin.mode === 'tram').length;
   return <View>
     <AppText variant="caption" tone="muted">{copy.busFavorites.pinCount(pins.length, homeTransportLimit)}</AppText>
-    {reserved > 0 && <AppText variant="caption" tone="muted">{copy.ferry.reservedPins(reserved)}</AppText>}
+    {ferryReserved > 0 && <AppText variant="caption" tone="muted">{copy.ferry.reservedPins(ferryReserved)}</AppText>}
+    {tramReserved > 0 && <AppText variant="caption" tone="muted">{copy.tram.reservedPins(tramReserved)}</AppText>}
   </View>;
 }
 

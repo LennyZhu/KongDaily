@@ -51,6 +51,8 @@ const modules = {
     useBusFavorites: () => ({ items: [], status: 'ready' }), useUnavailableFavorites: () => new Set(),
   },
   '@/components/home-favorite-gmb': { HomeFavoriteGmb: 'HomeFavoriteGmb' },
+  '@/tram-favorites': { useTramFavorites: () => ({ items: [], status: 'ready' }) },
+  '@/tram-feature': { tramFeatureEnabled: false },
   '@/ferry-favorites': { useFerryFavorites: () => ({ items: [], status: 'ready' }) },
   '@/home-ferry-clock': { useHomeFerryClock: () => 0 },
   '@/hkkf-preview': { hkkfPreviewEnabled: false },

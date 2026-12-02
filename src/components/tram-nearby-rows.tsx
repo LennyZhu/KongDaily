@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useHomeTransitRouter } from '@/home-transit-intent';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Icon } from '@/components/ui';
@@ -12,7 +12,7 @@ export function TramNearbyRouteCard({ choice, station, formatDistance, insideSto
   choice: TramNearbyRouteRow['choice']; station: TramNearbyRouteRow['station'];
   formatDistance: (distance: number) => string; insideStop?: boolean;
 }) {
-  const router = useRouter();
+  const router = useHomeTransitRouter();
   const { copy: { tram }, locale } = useLanguage();
   const { direction, visit, affectedTerminus, service } = choice;
   const title = service.localizedRouteNames[locale];
@@ -49,7 +49,7 @@ export function TramNearbyStopCard({ row, formatDistance, expanded, onToggle }: 
   row: TramNearbyStopRow; formatDistance: (distance: number) => string; expanded: boolean; onToggle: () => void;
 }) {
   const { copy: { tram }, locale } = useLanguage();
-  const router = useRouter();
+  const router = useHomeTransitRouter();
   const { station, choices } = row;
   const name = station.stop.localizedStopNames[locale];
   const bounds = [...new Set(choices.map(({ direction }) => tramDirectionLabel(direction, tram, locale)))].join(' · ');
