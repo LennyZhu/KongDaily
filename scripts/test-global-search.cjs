@@ -290,12 +290,12 @@ async function verify() {
   assert(group(searchGlobal('Admiralty', noBus), 'transport_stop').results.some(({ kind }) => kind === 'mtr_station'));
   const admiralty = searchTransport('Admiralty', transportOptions).stops.results;
   assert(admiralty.some(({ key }) => key === 'mtr_station:ADM'));
-  assert(!admiralty.some(({ kind }) => kind === 'tram_stop'));
+  assert(admiralty.some(({ kind }) => kind === 'tram_stop'));
   for (const surface of ['global', 'transport']) {
     for (const mode of [undefined, 'tram']) {
       const opts = { ...transportOptions, mode, surface };
-      assert(!searchTransport('Kennedy Town Happy Valley', opts).routes.results.some(({ kind }) => kind === 'tram_route'));
-      assert(!searchTransport('Western Market Terminus', opts).stops.results.some(({ kind }) => kind === 'tram_stop'));
+      assert(searchTransport('Kennedy Town Happy Valley', opts).routes.results.some(({ kind }) => kind === 'tram_route'));
+      assert(searchTransport('Western Market Terminus', opts).stops.results.some(({ kind }) => kind === 'tram_stop'));
     }
   }
   assert.equal(searchTransport('68x', { ...transportOptions, mode: 'bus' }).routes.totalMatches, 0);

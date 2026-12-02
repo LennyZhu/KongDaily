@@ -2,7 +2,7 @@ import { nextTrainClock, type NextTrainClock } from '@/next-train-time';
 import { normalizeTramEta, type TramEtaResult } from '@/tram-realtime-data';
 import type { TramEtaTarget } from '@/tram-eta-mapping';
 
-export const tramEtaPolicy = Object.freeze({ refreshMs: 45_000, freshMs: 20_000, lifetimeMs: 90_000, timeoutMs: 12_000, cacheLimit: 64 });
+export const tramEtaPolicy = Object.freeze({ refreshMs: 60_000, freshMs: 20_000, lifetimeMs: 90_000, timeoutMs: 12_000, cacheLimit: 64 });
 export type TramEtaReading = Readonly<{ result: TramEtaResult; clock: NextTrainClock }>;
 /** Age with a monotonic clock, and reject rather than hide a significant wall-clock discontinuity. */
 export function currentTramEta(reading: TramEtaReading, now: NextTrainClock): TramEtaResult {
@@ -103,7 +103,7 @@ export function createTramEtaClient({ enabled = false, request = fetch, clock = 
       }
       let flight = pending.get(target.key);
       if (!flight && clock().monotonic < retryAt) return Promise.resolve(failure('rateLimited'));
-      // Manual refresh bypasses freshness, but not per-key minimum spacing or global cooling.
+      // Manual refresh respects per-key freshness and global cooling.
       if (!flight && cached && cacheUsable(cached, true)) return Promise.resolve(cached);
       if (!flight) {
         flight = { controller: new AbortController(), consumers: new Set(), finished: false, started: false };

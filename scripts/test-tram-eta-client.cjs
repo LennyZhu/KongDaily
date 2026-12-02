@@ -119,6 +119,23 @@ test('background suspension cancels subscribers and resume does not fetch by its
   await h.client.read(east);assert.equal(h.calls.length,1);h.client.setActive(true);assert.equal(h.calls.length,1);
   const r=h.client.read(west);h.calls[1].resolve(respond());await r;
 });
+test('foreground Home and detail reads share a fresh cache and coalesce once it ages', async () => {
+  const h = harness();
+  const initial = h.client.read(west);
+  h.calls[0].resolve(respond());
+  const received = await initial;
+  h.client.setActive(false);
+  h.advance(19_999);
+  h.client.setActive(true);
+  assert.equal(await h.client.read(west), received);
+  assert.equal(h.calls.length, 1);
+  h.advance(1);
+  const home = h.client.read(west);
+  const detail = h.client.read(west);
+  assert.equal(h.calls.length, 2);
+  h.calls[1].resolve(respond());
+  assert.equal(await home, await detail);
+});
 test('bounded cache evicts old keys and preserves old data as stale rather than fresh', async()=>{
   const targets=raw.bindings.slice(0,65).map(b=>({key:`hkt:stop:${b.direction}:${b.locCode}`,stopId:b.stopId,locCode:b.locCode,direction:b.direction}));
   const h=harness({isAllowed:()=>true});

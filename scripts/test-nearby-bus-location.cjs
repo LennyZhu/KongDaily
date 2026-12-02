@@ -346,11 +346,11 @@ function mount(t, {
   ]));
   const pendingCatalogue = delayCatalogue && new Promise((resolve) => { finishCatalogue = resolve; });
 
-  if (tramEnabled) mocks['@/tram-feature'] = { tramFeatureEnabled: true, tramEtaPreviewEnabled: tramEtaEnabled,
-    tramPreviewCapabilities: { realtimeEta: tramEtaEnabled, automaticEta: false } };
+  if (tramEnabled !== null) mocks['@/tram-feature'] = { tramFeatureEnabled: tramEnabled, tramEtaEnabled: tramEtaEnabled,
+    tramFeatureCapabilities: { realtimeEta: tramEtaEnabled, automaticEta: false } };
   const tramEtaPaths = [];
   const tramClock = () => ({ wall: tramEtaNow + etaNow, monotonic: etaNow });
-  if (tramEtaEnabled) {
+  if (tramEtaEnabled || tramEnabled === null) {
     mocks['@/next-train-time'] = { ...source('next-train-time'), nextTrainClock: tramClock };
     mocks['@/tram-eta'] = { tramEtaClient: source('tram-eta-client').createTramEtaClient({
       enabled: true, clock: tramClock, random: () => 0,
@@ -3508,12 +3508,12 @@ const allTransitType = row => row.kind?.startsWith('nearby-tram-') ? 'tram'
   : row.kind==='nearby-railway' ? row.location.station.mode : row.kind?.startsWith('nearby-gmb-') ? 'minibus'
     : row.kind?.startsWith('nearby-ferry-') ? 'ferry' : 'bus';
 
-test('All preview merges the full eligible six-provider union across real HK locations and four radii',async(t)=>{
+test('Production static All merges the full eligible six-provider union across real HK locations and four radii',async(t)=>{
   const seen=new Set();let tramFirst=false,otherFirst=false;
   const snapshot=require('../assets/data/tram-static.json');
   for(const radius of [300,500,1000,2000]) for(const center of [snapshot.stops.find(s=>s.stopId===99304),
     {latitude:22.286329259,longitude:114.16138727},{latitude:22.43364495,longitude:113.99736184}]) {
-    const page=mount(t,{transport:true,tramEnabled:true,ferryPreview:true,initialRadius:radius});
+    const page=mount(t,{transport:true,tramEnabled:null,ferryPreview:true,initialRadius:radius});
     await page.settle();page.fix(0,center);await page.settle();
     for(const view of ['routes','stops']){
       page.press(view==='routes'?page.labels.byRoute:page.labels.byStop);await page.settle();
@@ -4042,4 +4042,30 @@ test('Chai Wan Road 02W shares its bookmark across stop detail and every mapped 
   const returned = mount(t, { ...shared, tramDetail: { kind: 'stop', id: '99101' } });
   await returned.settle();
   assert.equal(returned.findAction('Save').props.accessibilityState.selected, false);
+});
+
+test('default tram detail queries once without preview flags and the offline catalogue makes no ETA requests', async t => {
+  for (const locale of ['en', 'zh-HK']) {
+    const stop = mount(t, { tramEnabled: null, tramDetail: { kind: 'stop', id: '99139' }, locale });
+    await stop.settle();
+    assert.ok(stop.shows(stop.tramCopy.boardingRoutes));
+    assert.equal(stop.tramEtaPaths.length, 1);
+    assert.ok(stop.shows(stop.tramCopy.eta.stopTitle));
+    stop.press(locale === 'en' ? 'Save' : '收藏');
+    await stop.settle();
+    assert.equal(stop.tramFavoriteWrites.at(-1).favorite.id, 'td:tram:stop:99139');
+    const directory = mount(t, { tramEnabled: null, transport: true, permission: blocked, locale });
+    await directory.settle();
+    directory.press(directory.transportCopy.modes.tram);
+    await directory.settle();
+    directory.press(directory.tramCopy.moreOptions);
+    await directory.settle();
+    directory.press(directory.tramCopy.browseCatalogue);
+    await directory.settle();
+    assert.equal(directory.rows().length, 6);
+    directory.press(directory.labels.byStop);
+    await directory.settle();
+    assert.equal(directory.rows().length, 117);
+    assert.equal(directory.tramEtaPaths.length, 0);
+  }
 });

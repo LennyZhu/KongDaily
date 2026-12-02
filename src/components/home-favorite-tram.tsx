@@ -11,7 +11,7 @@ import { colors, radius, space, touchTarget } from '@/theme';
 import { useTramEta } from '@/tram-eta-hooks';
 import { tramEtaDestinations, type TramEtaTarget } from '@/tram-eta-mapping';
 import { tramFavoriteTarget, type TramFavorite } from '@/tram-favorite-identity';
-import { tramEtaPreviewEnabled } from '@/tram-feature';
+import { tramEtaEnabled } from '@/tram-feature';
 import { resolveTramDestination } from '@/tram-realtime-data';
 import { getTramStop, getTramStopServiceStatus } from '@/tram-static';
 
@@ -19,7 +19,7 @@ function HomeTramArrivals({ target, registerRefresh }: {
   target: TramEtaTarget; registerRefresh: RegisterHomeEtaRefresh;
 }) {
   const { copy: { tram: { towards, eta } }, locale } = useLanguage();
-  const { result, loading, refresh } = useTramEta(target, { manualOnly: true });
+  const { result, loading, refresh } = useTramEta(target);
   useHomeEtaRegistration(registerRefresh, refresh);
   const predictions = result?.status === 'ready' ? result.entries.filter(entry =>
     entry.status === 'live' || entry.status === 'due' || entry.status === 'arrived' || entry.status === 'scheduledDeparture').slice(0, 3) : [];
@@ -79,7 +79,7 @@ export function HomeFavoriteTram({ favorite, registerRefresh }: {
       {stop && <View style={styles.chevron}><Icon name="chevron.right" size={12} color={colors.muted} /></View>}
     </View>
     {stop && <View style={styles.body}>{closed ? <AppText variant="detail" tone="error">{tram.status.temporarily_closed}</AppText>
-      : tramEtaPreviewEnabled && bound ? <HomeTramArrivals target={bound} registerRefresh={registerRefresh} />
+      : tramEtaEnabled && bound ? <HomeTramArrivals target={bound} registerRefresh={registerRefresh} />
         : <AppText variant="caption" tone="muted">{tram.eta.homeUnsupported}</AppText>}</View>}
   </Pressable>;
 }

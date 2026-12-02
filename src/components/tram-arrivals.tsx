@@ -4,7 +4,7 @@ import { useLanguage } from '@/language';
 import { formatHongKongTime } from '@/next-train-time';
 import { colors, radius, space, touchTarget } from '@/theme';
 import { useTramEta } from '@/tram-eta-hooks';
-import { tramEtaPreviewEnabled } from '@/tram-feature';
+import { tramEtaEnabled } from '@/tram-feature';
 import { tramEtaDestinations, type TramEtaTarget } from '@/tram-eta-mapping';
 import { resolveTramDestination } from '@/tram-realtime-data';
 
@@ -66,7 +66,7 @@ function StopArrivals({ target, context }: { target: TramEtaTarget; context: Arr
 }
 export function TramArrivals({ targets, context }: { targets: readonly TramEtaTarget[]; context: ArrivalContext }) {
   const { copy: { tram } } = useLanguage();
-  if (!tramEtaPreviewEnabled) return null;
+  if (!tramEtaEnabled) return null;
   if (!targets.length) return <AppText variant="detail" tone="muted">{tram.eta.unsupported}</AppText>;
   // Each independently verified binding has its own identity. Never select the first bucket implicitly.
   return <View style={styles.group}>{targets.map(target => <StopArrivals key={target.key} target={target} context={context} />)}</View>;

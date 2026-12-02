@@ -1768,7 +1768,7 @@ async function testRailwayFavorites() {
       assert.equal(minibusCard.find(({ type }) => type === TransportFavoriteActions).props.pin.id, minibus.id);
 
       busItems = oldBus; busStatus = 'ready';
-      for (const category of ['all', 'buses', 'mtr', 'lightRail', 'minibus', 'ferry', 'places']) {
+      for (const category of ['all', 'buses', 'mtr', 'lightRail', 'minibus', 'ferry', 'tram', 'places']) {
         params = { category };
         const rootTree = render(SavedScreen);
         assert.equal(rootTree.find(({ type }) => type === 'Filters').props.horizontal, true);
@@ -1776,7 +1776,7 @@ async function testRailwayFavorites() {
           assert.ok(!elements(region).some(({ type }) => type === 'Filters'));
         }
         assert.deepEqual(rootTree.find(({ type }) => type === 'Filters').props.options.map(([key]) => key),
-          ['all', 'buses', 'mtr', 'lightRail', 'minibus', 'ferry', 'places']);
+          ['all', 'buses', 'mtr', 'lightRail', 'minibus', 'ferry', 'tram', 'places']);
         assert.equal(rootTree.some(({ type }) => type === SavedBuses), ['all', 'buses'].includes(category));
         assert.equal(rootTree.some(({ type }) => type === SavedFacilities), ['all', 'places'].includes(category));
         assert.equal(rootTree.some(({ type }) => type === SavedMinibuses), ['all', 'minibus'].includes(category));
@@ -2769,8 +2769,8 @@ async function testTramPreferencesV15() {
 
 async function testTramHomeCard() {
   let locale = 'en';
-  const gate = { tramFeatureEnabled: true, tramEtaPreviewEnabled: true };
-  const routes = [], readModes = [], registrations = [];
+  const gate = { tramFeatureEnabled: true, tramEtaEnabled: true };
+  const routes = [], readModes = [], registrations = [], pulls = [];
   let status = 'ready';
   let closed = false;
   const original = loadApp(':memory:').load('tram-static');
@@ -2789,7 +2789,7 @@ async function testTramHomeCard() {
       const receivedAt = Date.parse('2026-12-02T23:59:00+08:00');
       const near = { status: 'live', destination: 'Kennedy Town', minutes: 4, arrivalAt: receivedAt + 4 * 60_000 };
       const departure = { status: 'scheduledDeparture', destination: 'North Point', scheduledDepartureAt: receivedAt + 120_000 };
-      return { result: { status, receivedAt, entries: [near, near, departure, near] }, refresh: async () => {} };
+      return { result: { status, receivedAt, entries: [near, near, departure, near] }, refresh: async () => { pulls.push(target.locCode); } };
     } },
   } });
   const { HomeFavoriteTram, HomeTramArrivals } = app.load('components/home-favorite-tram');
@@ -2797,7 +2797,8 @@ async function testTramHomeCard() {
   const [terminus] = identity.tramFavoriteOptions(99313);
   const [staticOnly] = identity.tramFavoriteOptions(99304);
   const [chaiWan] = identity.tramFavoriteOptions(99101);
-  const registerRefresh = (refresh) => { assert.equal(typeof refresh, 'function'); };
+  let pullRefresh;
+  const registerRefresh = (refresh) => { pullRefresh = refresh; };
   const printed = tree => elements(tree).filter(node => node.type === 'AppText').map(node => node.props.children).flat().join(' ');
   for (locale of ['en', 'zh-HK']) {
     const copy = app.load('i18n').messages[locale].tram;
@@ -2821,9 +2822,11 @@ async function testTramHomeCard() {
     assert.equal(new Set(predictions.map(node => node.key)).size, 3);
     assert.ok(printed(rendered).includes(copy.eta.minutes(4)));
     assert.ok(printed(rendered).includes(copy.eta.scheduled + ' 2026-12-03 00:01'));
-    assert.deepEqual(readModes.at(-1).options, { manualOnly: true });
+    assert.equal(readModes.at(-1).options, undefined, 'Home uses the same default foreground lifecycle as details');
     assert.equal(readModes.at(-1).target.locCode, 'WST');
     assert.equal(registrations.at(-1), registerRefresh);
+    await pullRefresh();
+    assert.equal(pulls.at(-1), 'WST');
     status = 'stale';
     assert.equal(printed(HomeTramArrivals(registered.props)), copy.eta.stale);
     status = 'noForecast';
@@ -2831,9 +2834,9 @@ async function testTramHomeCard() {
     status = 'ready';
     assert.ok(printed(HomeFavoriteTram({ favorite: staticOnly, registerRefresh })).includes(copy.eta.homeUnsupported));
     assert.equal(elements(HomeFavoriteTram({ favorite: staticOnly, registerRefresh })).some(node => node.type === HomeTramArrivals), false);
-    gate.tramEtaPreviewEnabled = false;
+    gate.tramEtaEnabled = false;
     assert.equal(elements(HomeFavoriteTram({ favorite: terminus, registerRefresh })).some(node => node.type === HomeTramArrivals), false);
-    gate.tramEtaPreviewEnabled = true;
+    gate.tramEtaEnabled = true;
   }
   closed = true;
   assert.equal(identity.tramFavoriteOptions(99313).length, 0);
