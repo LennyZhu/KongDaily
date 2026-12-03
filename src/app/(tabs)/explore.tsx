@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, type ComponentRef } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 
 import { ExplorePlacePhoto, exploreCategoryIcons } from '@/components/explore-artwork';
 import { AppText, EmptyState, Icon, PageHeading, Screen } from '@/components/ui';
@@ -19,7 +19,7 @@ export default function ExploreScreen() {
   const { category: requestedCategory } = useLocalSearchParams<{ category?: string | string[] }>();
   const category = categories.find((item) => item === requestedCategory);
   const places = getExplorePlaces(category);
-  const scrollView = useRef<ScrollView>(null);
+  const scrollView = useRef<ScrollViewInstance>(null);
   const returnFocus = useRef<{ card: CardRef; category?: ExploreCategory } | null>(null);
   const { width, fontScale } = useWindowDimensions();
   const singleColumn = width < 340 || fontScale >= 1.5;

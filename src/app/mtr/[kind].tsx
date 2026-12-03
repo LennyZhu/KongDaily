@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, View, type ScrollView } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { MtrEntryRow } from '@/components/mtr-ui';
 import { MtrNextTrains } from '@/components/mtr-next-trains';
@@ -14,7 +14,7 @@ import { space, touchTarget } from '@/theme';
 export default function MtrDetailsScreen() {
   const { kind, code, line, direction } = useLocalSearchParams();
   const { copy, locale } = useLanguage();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const entry = kind === 'line' ? findMtrLine(code) : kind === 'station' ? findMtrStation(code) : undefined;
 
   if (!entry) {

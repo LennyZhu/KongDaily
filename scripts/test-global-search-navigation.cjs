@@ -4,10 +4,11 @@ const { dirname, join, resolve } = require('node:path');
 const { getRoutes } = require('expo-router/build/getRoutes');
 const { getReactNavigationConfig } = require('expo-router/build/getReactNavigationConfig');
 const { resolveHref } = require('expo-router/build/link/href');
-const { getStateFromPath } = require('expo-router/build/react-navigation/core/getStateFromPath');
-const { getActionFromState } = require('expo-router/build/react-navigation/core/getActionFromState');
-const { StackRouter } = require('expo-router/build/react-navigation/routers/StackRouter');
+const { getStateFromPath } = require('expo-router/build/fork/getStateFromPath');
+const { createStackHarness } = require('./helpers/expo-router.cjs');
 const { TabRouter } = require('expo-router/build/react-navigation/routers/TabRouter');
+const { createInitialState } = require('expo-router/build/react-navigation/core/createInitialState');
+const { appendMissingPlaceholderTabRoutes } = require('expo-router/build/standard-navigation/appendMissingPlaceholderTabRoutes');
 const ts = require('typescript');
 
 const root = join(__dirname, '..');
@@ -15,16 +16,16 @@ const appFiles = readdirSync(join(root, 'src/app'), { recursive: true }).filter(
 const context = Object.assign(() => ({ default() {} }), { keys: () => appFiles.map((file) => './' + file) });
 const config = JSON.parse(JSON.stringify(getReactNavigationConfig(getRoutes(context)), (key, value) =>
   key === '_route' ? undefined : key === 'path' && value === '(tabs)' ? '' : value));
-const stack = StackRouter({ initialRouteName: '(tabs)' });
+const stack = createStackHarness(context, { initialRouteName: '(tabs)' });
 const options = { routeNames: Object.keys(config.screens), routeParamList: {}, routeGetIdList: {} };
 const stateFor = (href) => getStateFromPath(resolveHref(href), config);
 function push(origin, href) {
-  return stack.getStateForAction(origin, { ...getActionFromState(stateFor(href), config), type: 'PUSH' }, options);
+  return stack.reduce(origin, stack.action(stateFor(href), origin, 'PUSH', options), options);
 }
-const tab = stack.getRehydratedState(stateFor('/nearby?category=pets&view=list'), options);
+const tab = stack.seed(stateFor('/nearby?category=pets&view=list'), options);
 const search = push(tab, '/search');
 assert.equal(search.routes.at(-1).name, 'search');
-const pop = (state) => stack.getStateForAction(state, { type: 'GO_BACK' }, options);
+const pop = (state) => stack.reduce(state, { type: 'GO_BACK' }, options);
 
 const openings = [];
 const safeRouter = { canGoBack: () => canGoBack, back: () => openings.push('back'), replace: (href) => openings.push(href) };
@@ -228,7 +229,7 @@ async function main() {
   ]) {
     const category = identity.mode === 'mtr' ? 'mtr' : 'lightRail';
     for (const origin of [`/saved?category=${category}`, '/']) {
-      const tab = stack.getRehydratedState(stateFor(origin), options);
+      const tab = stack.seed(stateFor(origin), options);
       const href = railwayFavoriteHref(identity);
       const detail = push(tab, href);
       assert.equal(detail.routes.at(-1).name, identity.mode === 'mtr' ? 'mtr/[kind]' : 'light-rail/[kind]');
@@ -285,7 +286,7 @@ async function main() {
   assert.deepEqual(searchResultDestination(tramStop), { issue: 'resultUnavailable' });
   assert.deepEqual(searchResultDestination(tramRoute), { issue: 'resultUnavailable' });
   for (const href of ['/tram/route?id=4003', '/tram/stop?id=99313']) {
-    assert.equal(stack.getRehydratedState(stateFor(href), options).routes.at(-1).name, 'tram/[kind]');
+    assert.equal(stack.seed(stateFor(href), options).routes.at(-1).name, 'tram/[kind]');
   }
   tramFeature.tramFeatureEnabled = true;
   const toStop = searchResultDestination(tramStop).href;
@@ -308,7 +309,7 @@ async function testTabSwipes() {
   const names = ['index', 'nearby', 'explore', 'saved'];
   const routeOptions = { routeNames: names, routeParamList: {}, routeGetIdList: {} };
   const tabs = TabRouter({});
-  let state = tabs.getInitialState(routeOptions);
+  let state = createInitialState({ ...routeOptions, parentChain: 'tabs-test' });
   let focused = true;
   let navigations = 0;
   const navigation = {
@@ -316,10 +317,20 @@ async function testTabSwipes() {
     isFocused: () => focused,
     navigate(name, params) {
       navigations++;
-      state = tabs.getStateForAction(state, { type: 'NAVIGATE', payload: { name, params } }, routeOptions);
+      const result = tabs.getStateForAction(state, { type: 'NAVIGATE', payload: { name, params } }, routeOptions);
+      assert.ok(result.state, 'Tab navigation must be handled');
+      state = result.state;
     },
     emit: () => ({ defaultPrevented: false }),
   };
+  stubs['expo-router'].useNavigation = () => navigation;
+  navigation.navigate('index');
+  assert.equal(state.routes.length, 1, 'SDK 58 must keep unvisited tabs lazy');
+  const coldPan = render(() => useTabSwipe(navigation)).tree.config;
+  coldPan.onBegin();
+  coldPan.onEnd({ translationX: -100, translationY: 0 }, true);
+  assert.equal(state.routes[state.index].name, 'nearby', 'Swipe reaches an uncreated lazy tab');
+  navigation.navigate('index');
   navigation.navigate('nearby', { category: 'pets', view: 'list' });
   navigation.navigate('index');
   const nearbyKey = state.routes[1].key;
@@ -372,10 +383,17 @@ async function testTabSwipes() {
     motionListener(true);
     assert.equal(render(layout, {}, mounted.state).tree.props.children.props.screenOptions.animation, 'none');
     stopMotion();
-    const descriptors = Object.fromEntries(state.routes.map(({ key }, index) =>
-      [key, tabLayout.props.children[index].props]));
+    const descriptors = Object.fromEntries(state.routes.map(({ key, name }) =>
+      [key, tabLayout.props.children[names.indexOf(name)].props]));
     const bar = () => {
-      const element = tabLayout.props.tabBar({ navigation, state, descriptors });
+      const viewState = appendMissingPlaceholderTabRoutes(state, descriptors);
+      const element = tabLayout.props.tabBar({ state: viewState, descriptors,
+        emitter: { emit: navigation.emit },
+        navigateToTab: (key) => {
+          const route = viewState.routes.find((route) => route.key === key);
+          navigation.navigate(route.name, route.params);
+        },
+      });
       return render(element.type, element.props).tree;
     };
     const buttons = () => nodes(bar()).filter(({ props }) => props.accessibilityRole === 'tab');
@@ -388,6 +406,7 @@ async function testTabSwipes() {
     barPan.onEnd({ translationX: -100, translationY: 0 }, true);
     assert.equal(buttons().findIndex(({ props }) => props.accessibilityState.selected), 1);
   }
+  stubs['expo-router'].useNavigation = () => ({ getState: () => destinationStack });
   locale = 'zh-HK';
   console.log('PASS: four tabs, swipe boundaries, stale gesture rejection, state preservation, Reduce Motion and bilingual tab buttons');
 }

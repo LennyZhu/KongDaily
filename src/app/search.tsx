@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Keyboard, Pressable, StyleSheet, TextInput, View, type FlatListProps } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Keyboard, Pressable, StyleSheet, TextInput, View, type FlatListProps, type TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useBusCatalogue } from '@/bus-hooks';
@@ -34,7 +34,7 @@ export default function SearchScreen() {
   const { copy } = useLanguage();
   const labels = copy.search;
   const router = useRouter();
-  const input = useRef<TextInput>(null);
+  const input = useRef<TextInputInstance>(null);
   const list = useRef<FlatList<ListRow>>(null);
   const opening = useRef(false);
   const visibleAnchor = useRef<ListAnchor>(undefined);
@@ -219,13 +219,13 @@ export default function SearchScreen() {
             : queryStatus === 'too_long' ? <Feedback text={labels.tooLong(globalSearchMaxLength)} />
             : showEmpty ? <EmptyState icon="magnifyingglass" title={incomplete ? labels.emptyAvailable : labels.empty} detail={labels.emptyDetail} />
             : null
-        )}
+        ) ?? undefined}
         ListFooterComponent={scopedGroup?.hasMore ? (
           <View style={styles.listFoot}>
             <AppText variant="detail" tone="muted">{labels.shown(scopedGroup.results.length, scopedGroup.totalMatches)}</AppText>
             <AppText variant="caption" tone="muted">{labels.refine}</AppText>
           </View>
-        ) : null}
+        ) : undefined}
         keyExtractor={(row) => row.key}
         renderItem={({ item }) => item.type === 'result'
           ? <GlobalSearchResultRow result={item.result} first={item.first} last={item.last} onPress={openResult} />

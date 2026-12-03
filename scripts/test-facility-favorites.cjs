@@ -599,6 +599,7 @@ async function testNearbyFavoriteButtons() {
 
 async function testSavedFacilityIntegration() {
   const { TabRouter } = require('expo-router/build/react-navigation/routers/TabRouter');
+  const { createInitialState } = require('expo-router/build/react-navigation/core/createInitialState');
   const parsePathFile = require.resolve('expo-router/build/fork/getStateFromPath');
   const requireFromRouter = createRequire(parsePathFile);
   const pathParser = {};
@@ -609,7 +610,7 @@ async function testSavedFacilityIntegration() {
   const file = join(scratch, 'saved-facilities.db');
   const router = TabRouter({});
   const routeConfig = { routeNames: ['index', 'nearby', 'explore', 'saved'], routeParamList: {}, routeGetIdList: {} };
-  let navigationState = router.getInitialState(routeConfig);
+  let navigationState = createInitialState({ ...routeConfig, initialRouteName: 'nearby', parentChain: 'saved-test' });
   const nearbyKey = navigationState.routes.find(({ name }) => name === 'nearby').key;
   const nearbyRoute = () => navigationState.routes.find(({ key }) => key === nearbyKey);
   const actions = [];
@@ -625,7 +626,11 @@ async function testSavedFacilityIntegration() {
   const navigation = {
     isFocused: () => navigationState.routes[navigationState.index].key === nearbyKey,
     getState: () => navigationState,
-    dispatch(action) { navigationState = router.getStateForAction(navigationState, action, routeConfig); },
+    dispatch(action) {
+      const result = router.getStateForAction(navigationState, action, routeConfig);
+      assert.ok(result.state, 'Expected handled navigation action');
+      navigationState = result.state;
+    },
   };
   const navigate = (href) => {
     const parsed = pathParser.getStateFromPath(resolveHref(href), {

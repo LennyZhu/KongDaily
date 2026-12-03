@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Keyboard, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Keyboard, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { clearBusHistory, rememberBusSearch, type BusHistoryItem } from '@/bus-data';
@@ -19,7 +19,7 @@ export default function BusScreen() {
   const bus = copy.bus;
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
-  const input = useRef<TextInput>(null);
+  const input = useRef<TextInputInstance>(null);
   const list = useRef<FlatList<BusRoute>>(null);
   const [query, setQuery] = useState(sessionQuery);
   const [choosingMapRoute, setChoosingMapRoute] = useState(false);
@@ -160,7 +160,7 @@ export default function BusScreen() {
           <View style={styles.empty}>
             <EmptyState icon="magnifyingglass" title={bus.noResults} detail={bus.searchHint} />
           </View>
-        ) : null}
+        ) : undefined}
       />
     </SafeAreaView>
   );

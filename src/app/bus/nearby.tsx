@@ -1,7 +1,7 @@
 import { useHomeTransitRouter } from '@/home-transit-intent';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, FlatList, Keyboard, Linking, Pressable, StyleSheet, View, type ViewToken } from 'react-native';
+import { ActivityIndicator, Alert, AppState, FlatList, Keyboard, Linking, Pressable, StyleSheet, View, type FlatListProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { describeEta, etaEntryNotes, etaIsStale } from '@/bus-eta';
@@ -257,7 +257,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   const { recordVisible, scrollProps } = useTransportListPosition<ListItem>(transport, browseScope, rows, listRef, browseKey);
   const etaRoutes = useMemo(() => routeRows.map(({ route }) => route), [routeRows]);
   const { records, now, rateLimits, setVisible } = useStationEta(etaRoutes, locale);
-  const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: ViewToken<ListItem>[] }) => {
+  const onViewableItemsChanged = useCallback(({ viewableItems }: Parameters<NonNullable<FlatListProps<ListItem>['onViewableItemsChanged']>>[0]) => {
     if (transport) recordVisible(viewableItems);
     setVisible(viewableItems.flatMap(({ item }) => 'route' in item ? [item.route.id] : []));
   }, [recordVisible, setVisible, transport]);
@@ -760,7 +760,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
           )}
         </View>
       )}
-      ListEmptyComponent={tramMode ? (
+      ListEmptyComponent={(tramMode ? (
         tramBrowsing || tramGroup.status === 'failed' || tramNearby.failed
           ? <EmptyState icon={tramGroup.status === 'failed' || tramNearby.failed ? 'exclamationmark.circle' : 'magnifyingglass'}
             title={tramGroup.status === 'failed' || tramNearby.failed ? copy.tram.unavailable : copy.tram.noMatches} />
@@ -821,7 +821,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
                   </>
                 )}
         </View>
-      )}
+      )) ?? undefined}
     />
   );
   if (!transport) return list;

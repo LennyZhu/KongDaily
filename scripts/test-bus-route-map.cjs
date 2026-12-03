@@ -6,8 +6,8 @@ const ts = require('typescript');
 const { getRoutes } = require('expo-router/build/getRoutes');
 const { getReactNavigationConfig } = require('expo-router/build/getReactNavigationConfig');
 const { resolveHref } = require('expo-router/build/link/href');
-const { getStateFromPath } = require('expo-router/build/react-navigation/core/getStateFromPath');
-const { StackRouter } = require('expo-router/build/react-navigation/routers/StackRouter');
+const { getStateFromPath } = require('expo-router/build/fork/getStateFromPath');
+const { createStackHarness } = require('./helpers/expo-router.cjs');
 
 const root = join(__dirname, '..');
 const { stops } = require('../assets/data/nearby-stops.json');
@@ -221,40 +221,40 @@ const appFiles = readdirSync(join(root, 'src/app'), { recursive: true }).filter(
 const context = Object.assign(() => ({ default() {} }), { keys: () => appFiles.map((file) => './' + file) });
 const config = JSON.parse(JSON.stringify(getReactNavigationConfig(getRoutes(context)), (key, value) =>
   key === '_route' ? undefined : key === 'path' && value === '(tabs)' ? '' : value));
-const stack = StackRouter({ initialRouteName: 'bus' });
+const stack = createStackHarness(context, { initialRouteName: 'bus' });
 const stackOptions = { routeNames: Object.keys(config.screens), routeParamList: {}, routeGetIdList: {} };
 const stateFor = (href) => getStateFromPath(resolveHref(href), config);
-const homeState = stack.getRehydratedState(stateFor('/'), stackOptions);
+const homeState = stack.seed(stateFor('/'), stackOptions);
 const transportName = stateFor('/transport').routes.at(-1).name;
 assert.equal(transportName, 'transport');
-const transportStack = stack.getStateForAction(homeState, { type: 'PUSH', payload: { name: transportName } }, stackOptions);
+const transportStack = stack.reduce(homeState, { type: 'PUSH', payload: { name: transportName } }, stackOptions);
 assert.equal(transportStack.routes.at(-1).name, 'transport');
-assert.equal(stack.getStateForAction(transportStack, { type: 'GO_BACK' }, stackOptions).routes.at(-1), homeState.routes.at(-1));
+assert.equal(stack.reduce(transportStack, { type: 'GO_BACK' }, stackOptions).routes.at(-1), homeState.routes.at(-1));
 const addFrequent = stateFor('/transport?intent=add-frequent-route').routes.at(-1);
 assert.equal(addFrequent.name, 'transport');
 assert.deepEqual(addFrequent.params, { intent: 'add-frequent-route' });
 const findFrequent = { type: 'NAVIGATE', payload: { name: addFrequent.name, params: addFrequent.params } };
-const frequentStack = stack.getStateForAction(homeState, findFrequent, stackOptions);
-assert.equal(stack.getStateForAction(frequentStack, findFrequent, stackOptions).routes.length, frequentStack.routes.length);
-const matchedRoute = stack.getStateForAction(frequentStack, { type: 'PUSH', payload: {
+const frequentStack = stack.reduce(homeState, findFrequent, stackOptions);
+assert.equal(stack.reduce(frequentStack, findFrequent, stackOptions).routes.length, frequentStack.routes.length);
+const matchedRoute = stack.reduce(frequentStack, { type: 'PUSH', payload: {
   name: 'bus/route', params: { routeId: route.id },
 } }, stackOptions);
 assert.equal(matchedRoute.routes.at(-1).params.routeId, route.id);
-assert.equal(stack.getStateForAction(matchedRoute, { type: 'GO_BACK' }, stackOptions).routes.at(-1), frequentStack.routes.at(-1));
-assert.equal(stack.getStateForAction(frequentStack, { type: 'GO_BACK' }, stackOptions).routes.at(-1), homeState.routes.at(-1));
+assert.equal(stack.reduce(matchedRoute, { type: 'GO_BACK' }, stackOptions).routes.at(-1), frequentStack.routes.at(-1));
+assert.equal(stack.reduce(frequentStack, { type: 'GO_BACK' }, stackOptions).routes.at(-1), homeState.routes.at(-1));
 for (const [name, params] of [
   ['bus/route', { routeId: route.id, stopId: visits[2].id, stopSeq: String(visits[2].seq) }],
   ['bus/nearby/stop', { source: 'nlb', stopId: visits[2].id, distance: '120' }],
 ]) {
-  const detail = stack.getStateForAction(transportStack, { type: 'PUSH', payload: { name, params } }, stackOptions);
+  const detail = stack.reduce(transportStack, { type: 'PUSH', payload: { name, params } }, stackOptions);
   assert.deepEqual(detail.routes.at(-1).params, params);
   for (const action of [{ type: 'GO_BACK' }, { type: 'POP', payload: { count: 1 } }]) {
-    assert.equal(stack.getStateForAction(detail, action, stackOptions).routes.at(-1), transportStack.routes.at(-1));
+    assert.equal(stack.reduce(detail, action, stackOptions).routes.at(-1), transportStack.routes.at(-1));
   }
 }
-const homeBusSearch = stack.getStateForAction(homeState, { type: 'PUSH', payload: { name: 'bus' } }, stackOptions);
+const homeBusSearch = stack.reduce(homeState, { type: 'PUSH', payload: { name: 'bus' } }, stackOptions);
 assert.equal(homeBusSearch.routes.at(-1).name, 'bus');
-assert.equal(stack.getStateForAction(homeBusSearch, { type: 'GO_BACK' }, stackOptions).routes.at(-1), homeState.routes.at(-1));
+assert.equal(stack.reduce(homeBusSearch, { type: 'GO_BACK' }, stackOptions).routes.at(-1), homeState.routes.at(-1));
 for (const name of ['bus', 'bus/nearby', 'bus/nearby/stop', 'bus/route', 'bus/route-map', 'bus/eta']) {
   assert.equal(stateFor(`/${name}`).routes.at(-1).name, name);
 }
@@ -262,12 +262,12 @@ const routeHref = { pathname: '/bus/route', params: { routeId: route.id } };
 const href = busRouteMapHref(route.id, choice.identity, visits[2]);
 const mapParams = stateFor(href).routes.at(-1).params;
 assert.deepEqual(mapParams, href.params);
-const original = stack.getRehydratedState(stateFor(routeHref), stackOptions);
-const pushed = stack.getStateForAction(original, { type: 'PUSH', payload: {
+const original = stack.seed(stateFor(routeHref), stackOptions);
+const pushed = stack.reduce(original, { type: 'PUSH', payload: {
   name: 'bus/route-map', params: mapParams,
 } }, stackOptions);
 assert.equal(pushed.routes.at(-1).name, 'bus/route-map');
-assert.equal(stack.getStateForAction(pushed, { type: 'GO_BACK' }, stackOptions).routes.at(-1), original.routes.at(-1));
+assert.equal(stack.reduce(pushed, { type: 'GO_BACK' }, stackOptions).routes.at(-1), original.routes.at(-1));
 
 for (locale of ['zh-HK', 'en']) {
   const labels = messages[locale];

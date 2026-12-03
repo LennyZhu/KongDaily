@@ -1,5 +1,5 @@
 import { useRef, type RefObject } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 
 import type { BusHistoryItem } from '@/bus-data';
 import { loadBusFavorites, useBusFavorites } from '@/bus-favorite-hooks';
@@ -16,7 +16,7 @@ type BusLocale = 'zh-HK' | 'en';
 
 export function BusHero({ copy, inputRef, query, onChange, onSubmit, onBack }: {
   copy: BusCopy;
-  inputRef: RefObject<TextInput | null>;
+  inputRef: RefObject<TextInputInstance | null>;
   query: string;
   onChange: (value: string) => void;
   onSubmit: () => void;

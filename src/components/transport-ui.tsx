@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRef, useState } from 'react';
-import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 
 import { AppText, EmptyState, Icon, type IconName } from '@/components/ui';
 import type { Messages } from '@/i18n';
@@ -22,7 +22,7 @@ export function TransportModePicker({ copy, selected, onSelect }: {
 }) {
   const { width } = useWindowDimensions();
   const maxWidth = Math.max(touchTarget, width - 2 * homeLayout.gutter - touchTarget - 2 * space.md);
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const metrics = useRef({ viewport: 0, content: 0, offset: 0 });
   const [position, setPosition] = useState<'fit' | 'start' | 'middle' | 'end'>('fit');
 
@@ -88,7 +88,7 @@ export function TransportSearch({ label, clearLabel, cancelLabel, query, onChang
   onChange: (query: string) => void; autoFocus: boolean;
 }) {
   const [focused, setFocused] = useState(false);
-  const input = useRef<TextInput>(null);
+  const input = useRef<TextInputInstance>(null);
   return (
     <View style={styles.searchRow}>
       <View style={styles.search}>

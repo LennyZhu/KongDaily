@@ -6,7 +6,7 @@ const { dirname, join, resolve } = require('node:path');
 const ts = require('typescript');
 const { getRoutes } = require('expo-router/build/getRoutes');
 const { getReactNavigationConfig } = require('expo-router/build/getReactNavigationConfig');
-const { getStateFromPath } = require('expo-router/build/react-navigation/core/getStateFromPath');
+const { getStateFromPath } = require('expo-router/build/fork/getStateFromPath');
 const { resolveHref } = require('expo-router/build/link/href');
 
 const content = require('../content/compliance-policy');

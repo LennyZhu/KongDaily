@@ -1,8 +1,8 @@
 import { HomeTransitPinAction, useHomeTransitSave } from '@/components/home-transit-save';
 import { useHomeTransitRouter } from '@/home-transit-intent';
 import { useLocalSearchParams, useNavigation, useRoute } from 'expo-router';
-import { useEffect, useMemo, useRef, useState, type Ref, type RefObject } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { findBusRouteFamily } from '@/bus-data';
@@ -82,9 +82,9 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
   const bus = copy.bus;
   const base = family.selected;
   const hasBoardingParams = boarding.stopId !== undefined || boarding.stopSeq !== undefined;
-  const scroll = useRef<ScrollView>(null);
-  const scrollContent = useRef<View>(null);
-  const recommendedRow = useRef<View>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const scrollContent = useRef<ViewInstance>(null);
+  const recommendedRow = useRef<ViewInstance>(null);
   const [etaCooldowns] = useState(() => new Map<string, number>());
   const [selection, setSelection] = useState<RouteSelection>(() => {
     const target = readEtaTarget({
@@ -231,7 +231,7 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
 
   return (
     <SafeAreaView style={styles.screen} edges={['left', 'right', 'bottom']}>
-      <ScrollView ref={scroll} innerViewRef={scrollContent as RefObject<View>}
+      <ScrollView ref={scroll} innerViewRef={scrollContent}
         contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="never">
         <View style={styles.card}>
           <View style={styles.routeHeader}>
@@ -548,7 +548,7 @@ function RouteLoading({ label }: { label: string }) {
 
 function TimelineRow({ number, name, terminal, note, first, last, selected, rowRef, accessibilityHint, onPress }: {
   number: number; name: string; terminal?: string; note?: string; first: boolean; last: boolean; selected: boolean;
-  rowRef?: Ref<View>; accessibilityHint: string; onPress: () => void;
+  rowRef?: Ref<ViewInstance>; accessibilityHint: string; onPress: () => void;
 }) {
   return (
     <Pressable

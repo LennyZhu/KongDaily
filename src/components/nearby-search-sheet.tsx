@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, AppState, Keyboard, Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, AppState, Keyboard, Modal, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { facilityVisuals } from '@/components/nearby-facilities-map';
@@ -25,7 +25,7 @@ export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locatin
   const { copy, locale } = useLanguage();
   const { nearby: labels, nearbyBus } = copy;
   const text = labels.placeSearch;
-  const input = useRef<TextInput>(null);
+  const input = useRef<TextInputInstance>(null);
   const [value, setValue] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [online, setOnline] = useState<OnlineSearch>();

@@ -6,9 +6,8 @@ const ts = require('typescript');
 const { getRoutes } = require('expo-router/build/getRoutes');
 const { getReactNavigationConfig } = require('expo-router/build/getReactNavigationConfig');
 const { resolveHref } = require('expo-router/build/link/href');
-const { getStateFromPath } = require('expo-router/build/react-navigation/core/getStateFromPath');
-const { getActionFromState } = require('expo-router/build/react-navigation/core/getActionFromState');
-const { StackRouter } = require('expo-router/build/react-navigation/routers/StackRouter');
+const { getStateFromPath } = require('expo-router/build/fork/getStateFromPath');
+const { createStackHarness } = require('./helpers/expo-router.cjs');
 
 const root = join(__dirname, '..');
 const bundle = require('../assets/data/explore-places.json');
@@ -108,23 +107,23 @@ const context = Object.assign(() => ({ default() {} }), { keys: () => appFiles.m
 // Adapt the generated Expo config for the pure React Navigation parser.
 const routeConfig = JSON.parse(JSON.stringify(getReactNavigationConfig(getRoutes(context)), (key, value) =>
   key === '_route' ? undefined : key === 'path' && value === '(tabs)' ? '' : value));
-const stack = StackRouter({ initialRouteName: '(tabs)' });
+const stack = createStackHarness(context, { initialRouteName: '(tabs)' });
 const stackOptions = { routeNames: Object.keys(routeConfig.screens), routeParamList: {}, routeGetIdList: {} };
 const stateFor = (href) => getStateFromPath(resolveHref(href), routeConfig);
-const tabStack = (href) => stack.getRehydratedState(stateFor(href), stackOptions);
+const tabStack = (href) => stack.seed(stateFor(href), stackOptions);
 const trailheadFrom = (tree) => tree.find(({ type }) => type.name === 'TrailheadDirections');
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 function showDetailFrom(origin, action, type, id) {
-  const opened = stack.getStateForAction(origin, {
-    ...getActionFromState(stateFor(action.href), routeConfig), type,
+  const opened = stack.reduce(origin, {
+    ...stack.action(stateFor(action.href), origin, type, stackOptions),
   }, stackOptions);
   assert.equal(opened.routes.at(-1).name, 'explore/place/[id]');
   params = opened.routes.at(-1).params;
   assert.equal(params.id, id);
   const tree = elements(detail());
   assert.equal(tree.find(({ type }) => type === 'StackScreen').props.options.headerLeft({ canGoBack: true }), null);
-  const popped = stack.getStateForAction(opened, { type: 'GO_BACK' }, stackOptions);
+  const popped = stack.reduce(opened, { type: 'GO_BACK' }, stackOptions);
   assert.equal(popped.routes[0], origin.routes[0], 'The underlying Tab and params must survive pop');
   return tree;
 }

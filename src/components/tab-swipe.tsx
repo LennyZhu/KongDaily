@@ -6,6 +6,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 type TabState = {
   type?: string;
   index: number;
+  routeNames: readonly string[];
   routes: readonly { key: string; name: string; params?: object }[];
 };
 type TabNavigation = {
@@ -13,6 +14,14 @@ type TabNavigation = {
   isFocused(): boolean;
   navigate(name: string, params?: object): void;
 };
+
+function isRootTabState(state: TabState | undefined): state is TabState {
+  if (!state) return false;
+  if (state.type === 'tab') return true;
+  // SDK 58 seeds state before the first action stamps its navigator type.
+  return state.type === undefined && state.routeNames.length === 4
+    && ['index', 'nearby', 'explore', 'saved'].every((name) => state.routeNames.includes(name));
+}
 
 export function useTabSwipe(navigation: TabNavigation, enabled = true, reserveEdges = true) {
   const startKey = useRef<string | undefined>(undefined);
@@ -26,7 +35,7 @@ export function useTabSwipe(navigation: TabNavigation, enabled = true, reserveEd
       .failOffsetY([-12, 12])
       .onBegin(() => {
         const state = navigation.getState();
-        startKey.current = state?.type === 'tab' && navigation.isFocused() && !Keyboard.isVisible()
+        startKey.current = isRootTabState(state) && navigation.isFocused() && !Keyboard.isVisible()
           ? state.routes[state.index]?.key : undefined;
       })
       .onEnd(({ translationX, translationY }, success) => {
@@ -36,9 +45,13 @@ export function useTabSwipe(navigation: TabNavigation, enabled = true, reserveEd
         if (Math.abs(translationX) < 64 || Math.abs(translationX) < Math.abs(translationY) * 1.6) return;
 
         const state = navigation.getState();
-        if (state?.type !== 'tab' || state.routes[state.index]?.key !== key) return;
-        const next = state.routes[state.index + (translationX < 0 ? 1 : -1)];
-        if (next) navigation.navigate(next.name, next.params);
+        if (!isRootTabState(state) || state.routes[state.index]?.key !== key) return;
+        // SDK 58 only creates lazy routes on first visit; routes is not the tab order.
+        const currentName = state.routes[state.index]?.name;
+        const index = currentName === undefined ? -1 : state.routeNames.indexOf(currentName);
+        if (index < 0) return;
+        const nextName = state.routeNames[index + (translationX < 0 ? 1 : -1)];
+        if (nextName) navigation.navigate(nextName, state.routes.find((route) => route.name === nextName)?.params);
       });
 
     // Leave the outer edges available to the native navigation gesture.

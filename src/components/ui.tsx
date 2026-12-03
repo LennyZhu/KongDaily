@@ -1,6 +1,6 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { PropsWithChildren, Ref } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type ColorValue, type ScrollViewProps, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, type ColorValue, type ScrollViewProps, type ScrollViewInstance, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, floatingTab, radius, space, touchTarget, typography } from '@/theme';
@@ -24,7 +24,7 @@ export function Screen({ children, hasHeader = false, contentStyle, topBackgroun
   hasHeader?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
   topBackgroundColor?: string;
-  scrollRef?: Ref<ScrollView>;
+  scrollRef?: Ref<ScrollViewInstance>;
   refreshControl?: ScrollViewProps['refreshControl'];
 }>) {
   const { bottom } = useSafeAreaInsets();

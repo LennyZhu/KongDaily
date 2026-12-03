@@ -1,7 +1,8 @@
 const assert = require('node:assert/strict');
 const { readFileSync, readdirSync } = require('node:fs');
 const { createRequire } = require('node:module');
-const { join, resolve } = require('node:path');
+const { join } = require('node:path');
+const { createRouterLoader } = require('./helpers/expo-router.cjs');
 const ts = require('typescript');
 
 const src = join(__dirname, '../src');
@@ -27,17 +28,19 @@ const { readEtaTarget } = loadApp('bus-eta.ts', (id) => {
   assert.ok(['@/bus-data', '@/bus-routes'].includes(id), id);
   return {};
 });
-const nativeNavigation = {
-  ...routerRequire('./build/react-navigation/core/validatePathConfig'),
-  ...routerRequire('./build/react-navigation/core/getActionFromState'),
-};
 const nativeModules = new Map([
   ['react-native', { Platform: { OS: 'ios' } }],
   ['expo-modules-core', { Platform: { OS: 'ios' } }],
 ]);
 
 let receiveURL;
+const linkingRequire = createRequire(require.resolve('expo-linking/package.json'));
+const launchURL = load(ts.transpileModule(
+  readFileSync(linkingRequire.resolve('./build/devLaunchURL'), 'utf8'),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
+).outputText, require);
 nativeModules.set('expo-linking', {
+  ...launchURL,
   addEventListener(event, callback) {
     assert.equal(event, 'url');
     receiveURL = callback;
@@ -46,28 +49,7 @@ nativeModules.set('expo-linking', {
 });
 
 // Run the installed Expo routing code with only the native event boundary stubbed.
-const routerPaths = new Set([
-  'getLinkingConfig', 'link/linking', 'getRoutesRedirects',
-  'fork/getStateFromPath', 'fork/getPathFromState', 'fork/getPathFromState-forks',
-]);
-const loadedModules = new Map();
-function routerModule(path) {
-  if (loadedModules.has(path)) return loadedModules.get(path);
-  const file = routerRequire.resolve(`./build/${path}`);
-  const localRequire = createRequire(file);
-  const exports = load(readFileSync(file, 'utf8'), (id) => {
-    if (nativeModules.has(id)) return nativeModules.get(id);
-    if (/(^|\/)react-navigation\/native$/.test(id)) return nativeNavigation;
-    if (id === '../fork/useLinking') return {};
-    if (id.startsWith('.')) {
-      const relative = resolve(file, '..', id).split('/expo-router/build/').at(-1);
-      if (routerPaths.has(relative)) return routerModule(relative);
-    }
-    return localRequire(id);
-  });
-  loadedModules.set(path, exports);
-  return exports;
-}
+const routerModule = createRouterLoader(Object.fromEntries(nativeModules));
 
 const context = Object.assign((key) =>
   key === './+native-intent.tsx' ? nativeIntent : { default() {} }, {
@@ -76,7 +58,7 @@ const context = Object.assign((key) =>
 });
 const routes = routerRequire('./build/getRoutes').getRoutes(context);
 const linkingFor = (url) => routerModule('getLinkingConfig')
-  .getLinkingConfig(routes, context, () => ({ segments: [] }), { serverUrl: url });
+  .getLinkingConfig(routes, context, { serverUrl: url });
 const { findFocusedRoute } = routerRequire('./build/fork/findFocusedRoute');
 const scheme = 'kongdaily:///';
 const stop = 'bus/eta?source=kmbLwb&number=268X&direction=inbound&serviceType=1&stopId=5A6B7C8D9E0F1234&stopSeq=2';
@@ -97,7 +79,7 @@ for (const url of [...malformedURLs, overLimitURL]) {
 }
 
 const linking = linkingFor(normalURL);
-const { extractExpoPathFromURL } = routerRequire('./build/fork/extractPathFromURL');
+const { extractExpoPathFromURL } = routerModule('fork/extractPathFromURL');
 const routeFor = (url) => findFocusedRoute(linking.getStateFromPath(extractExpoPathFromURL(linking.prefixes, url), linking.config));
 const eta = routeFor(normalURL);
 assert.equal(eta.name, 'bus/eta');
@@ -112,17 +94,14 @@ assert.equal(routeFor(localeURL).params.q, '香港 Hong Kong');
 assert.deepEqual(routeFor(localeURL).params.filter, ['stop', 'park']);
 assert.equal(routeFor(unknownURL).name, '+not-found');
 
-// Exercise the fixed decoder via its installed CommonJS consumer as well.
-const queryEntry = routerRequire.resolve('query-string');
-const queryRequire = createRequire(queryEntry);
-const decoder = queryRequire('decode-uri-component');
-assert.equal(typeof decoder.default, 'function');
-const queryString = routerRequire('query-string');
-assert.equal(queryString.parse('q=' + encodeURIComponent('香港 & Hong Kong')).q, '香港 & Hong Kong');
-assert.deepEqual({ ...queryString.parse(new URL(repeatedURL).search) }, { q: '%2F', literal: '%' });
-for (const malformed of ['%', '%ZZ']) {
-  assert.equal(queryString.parse('q=' + malformed).q, malformed);
-}
+// SDK 58 removed query-string/decode-uri-component. Verify single decoding through its
+// installed URL parser instead of preserving the retired SDK 57 import adapter.
+assert.throws(() => routerRequire.resolve('query-string'), { code: 'MODULE_NOT_FOUND' });
+assert.throws(() => routerRequire.resolve('decode-uri-component'), { code: 'MODULE_NOT_FOUND' });
+const parseQuery = (query) => findFocusedRoute(linking.getStateFromPath('search?' + query, linking.config)).params;
+assert.equal(parseQuery('q=' + encodeURIComponent('香港 & Hong Kong')).q, '香港 & Hong Kong');
+assert.equal(parseQuery(new URL(repeatedURL).search.slice(1)).q, '%2F');
+assert.equal(parseQuery(new URL(repeatedURL).search.slice(1)).literal, '%');
 
 async function verifyForeground() {
   const received = [];
@@ -133,7 +112,7 @@ async function verifyForeground() {
   assert.equal(receiveURL, undefined);
 }
 verifyForeground().then(() => {
-  console.log('Native link security passed: cold and foreground inputs, routing, ETA identity and installed decoder.');
+  console.log('Native link security passed: cold and foreground inputs, routing, ETA identity and SDK 58 URL decoding.');
 }).catch((error) => {
   console.error(error);
   process.exitCode = 1;

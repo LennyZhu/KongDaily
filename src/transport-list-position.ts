@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
-import type { FlatList, FlatListProps, NativeScrollEvent, NativeSyntheticEvent, ViewToken } from 'react-native';
+import type { FlatList, FlatListProps, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
 type Anchor = { key: string; index: number };
 type Restore = { anchors: Anchor[]; index: number; offset: number };
@@ -77,8 +77,8 @@ export function useTransportListPosition<Item>(
     restoreAfterLayout();
   }, [enabled, itemKey, restoreAfterLayout, rows, scope]);
 
-  const recordVisible = useCallback((items: ViewToken<Item>[]) => {
-    anchors.current = items.flatMap(({ item, index }) => index === null ? [] : [{ key: itemKey(item), index }])
+  const recordVisible = useCallback((items: Parameters<NonNullable<FlatListProps<Item>['onViewableItemsChanged']>>[0]['viewableItems']) => {
+    anchors.current = items.flatMap(({ item, index }) => typeof index !== 'number' ? [] : [{ key: itemKey(item), index }])
       .sort((a, b) => a.index - b.index);
   }, [itemKey]);
 

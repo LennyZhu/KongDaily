@@ -22,7 +22,7 @@ export function useHomeFerryClock(enabled: boolean, register: RegisterHomeEtaRef
         void refreshTables?.(false, observer.current?.signal);
       }
     }
-    function sync(state: string | null) {
+    function sync(state: string | null | undefined) {
       clearInterval(timer);
       observer.current?.abort();
       observer.current = undefined;

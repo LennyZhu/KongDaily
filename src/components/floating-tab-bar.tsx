@@ -1,5 +1,5 @@
-import type { Tabs } from 'expo-router';
-import type { ComponentProps } from 'react';
+import { useNavigation, type Tabs } from 'expo-router';
+import { useMemo, useRef, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,9 +10,26 @@ import { colors, floatingTab, radius, shadows, space, touchTarget } from '@/them
 
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
-export function FloatingTabBar({ state, descriptors, navigation }: TabBarProps) {
+export function FloatingTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
+  const navigation = useNavigation();
   const { bottom, left, right } = useSafeAreaInsets();
-  const gesture = useTabSwipe(navigation, true, false);
+  // A custom tab bar sits outside individual tab screens. SDK 58 supplies its
+  // complete view state (including lazy placeholders) and navigateToTab directly.
+  const latest = useRef({ state, navigateToTab, navigation });
+  latest.current = { state, navigateToTab, navigation };
+  const swipeNavigation = useMemo(() => ({
+    getState: () => ({
+      ...latest.current.state,
+      type: 'tab',
+      routeNames: latest.current.state.routes.map(({ name }) => name),
+    }),
+    isFocused: () => latest.current.navigation.isFocused(),
+    navigate: (name: string) => {
+      const route = latest.current.state.routes.find((route) => route.name === name);
+      if (route) latest.current.navigateToTab(route.key);
+    },
+  }), []);
+  const gesture = useTabSwipe(swipeNavigation, true, false);
 
   return (
     <GestureDetector gesture={gesture}>
@@ -41,10 +58,10 @@ export function FloatingTabBar({ state, descriptors, navigation }: TabBarProps) 
               accessibilityLabel={label}
               accessibilityState={{ selected }}
               onPress={() => {
-                const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-                if (!selected && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+                const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+                if (!selected && !event.defaultPrevented) navigateToTab(route.key);
               }}
-              onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+              onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
               style={({ pressed }) => [styles.tab, selected && styles.selected, pressed && styles.pressed]}
             >
               {options.tabBarIcon?.({ focused: selected, color, size: 21 })}

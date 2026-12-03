@@ -1,5 +1,5 @@
 import { useRef, useState, type RefObject } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View, type ScrollView } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { AppText, Filters, Icon } from '@/components/ui';
 import { RailwayStationHeading } from '@/components/railway-favorite-action';
@@ -14,7 +14,7 @@ import { findMtrLine, findMtrStation, mtrName, type MtrStation } from '@/mtr-sta
 import { colors, radius, space, touchTarget } from '@/theme';
 
 export function MtrNextTrains({ station, initialLine, initialDirection, scrollRef }: {
-  station: MtrStation; initialLine?: string; initialDirection?: string; scrollRef?: RefObject<ScrollView | null>;
+  station: MtrStation; initialLine?: string; initialDirection?: string; scrollRef?: RefObject<ScrollViewInstance | null>;
 }) {
   const { copy, locale } = useLanguage();
   const labels = copy.mtr.nextTrains;

@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type RefObject } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, View, type ScrollView } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { LightRailNextTrains } from '@/components/light-rail-next-trains';
 import { LightRailEntryRow, lightRailEndpoints } from '@/components/light-rail-ui';
@@ -16,7 +16,7 @@ import { space, touchTarget } from '@/theme';
 export default function LightRailDetailsScreen() {
   const { kind, id, route, direction } = useLocalSearchParams();
   const { copy } = useLanguage();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const labels = copy.lightRail;
   const entry = kind === 'route' ? findLightRailRoute(id) : kind === 'stop' ? findLightRailStop(id) : undefined;
   if (!entry) return <Screen hasHeader><EmptyState icon="train.side.front.car" title={labels.unavailable} /></Screen>;
@@ -43,7 +43,7 @@ export default function LightRailDetailsScreen() {
 }
 
 function LightRailStationServices({ station, initialRoute, initialDirection, scrollRef }: {
-  station: LightRailStop; initialRoute?: string; initialDirection?: string; scrollRef?: RefObject<ScrollView | null>;
+  station: LightRailStop; initialRoute?: string; initialDirection?: string; scrollRef?: RefObject<ScrollViewInstance | null>;
 }) {
   const { copy, locale } = useLanguage();
   const [route, selectRoute] = useState(station.routes.includes(initialRoute ?? '') ? initialRoute
