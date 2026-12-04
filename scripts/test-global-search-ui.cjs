@@ -110,6 +110,10 @@ const stubs = {
   'expo-linear-gradient': { LinearGradient: 'LinearGradient' },
   '@/language': { useLanguage: () => ({ copy: load('i18n').messages[locale], locale }) },
   '@/components/ui': basicUi, '@/weather-hooks': {}, '@/weather': {},
+  // History persistence has dedicated real SQLite and rendered page coverage.
+  '@/search-history-hooks': { useGlobalSearchHistory: () => ({
+    items: [], remember: async () => true, remove: async () => true, clear: async () => true,
+  }) },
 };
 const loaded = new Map();
 function load(name) {

@@ -905,6 +905,12 @@ const zhHK = {
   },
   search: {
     title: '全域搜尋',
+    history: {
+      title: '搜尋記錄', clear: '清除搜尋記錄', clearConfirm: '清除搜尋記錄？', clearAll: '清除全部',
+      remove: '刪除搜尋記錄', showMore: '展開更多搜尋記錄', showLess: '收起搜尋記錄',
+      hint: '搜尋此關鍵字。長按可刪除記錄。', cleared: '已清除搜尋記錄', removed: '已刪除搜尋記錄',
+      unavailable: '未能更新搜尋記錄，請再試一次。',
+    },
     placeholder: '搜尋路線、車站、設施或地點',
     introduction: '搜尋香港交通與地點',
     prompt: '輸入路線號碼、車站、設施或精選地點名稱。',
@@ -1865,6 +1871,12 @@ const en: typeof zhHK = {
   },
   search: {
     title: 'Global Search',
+    history: {
+      title: 'Recent Searches', clear: 'Clear search history', clearConfirm: 'Clear search history?', clearAll: 'Clear All',
+      remove: 'Remove Search', showMore: 'Show more recent searches', showLess: 'Show fewer recent searches',
+      hint: 'Search this keyword. Touch and hold to remove it.', cleared: 'Search history cleared', removed: 'Search removed',
+      unavailable: 'Couldn’t update search history. Try again.',
+    },
     placeholder: 'Search routes, stops, facilities or places',
     introduction: 'Find Hong Kong transport and places',
     prompt: 'Enter a route number, stop name, facility or featured place.',

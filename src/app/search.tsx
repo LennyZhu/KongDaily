@@ -7,6 +7,7 @@ import { useBusCatalogue } from '@/bus-hooks';
 import { GmbSearchNotice } from '@/components/gmb-status';
 import { HkkfSearchNotice } from '@/components/hkkf-search-notice';
 import { GlobalSearchResultRow, searchGroupIcons } from '@/components/global-search-result-row';
+import { GlobalSearchHistory } from '@/components/global-search-history';
 import { SearchHarbourIllustration } from '@/components/search-harbour-illustration';
 import { AppText, EmptyState, Icon } from '@/components/ui';
 import {
@@ -18,6 +19,7 @@ import { useGmbSearch } from '@/gmb-query-hooks';
 import { useHkkfRoutes } from '@/hkkf-query-hooks';
 import type { Messages } from '@/i18n';
 import { useLanguage } from '@/language';
+import { useGlobalSearchHistory } from '@/search-history-hooks';
 import { colors, radius, space, touchTarget, typography } from '@/theme';
 
 const previewLimit = 5;
@@ -33,10 +35,12 @@ type ListAnchor = { key: string; index: number };
 export default function SearchScreen() {
   const { copy } = useLanguage();
   const labels = copy.search;
+  const history = useGlobalSearchHistory();
   const router = useRouter();
   const input = useRef<TextInputInstance>(null);
   const list = useRef<FlatList<ListRow>>(null);
   const opening = useRef(false);
+  const historyWarningShown = useRef(false);
   const visibleAnchor = useRef<ListAnchor>(undefined);
   const latestRows = useRef<ListRow[]>([]);
   const returnPosition = useRef<{ list: FlatList<ListRow> | null; offset: number; anchor?: ListAnchor }>(undefined);
@@ -141,6 +145,27 @@ export default function SearchScreen() {
     setCategory(next);
   }
 
+  function remember(text: string) {
+    // Only explicit submit, result activation or history activation calls this function.
+    // Persistence runs independently of the existing search and navigation work.
+    void history.remember(text).then((saved) => {
+      if (saved) historyWarningShown.current = false;
+      else if (!historyWarningShown.current) {
+        historyWarningShown.current = true;
+        Alert.alert(labels.history.unavailable);
+      }
+    });
+  }
+
+  function submit(text: string) {
+    if (text !== draft.text) {
+      edit(text);
+      setSettledId(sequence.current);
+    } else setSettledId(draft.id);
+    remember(text);
+    Keyboard.dismiss();
+  }
+
   function openResult(result: GlobalSearchResult) {
     if (opening.current) return;
     const target = searchResultDestination(result);
@@ -158,6 +183,7 @@ export default function SearchScreen() {
     Keyboard.dismiss();
     try {
       router.push(target.href);
+      remember(draft.text);
     } catch {
       opening.current = false;
       returnPosition.current = undefined;
@@ -170,7 +196,7 @@ export default function SearchScreen() {
       <View style={[styles.searchBar, !!draft.text && styles.filledSearchBar]}>
         <Icon name="magnifyingglass" size={22} />
         <TextInput ref={input} value={draft.text} onChangeText={edit}
-          onSubmitEditing={() => setSettledId(draft.id)} submitBehavior="blurAndSubmit"
+          onSubmitEditing={({ nativeEvent }) => submit(nativeEvent.text)} submitBehavior="blurAndSubmit"
           accessibilityLabel={labels.placeholder} placeholder={labels.placeholder}
           placeholderTextColor={colors.muted} selectionColor={colors.primary}
           maxLength={globalSearchMaxLength} returnKeyType="search" autoCapitalize="none" autoCorrect={false}
@@ -201,6 +227,9 @@ export default function SearchScreen() {
         keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         ListHeaderComponent={(
           <>
+            {!draft.text.trim() && <GlobalSearchHistory items={history.items} labels={labels.history} cancel={copy.bus.cancel}
+              onSearch={({ query }) => { edit(query); setSettledId(sequence.current); remember(query); Keyboard.dismiss(); }}
+              onRemove={history.remove} onClear={history.clear} />}
             <GmbSearchNotice state={gmb.state} retry={gmb.retry} />
             <HkkfSearchNotice state={ferry.state} retry={ferry.retry} />
             {groups.map((group) => (
