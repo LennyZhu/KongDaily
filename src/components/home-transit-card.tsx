@@ -7,11 +7,11 @@ import { AppText, Icon, type IconName } from '@/components/ui';
 import { colors, radius, space, touchTarget } from '@/theme';
 
 // Home presentation only. Each consumer keeps its existing ETA hook and detail identity.
-export function HomeTransitCard({ href, icon, route, children }: {
-  href?: Href; icon: IconName; route?: string; children: ReactNode;
+export function HomeTransitCard({ href, icon, route, accessibilityLabel, children }: {
+  href?: Href; icon: IconName; route?: string; accessibilityLabel?: string; children: ReactNode;
 }) {
   const router = useRouter();
-  return <Pressable accessibilityRole={href ? 'button' : undefined} disabled={!href}
+  return <Pressable accessibilityRole={href ? 'button' : undefined} accessibilityLabel={accessibilityLabel} disabled={!href}
     onPress={() => href && router.push(href)}
     style={({ pressed }) => [savedBusStyles.card, styles.card, pressed && styles.pressed]}>
     <View style={styles.leading}>

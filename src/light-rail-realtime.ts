@@ -24,6 +24,7 @@ export type LightRailTrain = {
   event: 'arrival' | 'departure' | 'estimate';
   time: TrainTime;
   serviceIssue: boolean;
+  trainLength?: 1 | 2;
 };
 type Platform = { id: number; trains: LightRailTrain[] };
 type Forecast = { kind: 'forecast'; platforms: Platform[]; updatedAt?: number };
@@ -76,10 +77,12 @@ function parseTrain(value: unknown): LightRailTrain | undefined {
   // The dictionary gives no numeric stop-code table. Only the normal live value 0 is used for predictions.
   const time = row.stop === 0 ? trainTime(row.time_ch, row.time_en) : { kind: 'unknown' as const };
   const conflict = (event === 'arrival' && time.kind === 'departing') || (event === 'departure' && time.kind === 'arriving');
+  const trainLength = row.train_length;
   return {
     route, event: conflict ? 'estimate' : event, time: conflict ? { kind: 'unknown' } : time, serviceIssue,
     destination: { zh: officialText(row.dest_ch, 160), en: officialText(row.dest_en, 160) },
     remark: { zh: officialText(row.routeRemarkChi2, 600), en: officialText(row.routeRemarkEng2, 600) },
+    ...(trainLength === 1 || trainLength === 2 ? { trainLength } : {}),
   };
 }
 

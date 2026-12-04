@@ -878,7 +878,7 @@ for (const locale of ['zh-HK', 'en']) {
     assert.ok(railText.includes(locale === 'en' ? 'Yuen Long' : '元朗'));
     assert.ok(!railText.includes('Wrong route') && !railText.includes('其他路線') && !railText.includes('Special'));
     assert.ok(railText.includes(page.copy.homeRailway.platform(1)) && railText.includes(page.copy.homeRailway.platform(2)));
-    railNodes.find(({ type, props }) => type === 'Pressable' && !props.accessibilityLabel).props.onPress();
+    railNodes.find(({ type }) => type === 'Pressable').props.onPress();
     assert.deepEqual(page.routes.at(-1), { pathname: '/light-rail/[kind]', params: { kind: 'stop', id: '380', route: '610' } });
     page.update(undefined);
     const loading = page.render(favorite);
@@ -965,7 +965,8 @@ test('Home Light Rail same-station favorites share the real client request and c
     requests++;
     assert.match(url, /station_id=380&with_special=1$/);
     return new Response(JSON.stringify(railBody(railPlatform(1,
-      railTrain({ route_no: '610', dest_en: 'Alpha destination' }), railTrain({ route_no: '614', dest_en: 'Beta destination' })))), { status: 200 });
+      railTrain({ route_no: '610', dest_en: 'Alpha destination', train_length: 1 }),
+      railTrain({ route_no: '614', dest_en: 'Beta destination', train_length: 2 })))), { status: 200 });
   } });
   const page = homeRailUi('en', undefined, undefined, {
     '@/light-rail-next-train-hooks': undefined,
@@ -982,10 +983,14 @@ test('Home Light Rail same-station favorites share the real client request and c
   page.render(first); page.render(second);
   await Promise.all(tasks);
   assert.equal(requests, 1);
-  const firstText = page.render(first).filter(({ type }) => type === 'AppText').map(({ props }) => props.children).join('\n');
-  const secondText = page.render(second).filter(({ type }) => type === 'AppText').map(({ props }) => props.children).join('\n');
+  const firstCard = page.render(first);
+  const secondCard = page.render(second);
+  const firstText = firstCard.filter(({ type }) => type === 'AppText').map(({ props }) => props.children).join('\n');
+  const secondText = secondCard.filter(({ type }) => type === 'AppText').map(({ props }) => props.children).join('\n');
   assert.ok(firstText.includes('Alpha destination') && !firstText.includes('Beta destination'));
   assert.ok(secondText.includes('Beta destination') && !secondText.includes('Alpha destination'));
+  assert.match(firstCard.find(({ type }) => type === 'Pressable').props.accessibilityLabel, /1-car train/);
+  assert.match(secondCard.find(({ type }) => type === 'Pressable').props.accessibilityLabel, /2-car train/);
   await Promise.all(tasks);
   assert.equal(requests, 1, 'Fresh cache is shared across separate route cards at one station');
 });

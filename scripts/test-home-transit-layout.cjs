@@ -29,6 +29,7 @@ function geometry(tree, fontScale, typography) {
     if (node.type === Fragment) { visit(node.props.children, parent); return; }
     const style = flatten(typeof node.props.style === 'function' ? node.props.style({ pressed: false }) : node.props.style);
     const isText = node.type === 'AppText', icon = node.type === 'Icon';
+    const cars = node.props.accessibilityElementsHidden && node.props.importantForAccessibility === 'no-hide-descendants';
     const size = (typography[node.props.variant ?? 'body']?.fontSize ?? 17) * fontScale;
     const natural = isText ? [...text(node)].reduce((sum, char) => sum + (/\s/u.test(char) ? 0.28 : char.charCodeAt(0) > 255 ? 1 : 0.54) * size, 0) : 0;
     const rules = [];
@@ -43,9 +44,9 @@ function geometry(tree, fontScale, typography) {
     if (typeof style.maxWidth === 'string') add('maxWidth%', parseFloat(style.maxWidth));
     if (icon) { add('width', node.props.size); add('height', node.props.size); }
     const index = records.length;
-    records.push({ parent, rules, node, natural, lineHeight: size * 1.25, leaf: isText || icon,
+    records.push({ parent, rules, node, natural, lineHeight: size * 1.25, leaf: isText || icon || cars,
       input: [parent, isText ? 1 : 0, natural, size * 1.25, rules.length, ...rules.flat()].join(' ') });
-    if (!isText && !icon) visit(node.props.children, index);
+    if (!isText && !icon && !cars) visit(node.props.children, index);
   }
   visit(tree, -1);
   return records;
@@ -88,6 +89,21 @@ test('Actual Home card trees pass installed RN Yoga geometry at narrow/large/loc
       h.state.lightRail = h.rail('380', [{ platform_id: 1, route_list: [h.train('天逸', 4), h.train('天逸', 8)] }]);
       scenarios.push({ name: `${locale}/${viewport}/${scale}/hung-two`, viewport, scale, mode: 'hung-two', locale,
         records: geometry(h.render('light_rail', h.favorite('light_rail', '380', '1')), scale, typography) });
+      for (const [station, dest, direction, platform, lengths] of [
+        ['430', '友愛', '2', 3, [2, 1]], ['380', '天逸', '1', 1, [undefined, 2]],
+      ]) {
+        h.state.lightRail = h.rail(station, [{ platform_id: platform, route_list: lengths.map((train_length, i) =>
+          h.train(dest, [4, 12][i], { train_length })) }]);
+        const mode = `cars-${station}`;
+        scenarios.push({ name: `${locale}/${viewport}/${scale}/${mode}`, viewport, scale, mode, locale,
+          records: geometry(h.render('light_rail', h.favorite('light_rail', station, direction)), scale, typography) });
+      }
+      h.state.lightRail = h.rail('425', [{ platform_id: 12, route_list: [
+        h.train('測試用長目的地名稱', 'Arriving', { dest_en: 'Long Destination Name for Layout Testing', train_length: 2 }),
+        h.train('測試用長目的地名稱', 12, { dest_en: 'Long Destination Name for Layout Testing', train_length: 1 }),
+      ] }]);
+      scenarios.push({ name: `${locale}/${viewport}/${scale}/cars-long`, viewport, scale, mode: 'cars-long', locale,
+        records: geometry(h.render('light_rail', { ...h.favorite('light_rail', '425'), directionId: undefined }), scale, typography) });
       // Natural expansion for a legacy pair of different destinations/platforms.
       h.state.lightRail = h.rail('430', [{ platform_id: 1, route_list: [h.train('天逸', 5)] }, { platform_id: 3, route_list: [h.train('友愛', 4)] }]);
       scenarios.push({ name: `${locale}/${viewport}/${scale}/legacy`, viewport, scale, mode: 'legacy', locale,
@@ -123,15 +139,28 @@ test('Actual Home card trees pass installed RN Yoga geometry at narrow/large/loc
       if (unit && unit.natural <= boarding.box.width + 0.15) {
         assert.ok(Math.abs(unit.box.height - unit.lineHeight) < 0.2, name + ': platform stays a whole text unit ' + JSON.stringify({ text: text(unit.node), natural: unit.natural, box: unit.box, line: unit.lineHeight, parent: boarding.box }));
       }
-      if (scenario.locale === 'zh-HK' && scenario.scale === 1 && scenario.viewport >= 375 && scenario.mode !== 'long-mtr') {
+      if (scenario.locale === 'zh-HK' && scenario.scale === 1 && scenario.viewport >= 375
+        && !['long-mtr', 'cars-long'].includes(scenario.mode)) {
         assert.ok(boarding.box.height <= 14 * 1.25 + 0.2, name + ': common destination and platform fit one line');
       }
     }
     const fitted = records.filter(record => record.node.type === 'View' && flatten(record.node.props.style).flexBasis === 'auto');
     for (const eta of fitted) {
-      const leaves = records.filter(record => record.parent === records.indexOf(eta) && record.node.type === 'AppText');
-      if (leaves.length && Math.max(...leaves.map(record => record.natural)) <= eta.box.width + 0.15) {
-        assert.ok(eta.box.width <= Math.max(...leaves.map(record => record.natural)) + 1, name + ': ETA has no excess reserved width');
+      const children = records.filter(record => record.parent === records.indexOf(eta));
+      const widths = children.map(child => {
+        if (child.node.type === 'AppText') return child.natural;
+        const contents = records.filter(record => record.parent === records.indexOf(child));
+        return contents.reduce((sum, record) => sum + (record.natural || record.box.width), 0)
+          + (contents.length - 1) * (flatten(child.node.props.style).gap ?? 0);
+      });
+      const naturalWidth = Math.max(...widths);
+      if (widths.length && naturalWidth <= eta.box.width + 0.15) {
+        assert.ok(eta.box.width <= naturalWidth + 1, name + ': ETA has no excess reserved width');
+      }
+      const times = records.filter(record => record.node.type === 'AppText'
+        && (record.parent === records.indexOf(eta) || records[record.parent]?.parent === records.indexOf(eta)));
+      for (const time of times) if (scenario.mode.startsWith('cars-')) {
+        assert.ok(Math.abs(time.box.x + time.box.width - eta.box.x - eta.box.width) < 0.2, name + ': right-aligned ETA');
       }
     }
     const leaves = records.filter(record => record.leaf);
@@ -146,16 +175,21 @@ test('Actual Home card trees pass installed RN Yoga geometry at narrow/large/loc
       const children = records.filter(record => record.parent === records.indexOf(row));
       if (children.length === 2) {
         const [information, eta] = children.map(record => record.box);
-        if (scenario.viewport >= 375 && scenario.scale === 1) assert.ok(eta.x >= information.x + information.width, name + ': normal horizontal row');
+        if (scenario.viewport >= 375 && scenario.scale === 1 && scenario.mode !== 'cars-long') {
+          assert.ok(eta.x >= information.x + information.width, name + ': normal horizontal row');
+        }
         if (scenario.scale === 2.5 && row.box.width < (fitted.length ? 112 * scenario.scale + Math.max(...fitted.map(record => record.box.width)) + 8 : 200 * scenario.scale + 8)) assert.ok(eta.y >= information.y + information.height, name + ': large font reflows ' + JSON.stringify({ information, eta, row: row.box }));
       }
     }
   }
   for (const locale of ['zh-HK', 'en']) {
-    const find = mode => scenarios.find(item => item.locale === locale && item.viewport === 390 && item.scale === 1 && item.mode === mode).records[0].box.height;
+    const find = (mode, viewport = 390) => scenarios.find(item => item.locale === locale && item.viewport === viewport && item.scale === 1 && item.mode === mode).records[0].box.height;
     assert.ok(find('light_rail') <= find('bus') * 1.45, `${locale}: normal one-direction Light Rail is close to bus height, not two stacked sections`);
     assert.ok(find('light-rail-two') <= find('light_rail') + 0.15, `${locale}: second LRT ETA does not add a card section`);
     assert.ok(find('mtr-two') <= find('mtr') + 0.15, `${locale}: second MTR ETA does not add a card section`);
+    assert.ok(find('cars-430') <= find('light-rail-two') + 0.15, `${locale}: cars do not increase normal Tin Shui Wai card height`);
+    const hungViewport = locale === 'en' ? 430 : 390;
+    assert.ok(find('cars-380', hungViewport) <= find('hung-two', hungViewport) + 0.15, `${locale}: cars fit the standard Hung Shui Kiu rows at ${hungViewport}pt`);
     console.log(`Yoga 390pt ${locale}: bus=${find('bus')}pt, LRT one/two=${find('light_rail')}/${find('light-rail-two')}pt, MTR one/two=${find('mtr')}/${find('mtr-two')}pt`);
   }
   console.log(`Yoga: ${scenarios.length}/${scenarios.length} actual component scenarios passed; text metrics are deterministic approximations, not iOS font measurements.`);
