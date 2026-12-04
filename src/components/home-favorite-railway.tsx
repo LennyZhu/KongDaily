@@ -1,10 +1,8 @@
-import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { HomeTransitCard, HomeTransitRow, homeTransitStyles } from '@/components/home-transit-card';
 import { lightRailTimeText } from '@/components/light-rail-next-trains';
-import { savedBusStyles } from '@/components/saved-bus-ui';
-import { AppText, Icon } from '@/components/ui';
+import { AppText } from '@/components/ui';
 import { useHomeEtaRegistration, type RegisterHomeEtaRefresh } from '@/home-eta-refresh';
 import { homeLightRailPreview, homeMtrPreview } from '@/home-railway-eta';
 import { useLanguage } from '@/language';
@@ -13,9 +11,22 @@ import { useMtrNextTrains } from '@/mtr-next-train-hooks';
 import { findMtrStation, mtrName } from '@/mtr-static';
 import { railwayFavoriteHref, resolveRailwayService, type RailwayFavorite } from '@/railway-favorites';
 import { railwayDirection, railwayDirectionLabel } from '@/railway-directions';
-import { colors, radius, space, touchTarget } from '@/theme';
+import { space } from '@/theme';
 
 type HomeRailwayProps = { favorite: RailwayFavorite; registerRefresh?: RegisterHomeEtaRefresh };
+type ArrivalTime = { text: string; second: boolean };
+type Arrival = { key: string; direction: string; platform?: string; context?: string; note?: string; times: ArrivalTime[] };
+
+// Only identical boarding information can share the two ETA slots. Other destinations/platforms stay labelled separately.
+function pairArrivals(arrivals: Arrival[]) {
+  const groups: Arrival[] = [];
+  for (const arrival of arrivals) {
+    const previous = groups.at(-1);
+    if (previous?.key === arrival.key) previous.times.push(...arrival.times);
+    else groups.push({ ...arrival, times: [...arrival.times] });
+  }
+  return groups;
+}
 
 export function HomeFavoriteRailway({ favorite, registerRefresh }: HomeRailwayProps) {
   const { copy } = useLanguage();
@@ -34,31 +45,19 @@ function HomeMtrFavorite({ favorite, registerRefresh }: HomeRailwayProps) {
   const labels = copy.mtr.nextTrains;
   const notice = kind === 'ready' ? undefined : kind === 'empty' && favorite.directionId ? copy.railwayFavorites.noDirectionPredictions
     : { ...labels, ...copy.homeRailway.status }[kind];
-  return (
-    <RailwayCard favorite={favorite} notice={notice}>
-      {view?.kind === 'ready' && view.groups.map(({ direction, trains: [train] }) => {
-        const destination = findMtrStation(train.destination);
-        const name = destination?.memberships.some(({ lineCode }) => lineCode === lineId)
-          ? mtrName(destination, locale) : labels.unknownDestination(train.destination);
-        return (
-          <View key={direction} style={styles.forecast}>
-            <View style={styles.copy}>
-              <AppText variant="detail">{labels.towards(name)}</AppText>
-              <AppText variant="caption" tone="muted">
-                {[labels[train.timeType],
-                  train.platform && labels.platform(train.platform), train.viaRacecourse && labels.viaRacecourse]
-                  .filter(Boolean).join(' · ')}
-              </AppText>
-            </View>
-            <AppText variant="homeCardTitle" tone="primary" style={styles.time}>
-              {train.minutes === 0 ? labels.due : labels.minutes(train.minutes)}
-            </AppText>
-          </View>
-        );
-      })}
-      {view && 'delayed' in view && view.delayed && <AppText variant="caption" tone="muted">{labels.delayed}</AppText>}
-    </RailwayCard>
-  );
+  const arrivals = view?.kind === 'ready' ? pairArrivals(view.groups.flatMap(({ direction, trains }) => trains.map((train, index) => {
+    const destination = findMtrStation(train.destination);
+    const name = destination?.memberships.some(({ lineCode }) => lineCode === lineId)
+      ? mtrName(destination, locale) : labels.unknownDestination(train.destination);
+    return { key: JSON.stringify([direction, train.destination, train.platform, train.timeType, train.viaRacecourse]),
+      direction: copy.homeRailway.towards(name),
+      times: [{ text: train.minutes === 0 ? labels.due : labels.minutes(train.minutes), second: index > 0 }],
+      platform: train.platform ? copy.homeRailway.platform(train.platform) : undefined,
+      context: [train.timeType !== 'estimate' && labels[train.timeType], train.viaRacecourse && labels.viaRacecourse]
+        .filter(Boolean).join(' · ') };
+  }))) : [];
+  return <RailwayCard favorite={favorite} notice={notice} arrivals={arrivals}
+    extra={view && 'delayed' in view && view.delayed ? labels.delayed : undefined} />;
 }
 
 function HomeLightRailFavorite({ favorite, registerRefresh }: HomeRailwayProps) {
@@ -70,73 +69,61 @@ function HomeLightRailFavorite({ favorite, registerRefresh }: HomeRailwayProps) 
   const kind = view?.kind ?? (busy === false ? 'failed' : 'loading');
   const notice = kind === 'ready' ? undefined : kind === 'empty' ? favorite.directionId ? copy.railwayFavorites.noDirectionPredictions : copy.homeRailway.noMatching
     : { ...labels, ...copy.homeRailway.status }[kind];
-  return (
-    <RailwayCard favorite={favorite} notice={notice}>
-      {view?.kind === 'ready' && view.platforms.map(({ id, train }) => (
-        <View key={id} style={styles.lightRailForecast}>
-          <View style={styles.lightRailCopy}>
-            <AppText variant="detail">{copy.mtr.nextTrains.towards(
-              (locale === 'en' ? train.destination.en ?? train.destination.zh : train.destination.zh ?? train.destination.en) ?? labels.unknownDestination,
-            )}</AppText>
-            <AppText variant="caption" tone="muted">{labels.platform(id)} · {labels[train.event]}</AppText>
-          </View>
-          <AppText variant="homeCardTitle" tone="primary" style={[styles.time, styles.lightRailTime]}>{lightRailTimeText(train, labels)}</AppText>
-        </View>
-      ))}
-      {view?.kind === 'ready' && view.hasMore && <AppText variant="caption" tone="muted">{copy.homeRailway.morePredictions}</AppText>}
-    </RailwayCard>
-  );
+  const arrivals = view?.kind === 'ready' ? pairArrivals(view.platforms.flatMap(({ id, trains }) => trains.map((train, index) => ({
+    key: JSON.stringify([id, train.route.code, train.destination, train.event, train.remark]), direction: copy.homeRailway.towards(
+      (locale === 'en' ? train.destination.en ?? train.destination.zh : train.destination.zh ?? train.destination.en) ?? labels.unknownDestination),
+    times: [{ text: lightRailTimeText(train, labels), second: index > 0 }],
+    platform: copy.homeRailway.platform(String(id)),
+    context: train.event !== 'arrival' ? labels[train.event] : undefined,
+    note: locale === 'en' ? train.remark.en ?? train.remark.zh : train.remark.zh ?? train.remark.en,
+  })))) : [];
+  return <RailwayCard favorite={favorite} notice={notice} arrivals={arrivals}
+    extra={view?.kind === 'ready' && view.hasMore ? copy.homeRailway.morePredictions : undefined} />;
 }
 
-function RailwayCard({ favorite, notice, children }: {
-  favorite: RailwayFavorite;
-  notice?: string;
-  children?: ReactNode;
+function RailwayCard({ favorite, notice, arrivals = [], extra }: {
+  favorite: RailwayFavorite; notice?: string; arrivals?: readonly Arrival[]; extra?: string;
 }) {
   const { copy, locale } = useLanguage();
-  const router = useRouter();
   const names = resolveRailwayService(favorite) ?? { line: favorite.lineSnapshot, station: favorite.stationSnapshot };
   const nameKey = locale === 'en' ? 'en' : 'zh';
-  const line = favorite.mode === 'mtr' ? names.line[nameKey] : copy.lightRail.route(favorite.lineId);
-  const station = names.station[nameKey];
-  const href = railwayFavoriteHref(favorite);
+  const line = favorite.mode === 'mtr' ? names.line[nameKey] : favorite.lineId;
   const mode = copy.saved.categories[favorite.mode === 'mtr' ? 'mtr' : 'lightRail'];
   const direction = railwayDirection(favorite);
-  const heading = <>
-    <View style={styles.badge}><Icon name={favorite.mode === 'mtr' ? 'tram.fill.tunnel' : 'train.side.front.car'} size={18} /></View>
-    <View style={styles.copy}>
-      <AppText variant="homeCardTitle">{station}</AppText>
+  const single = arrivals.length === 1 ? arrivals[0] : undefined;
+  const forecast = (arrival: Arrival) => arrival.times.map(({ text, second }) =>
+    <AppText key={second ? 'second' : 'first'} variant={second ? 'detail' : 'title'} tone={second ? 'muted' : 'primary'}
+      accessibilityLabel={copy.homeRailway[second ? 'secondEta' : 'firstEta'](text)} style={homeTransitStyles.time}>{text}</AppText>);
+  return <HomeTransitCard href={railwayFavoriteHref(favorite)}
+    icon={favorite.mode === 'mtr' ? 'tram.fill.tunnel' : 'train.side.front.car'}>
+    <HomeTransitRow fitForecast information={<>
+      <AppText variant="homeCardTitle">{names.station[nameKey]}</AppText>
       <AppText variant="caption" tone="primary">{mode} · {line}</AppText>
+      {single && <BoardingInfo arrival={single} />}
+      {!!notice && direction && <AppText variant="detail">{railwayDirectionLabel(direction, locale, copy.homeRailway.towards)}</AppText>}
       {!favorite.directionId && <AppText variant="caption" tone="muted">{copy.railwayFavorites.legacyLabel}</AppText>}
-    </View>
-  </>;
-  return (
-    <View style={[savedBusStyles.card, styles.card]}>
-      {href ? <Pressable accessibilityRole="button" onPress={() => router.push(href)}
-        style={({ pressed }) => [styles.heading, pressed && styles.pressed]}>
-        {heading}<Icon name="chevron.right" size={12} color={colors.muted} />
-      </Pressable> : <View style={styles.heading}>{heading}</View>}
-      <View style={styles.body}>
-        {!!notice && direction && <AppText variant="detail">{railwayDirectionLabel(direction, locale, copy.mtr.nextTrains.towards)}</AppText>}
-        {!!notice && <AppText variant="detail" tone="muted">{notice}</AppText>}
-        {children}
-      </View>
-    </View>
-  );
+    </>} forecast={single && forecast(single)} />
+    {single?.note && <AppText variant="caption" tone="muted">{single.note}</AppText>}
+    {!single && arrivals.map(arrival => <View key={arrival.key} accessible>
+      <HomeTransitRow fitForecast information={<BoardingInfo arrival={arrival} />} forecast={forecast(arrival)} />
+      {arrival.note && <AppText variant="caption" tone="muted">{arrival.note}</AppText>}
+    </View>)}
+    {!!notice && <AppText variant="detail" tone="muted">{notice}</AppText>}
+    {!!extra && <AppText variant="caption" tone="muted">{extra}</AppText>}
+  </HomeTransitCard>;
 }
 
-const badgeSize = 32;
-const contentInset = badgeSize + space.sm;
+function BoardingInfo({ arrival }: { arrival: Arrival }) {
+  return <View accessible accessibilityLabel={[arrival.direction, arrival.platform, arrival.context].filter(Boolean).join(' · ')}
+    style={styles.boarding}>
+    <AppText variant="detail" style={styles.direction}>{arrival.direction}</AppText>
+    {!!arrival.platform && <AppText variant="detail" style={styles.platform}>· {arrival.platform}</AppText>}
+    {!!arrival.context && <AppText variant="detail" style={styles.direction}>· {arrival.context}</AppText>}
+  </View>;
+}
+
 const styles = StyleSheet.create({
-  card: { padding: space.md, gap: space.sm },
-  heading: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touchTarget },
-  badge: { width: badgeSize, height: badgeSize, borderRadius: radius.control, backgroundColor: colors.tint, alignItems: 'center', justifyContent: 'center' },
-  copy: { flex: 1, minWidth: 0 },
-  body: { paddingTop: space.sm, paddingStart: contentInset, gap: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  forecast: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
-  time: { flexShrink: 1, maxWidth: '38%', textAlign: 'right', fontVariant: ['tabular-nums'] },
-  lightRailForecast: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: space.xs },
-  lightRailCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 128, minWidth: 0 },
-  lightRailTime: { maxWidth: '100%', marginStart: 'auto' },
-  pressed: { backgroundColor: colors.pressed },
+  boarding: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.xs, rowGap: space.xs },
+  direction: { flexShrink: 1, minWidth: 0, maxWidth: '100%' },
+  platform: { flexShrink: 0, maxWidth: '100%' },
 });

@@ -1,13 +1,12 @@
-import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
 
-import { savedBusStyles } from '@/components/saved-bus-ui';
-import { AppText, Icon } from '@/components/ui';
+import { HomeTransitCard, HomeTransitRow, homeTransitStyles } from '@/components/home-transit-card';
+import { AppText } from '@/components/ui';
 import { tramStopHref } from '@/global-search-navigation';
 import { useHomeEtaRegistration, type RegisterHomeEtaRefresh } from '@/home-eta-refresh';
 import { useLanguage } from '@/language';
 import { formatHongKongTime } from '@/next-train-time';
-import { colors, radius, space, touchTarget } from '@/theme';
 import { useTramEta } from '@/tram-eta-hooks';
 import { tramEtaDestinations, type TramEtaTarget } from '@/tram-eta-mapping';
 import { tramFavoriteTarget, type TramFavorite } from '@/tram-favorite-identity';
@@ -15,8 +14,8 @@ import { tramEtaEnabled } from '@/tram-feature';
 import { resolveTramDestination } from '@/tram-realtime-data';
 import { getTramStop, getTramStopServiceStatus } from '@/tram-static';
 
-function HomeTramArrivals({ target, registerRefresh }: {
-  target: TramEtaTarget; registerRefresh: RegisterHomeEtaRefresh;
+function HomeTramArrivals({ target, registerRefresh, heading }: {
+  target: TramEtaTarget; registerRefresh: RegisterHomeEtaRefresh; heading?: ReactNode;
 }) {
   const { copy: { tram: { towards, eta } }, locale } = useLanguage();
   const { result, loading, refresh } = useTramEta(target);
@@ -28,10 +27,11 @@ function HomeTramArrivals({ target, registerRefresh }: {
       : result.status === 'unreliable' ? eta.unreliable : result.reason === 'timeout' ? eta.timeout
         : result.reason === 'rateLimited' ? eta.rateLimited
           : result.status === 'ready' || result.status === 'noForecast' ? eta.noForecast : eta.unavailable;
-    return <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">{message}</AppText>;
+    return <>{heading && <HomeTransitRow information={heading} />}
+      <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">{message}</AppText></>;
   }
   const occurrences = new Map<string, number>();
-  return <View style={styles.arrivals}>{predictions.map(entry => {
+  return <>{predictions.map((entry, index) => {
     const identity = JSON.stringify([entry.sourceType, entry.destinationCode ?? entry.destination, entry.arrivalAt, entry.scheduledDepartureAt]);
     const occurrence = occurrences.get(identity) ?? 0;
     occurrences.set(identity, occurrence + 1);
@@ -44,11 +44,14 @@ function HomeTramArrivals({ target, registerRefresh }: {
       time = `${eta.scheduled} ${sameDay ? scheduled.slice(11) : scheduled}`;
     } else time = entry.status === 'due' ? eta.due : entry.status === 'arrived' ? eta.arrived : eta.minutes(entry.minutes!);
     const realtime = entry.status === 'due' || entry.status === 'live';
-    return <View key={`${identity}:${occurrence}`} style={styles.prediction} accessible>
-      <AppText variant="detail" style={styles.destination}>{towards(name)}</AppText>
-      <AppText variant={realtime ? 'homeCardTitle' : 'detail'} tone={entry.status === 'arrived' ? 'muted' : 'primary'} style={styles.time}>{time}</AppText>
+    return <View key={`${identity}:${occurrence}`} accessible>
+      <HomeTransitRow information={<>
+        {index === 0 && heading}
+        <AppText variant="detail">{towards(name)}</AppText>
+      </>} forecast={<AppText variant={realtime ? 'title' : 'detail'}
+        tone={entry.status === 'arrived' ? 'muted' : 'primary'} style={homeTransitStyles.time}>{time}</AppText>} />
     </View>;
-  })}</View>;
+  })}</>;
 }
 
 export function HomeFavoriteTram({ favorite, registerRefresh }: {
@@ -56,7 +59,6 @@ export function HomeFavoriteTram({ favorite, registerRefresh }: {
 }) {
   const { copy, locale } = useLanguage();
   const { tram } = copy;
-  const router = useRouter();
   const stop = getTramStop(favorite.stopId);
   const closed = getTramStopServiceStatus(favorite.stopId)?.serviceStatus === 'temporarily_closed';
   const bound = tramFavoriteTarget(favorite);
@@ -67,33 +69,17 @@ export function HomeFavoriteTram({ favorite, registerRefresh }: {
     : (name ?? '').includes(eastbound ? tram.eastbound : tram.westbound);
   const direction = bound && !directionInName ? (eastbound ? tram.eastbound : tram.westbound) : undefined;
   const summary = bound ? [bound.locCode, direction].filter(Boolean).join(' · ') : tram.boardingStop;
-  return <Pressable accessibilityRole={stop ? 'button' : undefined} disabled={!stop}
-    onPress={() => router.push(tramStopHref(favorite.stopId))}
-    style={({ pressed }) => [savedBusStyles.card, styles.card, pressed && styles.pressed]}>
-    <View style={styles.heading}>
-      <View style={styles.badge}><Icon name="tram" size={18} /></View>
-      <View style={styles.copy}>
-        <AppText variant="homeCardTitle">{name ?? tram.unavailable}</AppText>
-        {stop && <AppText variant="caption" tone="muted">{copy.transport.modes.tram}{closed ? '' : ` · ${summary}`}</AppText>}
-      </View>
-      {stop && <View style={styles.chevron}><Icon name="chevron.right" size={12} color={colors.muted} /></View>}
-    </View>
-    {stop && <View style={styles.body}>{closed ? <AppText variant="detail" tone="error">{tram.status.temporarily_closed}</AppText>
-      : tramEtaEnabled && bound ? <HomeTramArrivals target={bound} registerRefresh={registerRefresh} />
-        : <AppText variant="caption" tone="muted">{tram.eta.homeUnsupported}</AppText>}</View>}
-  </Pressable>;
+  const heading = <>
+    <AppText variant="homeCardTitle">{name ?? tram.unavailable}</AppText>
+    {stop && <AppText variant="caption" tone="muted">{copy.transport.modes.tram}{closed ? '' : ` · ${summary}`}</AppText>}
+  </>;
+  return <HomeTransitCard href={stop ? tramStopHref(favorite.stopId) : undefined} icon="tram">
+    {stop && !closed && tramEtaEnabled && bound
+      ? <HomeTramArrivals target={bound} registerRefresh={registerRefresh} heading={heading} />
+      : <>
+        <HomeTransitRow information={heading} />
+        {stop && (closed ? <AppText variant="detail" tone="error">{tram.status.temporarily_closed}</AppText>
+          : <AppText variant="caption" tone="muted">{tram.eta.homeUnsupported}</AppText>)}
+      </>}
+  </HomeTransitCard>;
 }
-
-const styles = StyleSheet.create({
-  card: { minHeight: touchTarget, padding: space.md, gap: space.sm },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  badge: { width: 32, height: 32, borderRadius: radius.control, backgroundColor: colors.tint, justifyContent: 'center', alignItems: 'center' },
-  copy: { flex: 1, minWidth: 0 },
-  chevron: { alignSelf: 'flex-start', marginTop: space.xs },
-  body: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: space.sm },
-  arrivals: { gap: space.xs },
-  prediction: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', columnGap: space.sm },
-  destination: { flexGrow: 1, flexShrink: 1 },
-  time: { flexShrink: 1, textAlign: 'right', fontVariant: ['tabular-nums'] },
-  pressed: { backgroundColor: colors.pressed },
-});

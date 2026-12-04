@@ -22,6 +22,10 @@ const zhHK = {
   },
   homeRailway: {
     viewSaved: '查看全部收藏',
+    firstEta: (time: string) => `第一班 · ${time}`,
+    secondEta: (time: string) => `第二班 · ${time}`,
+    towards: (destination: string) => `往${destination}`,
+    platform: (id: string) => `${id}號月台`,
     direction: (code: string) => `方向 ${code}`,
     noMatching: '此路線暫無預報',
     status: {
@@ -987,6 +991,10 @@ const en: typeof zhHK = {
   },
   homeRailway: {
     viewSaved: 'View all saved',
+    firstEta: (time: string) => `First train · ${time}`,
+    secondEta: (time: string) => `Second train · ${time}`,
+    towards: (destination: string) => `Towards ${destination}`,
+    platform: (id: string) => `Platform ${id}`,
     direction: (code: string) => `Direction ${code}`,
     noMatching: 'No predictions for this route',
     status: {

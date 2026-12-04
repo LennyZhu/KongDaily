@@ -146,6 +146,8 @@ function elements(node) {
     assert.equal(new Set(keys).size, keys.length, `Duplicate sibling keys in rendered JSX: ${keys.join(', ')}`);
     return node.flatMap(elements);
   }
+  if (node.type?.name === 'HomeTramArrivals') return [node, ...elements(node.type(node.props))];
+  if (['HomeTransitCard', 'HomeTransitRow'].includes(node.type?.name)) return elements(node.type(node.props));
   return [node, ...elements(node.props?.children)];
 }
 
@@ -2627,7 +2629,7 @@ async function testFerryPreferencesV14() {
       assert.ok(text.includes(label), label);
     }
     assert.ok(!text.includes(copy.arrivals));
-    card.props.onPress();
+    elements(card).find(node => node.type === 'Pressable').props.onPress();
     assert.deepEqual(homeLinks.at(-1).params, { id: '3', operatorId: 'hkkf', direction: 'outbound' });
   }
   snapshot.capturedOn = '2026-12-23';
@@ -2782,7 +2784,7 @@ async function testTramHomeCard() {
   const app = loadApp(':memory:', { stubs: {
     '@/language': { useLanguage: () => ({ locale, copy: app.load('i18n').messages[locale] }) },
     'expo-router': { useRouter: () => ({ push: href => routes.push(href) }) },
-    'react-native': { View: 'View', Pressable: 'Pressable', StyleSheet: { create: value => value, hairlineWidth: 1 } },
+    'react-native': { View: 'View', Pressable: 'Pressable', StyleSheet: { create: value => value, hairlineWidth: 1 }, useWindowDimensions: () => ({ fontScale: 1 }) },
     '@/components/ui': { AppText: 'AppText', Icon: 'Icon', EmptyState: 'EmptyState' },
     '@/components/saved-bus-ui': { savedBusStyles: { card: {} } },
     '@/tram-feature': gate,
@@ -2810,20 +2812,20 @@ async function testTramHomeCard() {
     const card = HomeFavoriteTram({ favorite: terminus, registerRefresh });
     const cardNodes = elements(card);
     assert.ok(cardNodes.some(({ props }) => props.name === 'chevron.right'));
-    assert.ok(cardNodes.some(({ props }) => props.style?.borderTopWidth === 1));
+    assert.ok(!cardNodes.some(({ props }) => props.style?.borderTopWidth > 0), 'Compact Home has no separate forecast panel');
     assert.ok(printed(card).includes(`WST · ${copy.eastbound}`));
     const directionalName = HomeFavoriteTram({ favorite: chaiWan, registerRefresh });
     assert.ok(printed(directionalName).includes('02W'));
     assert.ok(!printed(directionalName).includes(`02W · ${copy.westbound}`));
-    card.props.onPress();
+    cardNodes.find(node => node.type === 'Pressable').props.onPress();
     assert.deepEqual(routes.at(-1), { pathname: '/tram/[kind]', params: { kind: 'stop', id: '99313' } });
     const registered = elements(card).find(node => node.type === HomeTramArrivals);
     assert.ok(registered);
     const rendered = HomeTramArrivals(registered.props);
     const predictions = elements(rendered).filter(node => node.props.accessible);
     assert.equal(predictions.length, 3);
-    assert.equal(predictions[0].props.children[1].props.variant, 'homeCardTitle');
-    assert.equal(predictions[2].props.children[1].props.variant, 'detail');
+    assert.ok(elements(predictions[0]).some(node => node.type === 'AppText' && node.props.variant === 'title'));
+    assert.ok(elements(predictions[2]).some(node => node.type === 'AppText' && node.props.variant === 'detail'));
     assert.equal(new Set(predictions.map(node => node.key)).size, 3);
     assert.ok(printed(rendered).includes(copy.eta.minutes(4)));
     assert.ok(printed(rendered).includes(copy.eta.scheduled + ' 2026-12-03 00:01'));
@@ -2833,9 +2835,9 @@ async function testTramHomeCard() {
     await pullRefresh();
     assert.equal(pulls.at(-1), 'WST');
     status = 'stale';
-    assert.equal(printed(HomeTramArrivals(registered.props)), copy.eta.stale);
+    assert.ok(printed(HomeTramArrivals(registered.props)).includes(copy.eta.stale));
     status = 'noForecast';
-    assert.equal(printed(HomeTramArrivals(registered.props)), copy.eta.noForecast);
+    assert.ok(printed(HomeTramArrivals(registered.props)).includes(copy.eta.noForecast));
     status = 'ready';
     assert.ok(printed(HomeFavoriteTram({ favorite: staticOnly, registerRefresh })).includes(copy.eta.homeUnsupported));
     assert.equal(elements(HomeFavoriteTram({ favorite: staticOnly, registerRefresh })).some(node => node.type === HomeTramArrivals), false);

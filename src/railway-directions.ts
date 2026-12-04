@@ -105,7 +105,7 @@ export function lightRailMatchesDirection(service: Service, train: LightRailTrai
 }
 
 // Detail projections retain every matching forecast and preserve provider failure/expiry states.
-// Home's compact projection continues to apply its own one-train display limit.
+// Home's compact projection continues to apply its own display limits.
 export function mtrDirectionView(view: ReturnType<typeof mtrForecastView>, service?: Service) {
   if (!service?.directionId || view.kind !== 'ready') return view;
   const groups = view.groups.flatMap((group) => {

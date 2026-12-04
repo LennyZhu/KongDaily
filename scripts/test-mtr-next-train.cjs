@@ -653,7 +653,7 @@ test('Home MTR previews keep both official directions', () => {
   const view = homeMtrPreview(reading(payload), start);
   assert.equal(view.kind, 'ready');
   assert.deepEqual(view.groups.map(({ direction, trains }) => [direction, trains.length, trains[0].destination, trains[0].timeType]),
-    [['UP', 1, 'LOW', 'departure'], ['DOWN', 1, 'ADM', 'arrival']]);
+    [['UP', 2, 'LOW', 'departure'], ['DOWN', 1, 'ADM', 'arrival']]);
   assert.equal(view.groups[1].trains[0].platform, undefined);
   assert.equal(homeMtrPreview(reading(payload), clockAfter(60_000)).kind, 'stale');
   assert.equal(homeMtrPreview(reading(parseMtrForecast(body('ISL-ADM'), 'ISL', 'ADM')), start).kind, 'empty');
@@ -731,16 +731,22 @@ function homeRailUi(locale, initialMtr, initialRail, extra = {}) {
   };
   for (const key of Object.keys(mocks)) if (mocks[key] === undefined) delete mocks[key];
   const load = sources(mocks);
+  function materialize(node) {
+    if (Array.isArray(node)) return node.map(materialize);
+    if (!node?.props) return node;
+    if (typeof node.type === 'function') return materialize(node.type(node.props));
+    return { ...node, props: { ...node.props, children: materialize(node.props.children) } };
+  }
   function elements(node) {
     if (Array.isArray(node)) return node.flatMap(elements);
     if (!node?.props) return [];
-    return [node, ...elements(typeof node.type === 'function' ? node.type(node.props) : node.props.children)];
+    return [node, ...elements(node.props.children)];
   }
   return {
     copy, calls, routes,
     resize(width, fontScale) { dimensions = { width, fontScale }; },
-    render(favorite) { return elements(load('components/home-favorite-railway').HomeFavoriteRailway({ favorite })); },
-    renderMinibus(favorite) { return elements(load('components/home-favorite-gmb').HomeFavoriteGmb({ favorite })); },
+    render(favorite) { return elements(materialize(load('components/home-favorite-railway').HomeFavoriteRailway({ favorite }))); },
+    renderMinibus(favorite) { return elements(materialize(load('components/home-favorite-gmb').HomeFavoriteGmb({ favorite }))); },
     update(payload, at = start) { mtr = payload; rail = payload; now = at; },
   };
 }
@@ -772,7 +778,8 @@ for (const locale of ['zh-HK', 'en']) {
     const nodes = page.renderMinibus(favorite);
     const getText = (list, value) => list.find(({ type, props }) => type === 'AppText' && props.children === value);
     const stopLabel = labels.stopLabel(1, favorite.stopName[locale]);
-    const route = `${page.copy.saved.categories.minibus} · 2 · ${labels.regions.KLN}`;
+    const route = `${page.copy.saved.categories.minibus} · ${labels.regions.KLN}`;
+    assert.ok(getText(nodes, '2'), 'The real route number remains in the leading column');
     for (const label of [route, stopLabel, page.copy.gmbFavorites.towards(favorite.destination[locale])]) {
       const { props } = getText(nodes, label);
       assert.equal(props.numberOfLines, undefined);
@@ -785,15 +792,16 @@ for (const locale of ['zh-HK', 'en']) {
     assert.equal(time.props.tone, 'muted');
     assert.equal(countdown.props.style.textAlign, 'right');
     assert.equal(time.props.style.textAlign, 'right');
-    const summary = (tree) => tree[0].props.children[0];
+    const summary = (tree) => tree.find(({ type, props }) => type === 'View' && props.style?.flexWrap === 'wrap' && props.accessible !== true);
     const etaColumn = (tree) => summary(tree).props.children[1];
-    assert.equal(summary(nodes).props.style[0].flexDirection, 'row');
+    assert.equal(summary(nodes).props.style.flexDirection, 'row');
     assert.equal(etaColumn(nodes).props.style[0].alignItems, 'flex-end');
     for (const [width, fontScale] of [[320, 1], [430, 1.8]]) {
       page.resize(width, fontScale);
       const narrow = page.renderMinibus(favorite);
-      assert.equal(summary(narrow).props.style[1].flexDirection, 'column');
-      assert.equal(etaColumn(narrow).props.style[1].alignSelf, 'flex-end');
+      assert.equal(summary(narrow).props.style.flexWrap, 'wrap');
+      assert.equal(etaColumn(narrow).props.style[1].flexBasis, 88 * fontScale);
+      assert.equal(etaColumn(narrow).props.style[0].maxWidth, '100%');
       assert.ok(getText(narrow, stopLabel));
       assert.ok(getText(narrow, labels.minutes(3)));
       assert.ok(getText(narrow, formatHongKongTime(at).slice(11)));
@@ -801,8 +809,9 @@ for (const locale of ['zh-HK', 'en']) {
     page.resize(390, 1);
     const actions = nodes.filter(({ type }) => type === 'Pressable');
     assert.equal(actions.length, 1, 'The only Home card action opens details');
-    assert.ok(actions[0].props.accessibilityLabel.includes(stopLabel));
-    assert.equal(actions[0].props.style({ pressed: false })[0].minHeight, 44);
+    assert.equal(actions[0].props.accessibilityRole, 'button');
+    assert.equal(actions[0].props.accessibilityLabel, undefined, 'Native grouped card reads stop, direction AND visible ETA');
+    assert.equal(actions[0].props.style({ pressed: false })[1].minHeight, 44);
     actions[0].props.onPress();
     assert.deepEqual(page.routes, [{ pathname: '/minibus/[id]', params: { id: '2009246', routeSeq: '2', stopSeq: '1', stopId: '101' } }]);
 
@@ -851,34 +860,24 @@ for (const locale of ['zh-HK', 'en']) {
 
     const railNodes = page.render(homeFavorite('light_rail', '610', '380'));
     assert.equal(railNodes.filter(({ type }) => type === 'Pressable').length, 1);
-    const forecastBody = (tree) => tree.find(({ type, props }) => type === 'View' && props.style?.borderTopWidth > 0);
-    const bodyStyle = forecastBody(railNodes).props.style;
-    assert.equal(bodyStyle, forecastBody(nodes).props.style, 'Light Rail and MTR use the same body style');
-    const badge = railNodes.find(({ type, props }) => type === 'View' && props.style?.width === 32);
-    const heading = railNodes.find(({ type }) => type === 'Pressable').props.style({ pressed: false })[0];
-    assert.equal(bodyStyle.paddingStart, badge.props.style.width + heading.gap,
-      'Every forecast starts at the station-name column, using the unchanged badge and gap');
-    assert.equal(bodyStyle.paddingEnd, undefined, 'The ETA right edge is unchanged');
-    assert.equal(bodyStyle.paddingLeft, undefined);
-    const forecasts = railNodes.filter(({ type, props }) => type === 'View' && props.style?.flexWrap === 'wrap');
-    assert.equal(forecasts.length, 2);
-    assert.equal(forecasts[0].props.style, forecasts[1].props.style);
-    for (const { props } of forecasts) {
-      const [copy, time] = props.children;
-      assert.ok(props.style.columnGap > 0, 'Direction and ETA retain horizontal breathing room');
-      assert.equal(copy.props.style.minWidth, 0);
-      assert.equal(time.props.style[0].textAlign, 'right');
-      assert.equal(time.props.style[1].marginStart, 'auto');
-      for (const text of [...copy.props.children, time]) {
-        assert.equal(text.props.numberOfLines, undefined);
-        assert.equal(text.props.maxFontSizeMultiplier, undefined);
-      }
+    assert.ok(!railNodes.some(({ type, props }) => type === 'View' && props.style?.borderTopWidth > 0), 'No two-section Home card');
+    const forecasts = railNodes.filter(({ type, props }) => type === 'View' && props.style?.flexWrap === 'wrap' && props.accessible !== true);
+    const mtrRow = nodes.find(({ type, props }) => type === 'View' && props.style?.flexWrap === 'wrap' && props.accessible !== true);
+    assert.equal(forecasts.length, 3, 'Legacy preview keeps a compact heading and both platform rows');
+    assert.ok(forecasts.every(({ props }) => props.style === mtrRow.props.style));
+    for (const { props } of forecasts.slice(1)) {
+      const [information, eta] = props.children;
+      assert.ok(props.style.gap > 0);
+      assert.equal(information.props.style[0].minWidth, 0);
+      assert.equal(eta.props.style[0].alignItems, 'flex-end');
     }
+    assert.ok(railNodes.filter(({ type }) => type === 'AppText')
+      .every(({ props }) => props.numberOfLines === undefined && props.maxFontSizeMultiplier === undefined));
     const railText = text(railNodes);
     assert.deepEqual(page.calls.at(-1), ['light_rail', '380', true]);
     assert.ok(railText.includes(locale === 'en' ? 'Yuen Long' : '元朗'));
     assert.ok(!railText.includes('Wrong route') && !railText.includes('其他路線') && !railText.includes('Special'));
-    assert.ok(railText.includes(page.copy.lightRail.nextTrains.platform(1)) && railText.includes(page.copy.lightRail.nextTrains.platform(2)));
+    assert.ok(railText.includes(page.copy.homeRailway.platform(1)) && railText.includes(page.copy.homeRailway.platform(2)));
     railNodes.find(({ type, props }) => type === 'Pressable' && !props.accessibilityLabel).props.onPress();
     assert.deepEqual(page.routes.at(-1), { pathname: '/light-rail/[kind]', params: { kind: 'stop', id: '380', route: '610' } });
     page.update(undefined);
@@ -910,7 +909,7 @@ for (const locale of ['zh-HK', 'en']) {
 }
 
 for (const locale of ['zh-HK', 'en']) {
-  test(`Home railway direction appears once below the header and survives non-ETA states (${locale})`, () => {
+  test(`Home railway direction appears once in compact content and survives non-ETA states (${locale})`, () => {
     const page = homeRailUi(locale);
     const textNodes = (nodes) => nodes.filter(({ type }) => type === 'AppText');
     const mtr = { ...homeFavorite('mtr', 'ISL', 'ADM'), directionId: 'DOWN' };
@@ -924,25 +923,24 @@ for (const locale of ['zh-HK', 'en']) {
         parseLightRailForecast(railBody(), '380')],
     ];
     for (const [favorite, destination, ready, empty] of cases) {
-      const label = page.copy.mtr.nextTrains.towards(destination);
+      const label = page.copy.homeRailway.towards(destination);
       const snapshots = [reading(ready), undefined, reading(empty), reading({ kind: 'failed' }),
         reading({ kind: 'rateLimited' }), reading({ kind: 'unsupported' })];
       for (const sample of snapshots) {
         page.update(sample);
         const nodes = page.render(favorite);
-        assert.equal(textNodes(nodes).filter(({ props }) => props.children === label).length, 1);
-        const header = nodes.find(({ type }) => type === 'Pressable');
-        const headerCopy = header.props.children[0].props.children[1];
-        assert.equal(headerCopy.props.children.filter((node) => node?.props).length, 2,
-          'Directed header contains only station and line; no empty caption container');
-        const lower = nodes.find(({ type, props }) => type === 'View' && props.style?.borderTopWidth > 0);
-        assert.ok(lower.props.style.paddingStart > 0);
-        assert.equal(lower.props.style.height, undefined);
-        assert.equal(lower.props.style.position, undefined);
+        assert.equal(textNodes(nodes).filter(({ props }) => typeof props.children === 'string' && props.children.includes(label)).length, 1);
+        const row = nodes.find(({ type, props }) => type === 'View' && props.style?.flexWrap === 'wrap' && props.accessible !== true);
+        const information = row.props.children[0];
+        assert.equal(information.props.children.props.children.filter((node) => node?.props).length, 3,
+          'Station, line and direction share one information column');
+        assert.ok(!nodes.some(({ type, props }) => type === 'View' && props.style?.borderTopWidth > 0));
+        assert.equal(row.props.style.height, undefined);
+        assert.equal(row.props.style.position, undefined);
       }
       page.update(reading(ready), clockAfter(180_000));
       const stale = page.render(favorite);
-      assert.ok(textNodes(stale).some(({ props }) => props.children === label));
+      assert.ok(textNodes(stale).some(({ props }) => typeof props.children === 'string' && props.children.includes(label)));
       assert.ok(textNodes(stale).some(({ props }) => props.children === page.copy.homeRailway.status.stale));
       page.resize(320, 2.5);
       assert.ok(textNodes(stale).every(({ props }) => props.numberOfLines === undefined && props.maxFontSizeMultiplier === undefined));
@@ -954,7 +952,7 @@ for (const locale of ['zh-HK', 'en']) {
     page.update(reading(parseLightRailForecast(railBody(railPlatform(2,
       railTrain({ route_no: '751', dest_en: 'Yau Oi', dest_ch: '友愛', stop: 1 }))), '380')));
     const serviceIssue = page.render(lr);
-    assert.ok(textNodes(serviceIssue).some(({ props }) => props.children === page.copy.mtr.nextTrains.towards(locale === 'en' ? 'Yau Oi' : '友愛')));
+    assert.ok(textNodes(serviceIssue).some(({ props }) => props.children === page.copy.homeRailway.towards(locale === 'en' ? 'Yau Oi' : '友愛')));
     assert.ok(textNodes(serviceIssue).some(({ props }) => props.children === page.copy.lightRail.nextTrains.serviceIssue));
   });
 }
@@ -1407,7 +1405,7 @@ test('direction detail projections preserve complete matching trains, route stri
   const { mtrDirectionView, lightRailDirectionView } = source('railway-directions');
   const mtr = { mode: 'mtr', lineId: 'EAL', stationId: 'HUH', directionId: 'UP' };
   const view = mtrForecastView(reading(parseMtrForecast(body('EAL-HUH', [train('LOW', '1'), train('SHT', '2')], [train('ADM')]), 'EAL', 'HUH')), start);
-  assert.equal(mtrDirectionView(view, mtr).groups[0].trains.length, 2, 'Details do not inherit Home’s one-train limit');
+  assert.equal(mtrDirectionView(view, mtr).groups[0].trains.length, 2, 'Details retain all matching predictions');
   assert.equal(mtrDirectionView({ ...view, groups: view.groups.filter(({ direction }) => direction === 'DOWN') }, mtr).kind, 'empty');
   assert.equal(mtrDirectionView(view), view);
   const rail = { mode: 'light_rail', lineId: '751', stationId: '380', directionId: '1' };

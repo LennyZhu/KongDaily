@@ -11,7 +11,7 @@ export function homeMtrPreview(reading: MtrReading, now: NextTrainClock, service
   // Legacy saves retain both directions. New saves require an official group AND reachable destination.
   const groups = view.groups.flatMap((group) => {
     const trains = group.trains.filter((train) => !service?.directionId || mtrMatchesDirection(service, group.direction, train.destination));
-    return trains.length ? [{ ...group, trains: trains.slice(0, 1) }] : [];
+    return trains.length ? [{ ...group, trains: trains.slice(0, 2) }] : [];
   });
   return groups.length ? { ...view, groups } : { kind: 'empty' as const, updatedAt: view.updatedAt, delayed: view.delayed };
 }
@@ -26,15 +26,15 @@ export function homeLightRailPreview(reading: LightRailReading, now: NextTrainCl
   });
   const platforms = matching.flatMap(({ id, trains }) => {
     const next = trains.filter((train) => !train.serviceIssue && train.time.kind !== 'unknown')
-      .sort((a, b) => predictionOrder(a) - predictionOrder(b))[0];
-    return next ? [{ id, train: next }] : [];
+      .sort((a, b) => predictionOrder(a) - predictionOrder(b)).slice(0, 2);
+    return next.length ? [{ id, train: next[0], trains: next }] : [];
   });
   if (!platforms.length) {
     const kind = matching.some(({ trains }) => trains.some(({ serviceIssue }) => serviceIssue)) ? 'serviceIssue'
       : matching.length ? 'noTime' : 'empty';
     return { kind, updatedAt: view.updatedAt } as const;
   }
-  // Keep legacy multi-platform previews; direction saves show only the nearest matching prediction.
+  // Keep the existing platform selection; expose up to two matching trains at each selected platform.
   platforms.sort((a, b) => predictionOrder(a.train) - predictionOrder(b.train));
   const limit = service?.directionId ? 1 : 2;
   return { kind: 'ready' as const, platforms: platforms.slice(0, limit), hasMore: platforms.length > limit, updatedAt: view.updatedAt };
