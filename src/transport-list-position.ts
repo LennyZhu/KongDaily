@@ -8,6 +8,7 @@ type ScrollEvent = NativeSyntheticEvent<NativeScrollEvent>;
 
 export function useTransportListPosition<Item>(
   enabled: boolean, scope: string, rows: readonly Item[], list: RefObject<FlatList<Item> | null>, itemKey: (item: Item) => string,
+  awaitingAuthorization = false,
 ) {
   const previous = useRef<{ scope: string; rows: readonly Item[] }>(undefined);
   const anchors = useRef<Anchor[]>([]);
@@ -47,7 +48,7 @@ export function useTransportListPosition<Item>(
   }, [enabled, restoreAfterLayout]));
 
   useLayoutEffect(() => {
-    if (!enabled) return;
+    if (!enabled || awaitingAuthorization) return;
     const before = previous.current;
     previous.current = { scope, rows };
     if (before?.scope !== scope) {
@@ -75,7 +76,7 @@ export function useTransportListPosition<Item>(
 
     pending.current = { anchors: visible, index, offset: offset.current };
     restoreAfterLayout();
-  }, [enabled, itemKey, restoreAfterLayout, rows, scope]);
+  }, [enabled, itemKey, restoreAfterLayout, rows, scope, awaitingAuthorization]);
 
   const recordVisible = useCallback((items: Parameters<NonNullable<FlatListProps<Item>['onViewableItemsChanged']>>[0]['viewableItems']) => {
     anchors.current = items.flatMap(({ item, index }) => typeof index !== 'number' ? [] : [{ key: itemKey(item), index }])

@@ -137,7 +137,7 @@ function consume(flight: Flight, signal: AbortSignal) {
 
 // Every caller revalidates authorization before cache use; simultaneous callers share checks and the native fix.
 export async function locateNearbyBusStops(signal: AbortSignal, allowPermissionPrompt: boolean | 'undetermined' = true,
-  reuseRecentPosition = false, trace = nearbyLocationTrace('location')): Promise<NearbyLocationResult> {
+  reuseRecentPosition = false, trace = nearbyLocationTrace('location'), onAuthorized?: (approximate: boolean) => void): Promise<NearbyLocationResult> {
   const controller = new AbortController();
   const deadline = Date.now() + locationTimeout;
   return new Promise(resolve => {
@@ -174,7 +174,9 @@ export async function locateNearbyBusStops(signal: AbortSignal, allowPermissionP
         if (!active()) return { kind: 'cancelled' };
         if (!permission.granted) return { kind: initial && !permission.canAskAgain ? 'blocked' : 'denied' };
       }
-      if (approximatePermission(permission)) recent = undefined;
+      const approximate = approximatePermission(permission);
+      onAuthorized?.(approximate);
+      if (approximate) recent = undefined;
       else if (reuseRecentPosition) {
         const cached = await readRecent(trace);
         if (!active()) return { kind: 'cancelled' };

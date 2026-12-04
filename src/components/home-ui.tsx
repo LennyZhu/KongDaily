@@ -9,6 +9,7 @@ import {
 import { AppText, Icon, type IconName } from '@/components/ui';
 import type { Messages } from '@/i18n';
 import { useLanguage } from '@/language';
+import { markNearbyTransportNavigation } from '@/nearby-location-diagnostics';
 import { colors, homeColors, homeLayout, radius, shadows, space, touchTarget } from '@/theme';
 import { primaryWeather, weatherCondition } from '@/weather';
 import { useWeather } from '@/weather-hooks';
@@ -26,7 +27,10 @@ export function HomeLink({ href, style, label, children }: PropsWithChildren<{
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      onPress={() => router.navigate(href)}
+      onPress={() => {
+        if (href === '/transport') markNearbyTransportNavigation();
+        router.navigate(href);
+      }}
       style={({ pressed }) => [style, pressed && styles.pressed]}
     >
       {children}

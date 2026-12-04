@@ -3,6 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { requestBusJson } from '@/bus-data';
 import { busSources, type BusSource, type RouteName } from '@/bus-routes';
 import { getDatabase } from '@/database';
+import type { NearbyLocationTrace } from '@/nearby-location-diagnostics';
 
 export type Coordinates = { latitude: number; longitude: number };
 export type StopRow = Coordinates & {
@@ -29,7 +30,11 @@ const earthRadius = 6_371_008.8;
 const radians = Math.PI / 180;
 const refreshAge = 7 * 24 * 60 * 60 * 1_000;
 let importPromise: Promise<SourceRow[]> | undefined;
+let preparedSources: SourceRow[] | undefined;
 let refreshPromise: Promise<void> | undefined;
+let sourceRevision = 0;
+
+export function nearbyBusSourceRevision() { return sourceRevision; }
 
 export function isNearHongKong({ latitude, longitude }: Coordinates) {
   return latitude >= 22.12 && latitude <= 22.59 && longitude >= 113.82 && longitude <= 114.46;
@@ -82,8 +87,13 @@ async function readSources(db: SQLiteDatabase) {
   return db.getAllAsync<SourceRow>('SELECT source, fetched_at FROM nearby_bus_sources');
 }
 
-export function prepareNearbyBusIndex() {
+export function prepareNearbyBusIndex(trace?: NearbyLocationTrace) {
+  if (preparedSources) {
+    trace?.mark('index', { provider: 'bus-stops', result: 'reuse' });
+    return Promise.resolve(preparedSources);
+  }
   if (!importPromise) {
+    const started = Date.now();
     importPromise = (async () => {
       const db = await getDatabase();
       const { default: seed } = await import('../assets/data/nearby-stops.json');
@@ -99,7 +109,12 @@ export function prepareNearbyBusIndex() {
         }
       });
       return readSources(db);
-    })().finally(() => { importPromise = undefined; });
+    })().then(rows => {
+      trace?.mark('index', { provider: 'bus-stops', result: 'ready', durationMs: Date.now() - started });
+      return preparedSources = rows;
+    }).finally(() => { importPromise = undefined; });
+  } else {
+    trace?.mark('index', { provider: 'bus-stops', result: 'join' });
   }
   return importPromise;
 }
@@ -109,17 +124,24 @@ export function kmbNearbyNeedsRefresh(rows: SourceRow[], now = Date.now()) {
   return !!kmb && now - kmb.fetched_at >= refreshAge;
 }
 
-export function refreshKmbNearbyStops() {
+export function refreshKmbNearbyStops(signal?: AbortSignal, trace?: NearbyLocationTrace) {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       const db = await getDatabase();
-      const payload = await requestBusJson('kmbLwb', kmbStopUrl);
+      if (signal?.aborted) return;
+      trace?.mark('network', { provider: 'kmb-stops', count: 1 });
+      const payload = await requestBusJson('kmbLwb', kmbStopUrl, signal);
+      if (signal?.aborted) return;
       const stops = parseKmbNearbyStops(payload);
       const existing = await db.getFirstAsync<{ count: number }>(
         "SELECT COUNT(*) AS count FROM nearby_bus_stops WHERE source = 'kmbLwb'",
       );
       if (existing && stops.length < existing.count * 0.9) throw new Error('Incomplete KMB stop catalogue');
-      await db.withExclusiveTransactionAsync((transaction) => replaceStops(transaction, 'kmbLwb', stops, Date.now()));
+      if (signal?.aborted) return;
+      const fetchedAt = Date.now();
+      await db.withExclusiveTransactionAsync((transaction) => replaceStops(transaction, 'kmbLwb', stops, fetchedAt));
+      sourceRevision++;
+      if (preparedSources) preparedSources = preparedSources.map(row => row.source === 'kmbLwb' ? { ...row, fetched_at: fetchedAt } : row);
     })().finally(() => { refreshPromise = undefined; });
   }
   return refreshPromise;

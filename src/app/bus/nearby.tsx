@@ -29,32 +29,39 @@ import { useLanguage } from '@/language';
 import type { LightRailEntry } from '@/light-rail-static';
 import type { MtrEntry } from '@/mtr-static';
 import {
-  kmbNearbyNeedsRefresh, prepareNearbyBusIndex, readNearbyBusStops, refreshKmbNearbyStops,
-  type BusSearchRadius, type Coordinates, type NearbyBusStop,
+  kmbNearbyNeedsRefresh, nearbyBusSourceRevision, prepareNearbyBusIndex, readNearbyBusStops, refreshKmbNearbyStops,
+  type BusSearchRadius, type NearbyBusStop,
 } from '@/nearby-bus-data';
 import { formatAdultBusFare, readAdultBusFare } from '@/nearby-bus-fares';
 import { nearbyBusLandmarks, type NearbyLandmark } from '@/nearby-bus-landmarks';
-import { gmbNearbySnapshotDate, nearbyGmbRows, searchGmbStopNames, type GmbNearbyResultRow, type GmbNearbyRouteRow, type GmbNearbyStopRow } from '@/nearby-gmb';
+import { gmbNearbySnapshotDate, searchGmbStopNames, type GmbNearbyResultRow, type GmbNearbyRouteRow, type GmbNearbyStopRow } from '@/nearby-gmb';
 import type { FerryNearbyRow } from '@/nearby-hkkf';
 import { locateNearbyBusStops, resetNearbyLocationAuthorization, type NearbyLocationIssue } from '@/nearby-bus-location';
-import { nearbyLocationTrace } from '@/nearby-location-diagnostics';
-import { nearbyTramRows, type TramNearbyRow } from '@/nearby-tram';
-import { nearbyRailwayRows, type NearbyRailwayRow } from '@/nearby-railway';
+import { nearbyLocationTrace, takeNearbyTransportNavigationDuration } from '@/nearby-location-diagnostics';
+import type { TramNearbyRow } from '@/nearby-tram';
+import type { NearbyRailwayRow } from '@/nearby-railway';
 import { useStationEta } from '@/nearby-stop-eta-hooks';
 import { groupNearbyStops, type NearbyStopGroup } from '@/nearby-stop-groups';
-import { nearbyRouteHref, readNearbyRoutes, readStationRoutes, type NearbyRoute, type StationEtaRecord, type StationRoute } from '@/nearby-stop-routes';
+import { nearbyRouteHref, prepareNearbyRouteIndex, readNearbyRoutes, readStationRoutes, type NearbyRoute, type StationEtaRecord, type StationRoute } from '@/nearby-stop-routes';
 import { colors, floatingTab, homeLayout, radius, space, touchTarget } from '@/theme';
 import { tramFeatureEnabled } from '@/tram-feature';
 import type { TramRouteSearchResult, TramStopSearchResult } from '@/tram-search';
 import { tramSource } from '@/tram-static';
 import { useTransportListPosition } from '@/transport-list-position';
 
-type Reference = { kind: 'current'; point: Coordinates; approximate?: boolean } | { kind: 'landmark'; landmark: NearbyLandmark; point: Coordinates };
+import {
+  clearNearbyLocationSnapshots, nearbyHistoryAge, nearbyQueryKey, nearbyReferenceKey, nearbyTransitDistance, readNearbyBrowseState,
+  readNearbySnapshot, rememberNearbyBrowseState, watchNearbyResults, type NearbyQuery, type Reference, type TransitSnapshot,
+} from '@/nearby-transit-results';
+
+let lastBusUpdateAttempt = -Infinity;
+const busUpdateCooldown = 60_000;
 type Results = { reference: Reference; radius: BusSearchRadius; stops?: NearbyBusStop[]; routes?: NearbyRoute[] | 'error' };
 type Mode = 'routes' | 'stops';
 type NearbyItem = NearbyRoute | NearbyStopGroup;
 type ListItem = NearbyItem | BusRoute | MtrEntry | LightRailEntry | NearbyRailwayRow | BusStopSearchResult | GmbRouteSearchResult | FerryRouteSearchResult | GmbNearbyRouteRow | GmbNearbyStopRow | FerryNearbyRow | TramRouteSearchResult | TramStopSearchResult | TramNearbyRow;
 const emptyRoutes: NearbyRoute[] = [];
+const emptyTransitRows: TransitSnapshot['rows'] = [];
 const emptyStops: NearbyBusStop[] = [];
 const emptySearchResults: BusRoute[] = [];
 const viewability = { itemVisiblePercentThreshold: 35, minimumViewTime: 250 };
@@ -74,12 +81,6 @@ function browseKey(item: ListItem) {
   return 'route' in item ? routeStopKey(item.route.target) : item.id;
 }
 
-function nearbyDistance(item: NearbyItem | NearbyRailwayRow | GmbNearbyResultRow | FerryNearbyRow | TramNearbyRow) {
-  if ('kind' in item && (item.kind === 'nearby-tram-route' || item.kind === 'nearby-tram-stop')) return item.station.distance;
-  if ('kind' in item) return item.kind === 'nearby-railway' ? item.location.distance : item.distance ?? Infinity;
-  return 'route' in item ? item.stop.distance : item.stops[0].distance;
-}
-
 export default function NearbyBusScreen({ transport = false, addFrequentRoute = false }: {
   transport?: boolean; addFrequentRoute?: boolean;
 } = {}) {
@@ -87,9 +88,18 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   const router = useHomeTransitRouter();
   const labels = copy.nearbyBus;
   const { bottom } = useSafeAreaInsets();
-  const [reference, setReference] = useState<Reference>();
+  const rememberBrowse = transport && !addFrequentRoute;
+  const [previousBrowse] = useState(() => rememberBrowse ? readNearbyBrowseState() : undefined);
+  const [storedReference, setReference] = useState<Reference | undefined>(() => {
+    const previous = previousBrowse?.reference;
+    return previous?.kind === 'current' && Date.now() - previous.locatedAt >= nearbyHistoryAge ? undefined : previous;
+  });
+  const [authorized, setAuthorized] = useState(false);
+  const [currentConfirmed, setCurrentConfirmed] = useState(false);
+  const [slowLocation, setSlowLocation] = useState(false);
+  const reference = transport && storedReference?.kind === 'current' && !authorized ? undefined : storedReference;
   const [referenceRevision, setReferenceRevision] = useState(0);
-  const [selectedTransportMode, setTransportMode] = useState<TransportMode>(addFrequentRoute ? 'bus' : 'all');
+  const [selectedTransportMode, setTransportMode] = useState<TransportMode>(addFrequentRoute ? 'bus' : previousBrowse?.mode ?? 'all');
   const tramSelectionUnavailable = selectedTransportMode === 'tram' && !tramFeatureEnabled;
   const transportMode = tramSelectionUnavailable || (selectedTransportMode === 'ferry' && !hkkfPreviewEnabled)
     ? 'all' : selectedTransportMode;
@@ -100,20 +110,20 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   const [busSearchStops, setBusSearchStops] = useState<GlobalBusStopsState>({ status: 'not_loaded' });
   const listRef = useRef<FlatList<ListItem>>(null);
   const catalogue = useBusCatalogue(transport && (catalogueRequested || (tramSelectionUnavailable && normalizedQuery.length > 0)));
-  const [mode, setMode] = useState<Mode>('routes');
-  const [mtrView, setMtrView] = useState<Mode>('routes');
-  const [lightRailView, setLightRailView] = useState<Mode>('routes');
-  const [tramView, setTramView] = useState<Mode>('routes');
+  const [mode, setMode] = useState<Mode>(previousBrowse?.views.all ?? 'routes');
+  const [mtrView, setMtrView] = useState<Mode>(previousBrowse?.views.mtr ?? 'routes');
+  const [lightRailView, setLightRailView] = useState<Mode>(previousBrowse?.views.lightRail ?? 'routes');
+  const [tramView, setTramView] = useState<Mode>(previousBrowse?.views.tram ?? 'routes');
   const [catalogues, setCatalogues] = useState({ tram: false, ferry: false });
   const tramCatalogue = catalogues.tram;
   const ferryCatalogue = catalogues.ferry;
   const [expandedTramStop, setExpandedTramStop] = useState<{ scope: string; key: string }>();
-  const [minibusView, setMinibusView] = useState<Mode>('routes');
-  const [ferryView, setFerryView] = useState<Mode>('routes');
+  const [minibusView, setMinibusView] = useState<Mode>(previousBrowse?.views.minibus ?? 'routes');
+  const [ferryView, setFerryView] = useState<Mode>(previousBrowse?.views.ferry ?? 'routes');
   const [expandedFerryPier, setExpandedFerryPier] = useState<{ scope: string; id: string }>();
   const [expandedGmbStop, setExpandedGmbStop] = useState<{ scope: string; id: string }>();
   const [expandedStopGroups, setExpandedStopGroups] = useState<Set<string>>(() => new Set());
-  const [radiusMeters, setRadiusMeters] = useState<BusSearchRadius>(300);
+  const [radiusMeters, setRadiusMeters] = useState<BusSearchRadius>(previousBrowse?.radius ?? 300);
   const [pickingRadius, setPickingRadius] = useState(false);
   const [showDistanceInfo, setShowDistanceInfo] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -122,7 +132,10 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   const locationRequest = useRef<AbortController | null>(null);
   const locationActive = useRef(false);
   const locationTrace = useRef(nearbyLocationTrace('transport'));
-  const landmarkSelected = useRef(false);
+  const landmarkSelected = useRef(storedReference?.kind === 'landmark');
+  const [nearbyActive, setNearbyActive] = useState(false);
+  const [busRevision, setBusRevision] = useState(nearbyBusSourceRevision);
+  const [transitResult, setTransitResult] = useState<TransitSnapshot>();
 
   const [index, setIndex] = useState<'loading' | 'error' | number>('loading');
   const [reload, setReload] = useState(0);
@@ -130,6 +143,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   const [result, setResult] = useState<Results>();
 
   useEffect(() => {
+    if (transport) return;
     let active = true;
     setIndex('loading');
     setRefreshFailed(false);
@@ -145,10 +159,10 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
       }
     }, () => { if (active) setIndex('error'); });
     return () => { active = false; };
-  }, [reload]);
+  }, [reload, transport]);
 
   useEffect(() => {
-    if (!reference || typeof index !== 'number') return;
+    if (transport || !reference || typeof index !== 'number') return;
     let active = true;
     const query = { reference, radius: radiusMeters };
     void readNearbyBusStops(reference.point, radiusMeters).then(async (stops) => {
@@ -157,12 +171,9 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
       if (active) setResult({ ...query, stops, routes });
     }, () => { if (active) setResult(query); });
     return () => { active = false; };
-  }, [index, radiusMeters, reference]);
+  }, [index, radiusMeters, reference, transport]);
 
-  const refreshingCurrent = transport && reference?.kind === 'current' && result?.reference.kind === 'current'
-    && !!result.stops && (mode === 'stops' || Array.isArray(result.routes));
-  const resultForRadius = result && result.radius === radiusMeters && (result.reference === reference || refreshingCurrent)
-    ? result : undefined;
+  const resultForRadius = result && result.radius === radiusMeters && result.reference === reference ? result : undefined;
   const stops = resultForRadius?.stops ?? emptyStops;
   const showBuses = transportMode === 'all' || transportMode === 'bus';
   const tramMode = transport && transportMode === 'tram';
@@ -209,54 +220,120 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
     : searchResults.length > 0 || (searchRoutes.length > 0 && !catalogue.loading));
   const stopGroups = useMemo(() => showBuses && mode === 'stops' ? groupNearbyStops(stops) : [], [mode, showBuses, stops]);
   const routeResult = resultForRadius?.routes;
-  const routeRows = showBuses && !searching && mode === 'routes' && Array.isArray(routeResult) ? routeResult : emptyRoutes;
   const view = tramMode ? tramView : ferryMode ? ferryView : minibusMode ? minibusView : mtrMode ? mtrView : lightRailMode ? lightRailView : mode;
-  // During a passive refresh, All keeps offline results and the still-visible buses on one reference point.
-  const nearbyReference = showBuses && resultForRadius ? resultForRadius.reference : reference;
-  const railRows = useMemo(() => transport && !searching && nearbyReference
-    && (transportMode === 'all' || mtrMode || lightRailMode)
-    ? nearbyRailwayRows(nearbyReference.point, radiusMeters, view, mtrMode ? 'mtr' : lightRailMode ? 'lightRail' : undefined) : [],
-  [transport, searching, nearbyReference, transportMode, mtrMode, lightRailMode, radiusMeters, view]);
-  const showMinibuses = transport && (transportMode === 'all' || minibusMode);
-  const gmbNearbyRows = useMemo(() => showMinibuses && !searching && nearbyReference
-    ? nearbyGmbRows(nearbyReference.point, radiusMeters, view) : [], [showMinibuses, searching, nearbyReference, radiusMeters, view]);
-  const ferryRows = useMemo(() => {
-    if ((!ferryMode && transportMode !== 'all') || !ferryNearby) return [];
-    if (searching && ferryMode) return ferryNearby.searchHkkfNearbyCatalogue(normalizedQuery, ferryView);
-    return !searching && nearbyReference ? ferryNearby.nearbyHkkfRows(nearbyReference.point, radiusMeters, ferryMode ? ferryView : mode) : [];
-  }, [ferryMode, transportMode, searching, normalizedQuery, ferryView, nearbyReference, radiusMeters, mode]);
-  const ferryCatalogueRows = useMemo(() => ferryMode && ferryCatalogue && ferryNearby
-    ? ferryNearby.readHkkfCatalogue(normalizedQuery, ferryView) : [], [ferryMode, ferryCatalogue, normalizedQuery, ferryView]);
-  const tramNearby = useMemo(() => {
-    if (!transport || !tramFeatureEnabled || searching || !nearbyReference || (transportMode !== 'all' && !tramMode)) {
-      return { rows: [], failed: false };
-    }
-    try {
-      return { rows: nearbyTramRows(nearbyReference.point, radiusMeters, view), failed: false };
-    } catch {
-      return { rows: [], failed: true };
-    }
-  }, [transport, searching, nearbyReference, transportMode, tramMode, radiusMeters, view]);
-  const tramNearbyRows = tramNearby.rows;
-  const nearbyRows = useMemo(() => {
-    if (minibusMode) return gmbNearbyRows;
-    const buses = mode === 'routes' ? routeRows : stopGroups;
-    if (!transport || transportMode === 'bus') return buses;
-    if (transportMode !== 'all') return railRows;
-    return [...buses, ...railRows, ...gmbNearbyRows, ...ferryRows, ...tramNearbyRows]
-      .sort((a, b) => nearbyDistance(a) - nearbyDistance(b) || browseKey(a).localeCompare(browseKey(b)));
-  }, [transport, transportMode, mode, routeRows, stopGroups, railRows, minibusMode, gmbNearbyRows, ferryRows, tramNearbyRows]);
+  const referenceKey = reference && nearbyReferenceKey(reference);
+  // An identical fresh fix renews authorization without recomputing the same catchment.
+  const nearbyQuery = useMemo<NearbyQuery | undefined>(() => transport && needsNearbyLocation && reference
+    ? { reference, radius: radiusMeters, view, mode: transportMode } : undefined,
+  [transport, needsNearbyLocation, referenceKey, radiusMeters, view, transportMode]);
+  const queryKey = nearbyQuery && nearbyQueryKey(nearbyQuery);
+  const snapshot = readNearbySnapshot(nearbyQuery);
+  const nextResult = transitResult?.key === queryKey && transitResult?.busRevision === busRevision ? transitResult : undefined;
+  const previousResult = nearbyQuery && transitResult && transitResult.query.reference.kind === 'current'
+    && reference?.kind === 'current' && transitResult.query.radius === radiusMeters
+    && transitResult.query.mode === transportMode && transitResult.query.view === view
+    && Date.now() - transitResult.obtainedAt < nearbyHistoryAge ? transitResult : undefined;
+  // Keep a coherent old catchment while a new point is being queried. Publish all
+  // providers from the new point together when its remaining providers settle.
+  const radiusPreview = useMemo(() => {
+    if (!nearbyQuery || !transitResult || transitResult.query.radius === radiusMeters
+      || nearbyReferenceKey(transitResult.query.reference) !== referenceKey
+      || transitResult.query.mode !== transportMode || transitResult.query.view !== view
+      || Date.now() - transitResult.obtainedAt >= nearbyHistoryAge) return;
+    return { ...transitResult, rows: transitResult.rows.filter(row => nearbyTransitDistance(row) <= radiusMeters) };
+  }, [nearbyQuery, transitResult, radiusMeters, referenceKey, transportMode, view]);
+  const displayed = snapshot && !snapshot.failed.length ? snapshot : nextResult ?? snapshot ?? previousResult ?? radiusPreview;
+  const cachedPosition = displayed?.query.reference.kind === 'current'
+    && (!currentConfirmed || nearbyReferenceKey(displayed.query.reference) !== referenceKey);
+  const loadingTransit = Boolean(nearbyQuery && (!displayed || displayed.pending
+    || displayed.key !== queryKey || (showBuses && displayed.busRevision !== busRevision)));
+  const failedTransit = displayed?.failed ?? [];
+  const tramNearbyRows = displayed?.providers.tram ?? [];
+  const liveRows = displayed?.rows ?? emptyTransitRows;
   const tramGroup = tramView === 'routes' ? transportMatches.routes : transportMatches.stops;
-  const tramRows = tramBrowsing
-    ? tramGroup.results.filter((result) => result.kind === 'tram_route' || result.kind === 'tram_stop') : tramNearbyRows;
-  const rows = tramMode ? tramRows : ferryMode ? (ferryCatalogue ? ferryCatalogueRows : ferryRows)
-    : gmbNameSearch ? gmbStops : searching ? searchResults : nearbyRows;
+  const ferryRows = useMemo(() => {
+    if (!ferryMode || !ferryNearby) return undefined;
+    if (ferryCatalogue) return ferryNearby.readHkkfCatalogue(normalizedQuery, ferryView);
+    if (searching) return ferryNearby.searchHkkfNearbyCatalogue(normalizedQuery, ferryView);
+    return undefined;
+  }, [ferryMode, ferryCatalogue, searching, normalizedQuery, ferryView]);
+  const rows: ListItem[] = tramBrowsing
+    ? tramGroup.results.filter((result) => result.kind === 'tram_route' || result.kind === 'tram_stop')
+    : ferryRows ?? (gmbNameSearch ? gmbStops : searching ? searchResults
+      : transport ? liveRows : mode === 'stops' ? stopGroups : Array.isArray(routeResult) ? routeResult : emptyRoutes);
+
+  useEffect(() => {
+    if (!rememberBrowse) return;
+    rememberNearbyBrowseState({ reference: storedReference, radius: radiusMeters, mode: selectedTransportMode,
+      views: { all: mode, bus: mode, mtr: mtrView, lightRail: lightRailView, minibus: minibusView, tram: tramView, ferry: ferryView } });
+  }, [rememberBrowse, storedReference, radiusMeters, selectedTransportMode, mode, mtrView, lightRailView, minibusView, tramView, ferryView]);
+
+  useEffect(() => {
+    if (!transport || !nearbyActive || !needsNearbyLocation || !showBuses) return;
+    const trace = locationTrace.current;
+    const controller = new AbortController();
+    void prepareNearbyRouteIndex(trace).catch(() => {});
+    void prepareNearbyBusIndex(trace).then(async sources => {
+      if (controller.signal.aborted) return;
+      if (!kmbNearbyNeedsRefresh(sources) || Date.now() - lastBusUpdateAttempt < busUpdateCooldown) return;
+      lastBusUpdateAttempt = Date.now();
+      try {
+        await refreshKmbNearbyStops(controller.signal, trace);
+        if (!controller.signal.aborted) setBusRevision(nearbyBusSourceRevision());
+      } catch {
+        if (!controller.signal.aborted) setRefreshFailed(true);
+      }
+    }).catch(() => {}); // Provider preparation errors are reported by the query.
+    return () => controller.abort();
+  }, [transport, nearbyActive, needsNearbyLocation, showBuses]);
+
+  useEffect(() => {
+    if (!nearbyQuery || !nearbyActive) return;
+    const trace = locationTrace.current;
+    const cached = readNearbySnapshot(nearbyQuery);
+    if (cached && !cached.failed.length) {
+      trace.mark('snapshot', { result: 'hit', count: cached.rows.length });
+      setTransitResult(cached);
+      return;
+    }
+    trace.mark('snapshot', { result: cached ? 'partial' : 'miss', count: cached?.rows.length });
+    return watchNearbyResults(nearbyQuery, trace, browseKey, next => {
+      setTransitResult(previous => (
+        next.pending && previous && !previous.pending && previous.rows.length && previous.key !== next.key
+        && previous.query.reference.kind === 'current' && next.query.reference.kind === 'current'
+        && previous.query.radius === next.query.radius && previous.query.mode === next.query.mode
+        && previous.query.view === next.query.view && Date.now() - previous.obtainedAt < nearbyHistoryAge
+      ) ? previous : next);
+    });
+  }, [nearbyQuery, nearbyActive, busRevision, reload]);
+
+  const reportedRows = useRef({ first: false, complete: undefined as TransitSnapshot | undefined });
+  useEffect(() => {
+    if (!displayed || !nearbyQuery || !nearbyActive) return;
+    const trace = locationTrace.current;
+    if (displayed.rows.length && !reportedRows.current.first) {
+      reportedRows.current.first = true;
+      trace.mark('first-results', { count: displayed.rows.length, result: cachedPosition ? 'history' : 'current' });
+    }
+    if (!displayed.pending && displayed.key === queryKey && reportedRows.current.complete !== displayed) {
+      reportedRows.current.complete = displayed;
+      if (!displayed.failed.length) trace.mark('complete-results', { count: displayed.rows.length });
+    }
+    if (!loadingTransit && !locating) trace.mark('refresh-complete', { result: displayed.failed.length || cachedPosition ? 'partial-or-history' : 'ready' });
+  }, [displayed, nearbyQuery, queryKey, nearbyActive, cachedPosition, loadingTransit, locating]);
+
   const mixedNearby = transport && transportMode === 'all' && !searching;
   const nearbyScope = `${view}:${referenceRevision}:${radiusMeters}`;
   const contentScope = directoryBrowsing ? `catalogue:${view}` : searching ? (ferryMode ? `search:${ferryView}` : 'search') : nearbyScope;
   const listScope = transport ? `${transportMode}:${contentScope}` : nearbyScope;
   const browseScope = searching ? `${listScope}:${normalizedQuery}` : listScope;
-  const { recordVisible, scrollProps } = useTransportListPosition<ListItem>(transport, browseScope, rows, listRef, browseKey);
+  const checkingAuthorization = transport && !searching && storedReference?.kind === 'current' && !authorized;
+  const { recordVisible, scrollProps } = useTransportListPosition<ListItem>(transport, browseScope, rows, listRef, browseKey, checkingAuthorization);
+  const routeRows = useMemo(() => transport
+    ? (!nearbyActive || searching || directoryBrowsing || cachedPosition || displayed?.key !== queryKey
+      ? emptyRoutes : liveRows.filter((row): row is NearbyRoute => 'route' in row))
+    : showBuses && mode === 'routes' && Array.isArray(routeResult) ? routeResult : emptyRoutes,
+  [transport, nearbyActive, searching, directoryBrowsing, cachedPosition, displayed?.key, queryKey, liveRows, showBuses, mode, routeResult]);
   const etaRoutes = useMemo(() => routeRows.map(({ route }) => route), [routeRows]);
   const { records, now, rateLimits, setVisible } = useStationEta(etaRoutes, locale);
   const onViewableItemsChanged = useCallback(({ viewableItems }: Parameters<NonNullable<FlatListProps<ListItem>['onViewableItemsChanged']>>[0]) => {
@@ -273,7 +350,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
     if (resetResults && transport) setResult(undefined);
     setReference(previous => !resetResults && transport && previous?.kind === 'current' && value.kind === 'current'
       && previous.point.latitude === value.point.latitude && previous.point.longitude === value.point.longitude
-      && !!previous.approximate === !!value.approximate ? previous : value);
+      && !!previous.approximate === !!value.approximate ? { ...previous, locatedAt: value.locatedAt } : value);
   }, [setVisible, transport]);
 
   const cancelLocation = useCallback(() => {
@@ -287,26 +364,44 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
     const controller = new AbortController();
     locationRequest.current = controller;
     locationTrace.current = nearbyLocationTrace('transport');
-    locationTrace.current.mark('enter');
+    reportedRows.current = { first: false, complete: undefined };
+    locationTrace.current.mark('enter', {
+      result: allowPermissionPrompt ? 'manual' : 'automatic',
+      durationMs: transport ? takeNearbyTransportNavigationDuration() : undefined,
+    });
     setLocating(true);
-    locationTrace.current.mark('feedback');
     setLocationIssue(undefined);
     if (allowPermissionPrompt) setPicking(false);
-    if (!transport || allowPermissionPrompt) {
+    if (transport) {
+      setAuthorized(false);
+      setCurrentConfirmed(false);
+    }
+    if (!transport) {
       setPickingRadius(false);
       setReference((previous) => previous?.kind === 'current' ? undefined : previous);
     }
 
-    const location = await locateNearbyBusStops(controller.signal, !allowPermissionPrompt && transport ? 'undetermined' : allowPermissionPrompt, transport && !allowPermissionPrompt, locationTrace.current);
+    let authorizedForRequest = false;
+    const location = await locateNearbyBusStops(controller.signal, !allowPermissionPrompt && transport ? 'undetermined' : allowPermissionPrompt, transport && !allowPermissionPrompt, locationTrace.current, approximate => {
+      if (transport && locationRequest.current === controller) {
+        authorizedForRequest = true;
+        if (approximate) setReference(previous => previous?.kind === 'current' && !previous.approximate ? undefined : previous);
+        setAuthorized(true);
+      }
+    });
     if (locationRequest.current !== controller) return;
     locationRequest.current = null;
     setLocating(false);
 
     if (location.kind === 'position') {
       landmarkSelected.current = false;
-      updateReference({ kind: 'current', point: location.point, approximate: location.approximate }, allowPermissionPrompt);
+      setAuthorized(true);
+      setCurrentConfirmed(true);
+      updateReference({ kind: 'current', point: location.point, approximate: location.approximate, locatedAt: Date.now() }, allowPermissionPrompt);
     } else if (location.kind !== 'cancelled') {
-      if (transport && !allowPermissionPrompt) {
+      if (transport && (!authorizedForRequest || location.kind === 'outside')) {
+        clearNearbyLocationSnapshots();
+        setTransitResult(undefined);
         setReference((previous) => previous?.kind === 'current' ? undefined : previous);
       }
       setLocationIssue(location.kind);
@@ -319,6 +414,10 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
 
     function resumeLocation() {
       locationActive.current = true;
+      if (transport) {
+        setNearbyActive(true);
+        setBusRevision(nearbyBusSourceRevision());
+      }
       void requestLocation(false);
     }
 
@@ -326,6 +425,8 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
       // iOS can become temporarily inactive while the permission prompt is open.
       if (state === 'background') {
         locationActive.current = false;
+        setNearbyActive(false);
+        setAuthorized(false);
         resetNearbyLocationAuthorization();
         cancelLocation();
         setLocating(false);
@@ -338,9 +439,27 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
     return () => {
       subscription.remove();
       locationActive.current = false;
+      if (transport) setNearbyActive(false);
       cancelLocation();
     };
-  }, [cancelLocation, needsNearbyLocation, requestLocation]));
+  }, [cancelLocation, needsNearbyLocation, requestLocation, transport]));
+
+  useEffect(() => {
+    setSlowLocation(false);
+    if (!transport || !locating) return;
+    locationTrace.current.mark('feedback');
+    const timer = setTimeout(() => setSlowLocation(true), 3000);
+    return () => clearTimeout(timer);
+  }, [transport, locating]);
+
+  useEffect(() => {
+    if (!nearbyActive || currentConfirmed || storedReference?.kind !== 'current') return;
+    const expire = () => setReference(previous => previous === storedReference ? undefined : previous);
+    const remaining = storedReference.locatedAt + nearbyHistoryAge - Date.now();
+    if (remaining <= 0) { expire(); return; }
+    const timer = setTimeout(expire, remaining);
+    return () => clearTimeout(timer);
+  }, [nearbyActive, currentConfirmed, storedReference]);
 
   function updateRadius(value: BusSearchRadius) {
     setPickingRadius(false);
@@ -378,7 +497,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   }
 
   const expandedRadius = radii[radii.indexOf(radiusMeters) + 1];
-  const referenceName = reference?.kind === 'landmark' ? labels.landmarkReference(labels.landmarks[reference.landmark])
+  const referenceName = cachedPosition ? copy.transport.lastLocation : reference?.kind === 'landmark' ? labels.landmarkReference(labels.landmarks[reference.landmark])
     : reference ? (reference.approximate ? copy.location.approximate : labels.currentLocation) : labels.noReference;
   const range = formatDistance(radiusMeters);
   const locateAction = (
@@ -625,7 +744,9 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
         if ('route' in item) {
           return <RouteCard recommendation={item} distance={formatDistance(item.stop.distance)}
             modeLabel={mixedNearby ? copy.transport.modes.bus : undefined}
-            record={records[item.route.id]} fallbackError={rateLimits[item.route.target.source]} now={now}
+            record={cachedPosition ? undefined : records[item.route.id]}
+            fallbackError={cachedPosition ? undefined : rateLimits[item.route.target.source]} now={now}
+            showEta={!cachedPosition}
             onPress={() => router.push(nearbyRouteHref(item.route.target))} />;
         }
         return <StopGroupCard group={item} expanded={expandedStopGroups.has(item.id)}
@@ -721,7 +842,6 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
               </View>
             ) : radiusControl}
           </View>}
-          {mixedNearby && tramNearby.failed && <AppText variant="detail" tone="muted" accessibilityRole="alert">{copy.tram.unavailable}</AppText>}
           {showingNearby && transport && showDistanceInfo && distanceNote}
           {showingNearby && pickingRadius && (
             <View style={styles.radiusMenu}>
@@ -740,7 +860,9 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
           {showingNearby && transport && (
             <>
               {reference?.kind === 'landmark' && <AppText variant="caption" tone="muted">{referenceName}</AppText>}
-              {locating && reference?.kind !== 'current' ? <Loading label={copy.transport.locating} /> : locationIssueNote}
+              {cachedPosition ? <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">
+                {locating || loadingTransit ? copy.transport.lastLocationUpdating : locationIssue ? copy.transport.lastLocationFailed : copy.transport.lastLocation}
+              </AppText> : locating && !rows.length ? <Loading label={slowLocation ? copy.location.slow : copy.transport.locating} /> : locationIssueNote}
               {!reference && !locating && !locationIssue && <AppText variant="detail" tone="muted">{labels.noReference}</AppText>}
               {(!reference || showLocationAction) && (
                 <View style={styles.positionActions}>
@@ -757,22 +879,23 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
               )}
               {landmarkPicker}
               {showBuses && refreshFailed && <AppText variant="detail" tone="muted" accessibilityRole="alert">{labels.refreshFailed}</AppText>}
-              {mixedNearby && rows.length > 0 && (index === 'loading' ? <Loading label={labels.preparing} />
-                : index === 'error' || (resultForRadius && !resultForRadius.stops) || (mode === 'routes' && routeResult === 'error')
-                  ? <>
-                    <AppText variant="detail" tone="muted" accessibilityRole="alert">{routeResult === 'error' ? labels.routeIndexError : labels.indexError}</AppText>
-                    <ListAction label={copy.bus.retry} onPress={() => {
-                      setVisible([]); setResult(undefined); setReload((value) => value + 1);
-                    }} />
-                  </> : null)}
+              {loadingTransit && !cachedPosition && <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">
+                {rows.length ? copy.transport.partialNearby : labels.preparing}
+              </AppText>}
+              {failedTransit.length > 0 && <>
+                <AppText variant="detail" tone="muted" accessibilityRole="alert">
+                  {failedTransit.includes('bus') ? labels.indexError : failedTransit.includes('tram') ? copy.tram.unavailable : copy.transport.partialNearbyFailed}
+                </AppText>
+                <ListAction label={copy.bus.retry} onPress={() => setReload(value => value + 1)} />
+              </>}
             </>
           )}
         </View>
       )}
-      ListEmptyComponent={(tramMode ? (
-        tramBrowsing || tramGroup.status === 'failed' || tramNearby.failed
-          ? <EmptyState icon={tramGroup.status === 'failed' || tramNearby.failed ? 'exclamationmark.circle' : 'magnifyingglass'}
-            title={tramGroup.status === 'failed' || tramNearby.failed ? copy.tram.unavailable : copy.tram.noMatches} />
+      ListEmptyComponent={(transport && nearbyQuery && (loadingTransit || failedTransit.length) ? null : tramMode ? (
+        tramBrowsing || tramGroup.status === 'failed'
+          ? <EmptyState icon={tramGroup.status === 'failed' ? 'exclamationmark.circle' : 'magnifyingglass'}
+            title={tramGroup.status === 'failed' ? copy.tram.unavailable : copy.tram.noMatches} />
           : reference ? <View style={styles.header}>
             <EmptyState icon={view === 'routes' ? 'tram' : 'mappin'}
               title={(view === 'routes' ? copy.tram.noNearbyRoutes : copy.tram.noNearbyStops)(range)} />
@@ -798,7 +921,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
           </View>
         ) : null
       ) : !showingNearby ? <TransportUnavailable copy={copy.transport} mode={transportMode} /> : transport && !reference ? null
-          : (railCopy || minibusMode) ? <View style={styles.header}>
+          : transport ? <View style={styles.header}>
             <EmptyState icon={minibusMode ? 'bus.fill' : mtrMode ? 'tram.fill.tunnel' : 'train.side.front.car'}
               title={(view === 'routes' ? copy.transport.noNearbyRoutes : copy.transport.noNearbyStops)(range)} detail={copy.transport.nearbyHint} />
             {!!expandedRadius && <ListAction label={labels.expand(formatDistance(expandedRadius))} onPress={() => updateRadius(expandedRadius)} />}
@@ -935,7 +1058,7 @@ function StopChoice({ stop, distance, onPress }: { stop: NearbyBusStop; distance
   );
 }
 
-function RouteCard({ recommendation, distance, record, fallbackError, now, onPress, modeLabel }: {
+function RouteCard({ recommendation, distance, record, fallbackError, now, onPress, modeLabel, showEta = true }: {
   recommendation: NearbyRoute;
   distance: string;
   record?: StationEtaRecord;
@@ -943,6 +1066,7 @@ function RouteCard({ recommendation, distance, record, fallbackError, now, onPre
   now: number;
   onPress: () => void;
   modeLabel?: string;
+  showEta?: boolean;
 }) {
   const { copy, locale } = useLanguage();
   const { route, stop } = recommendation;
@@ -982,14 +1106,14 @@ function RouteCard({ recommendation, distance, record, fallbackError, now, onPre
           </AppText>
           {!!origin && <AppText variant="brandSubtitle" tone="muted">{copy.busStation.startsFrom(origin)}</AppText>}
         </View>
-        <View style={styles.arrivals}>
+        {showEta && <View style={styles.arrivals}>
           {next ? (
             <>
               <AppText variant="title" tone="primary" style={styles.arrivalText}>{countdown(next.minutes)}</AppText>
               {later && <AppText variant="brandSubtitle" tone="muted" style={styles.arrivalText}>{countdown(later.minutes)}</AppText>}
             </>
           ) : <AppText variant="caption" tone="muted" style={styles.arrivalText}>{status}</AppText>}
-        </View>
+        </View>}
       </View>
       {fare && (
         <AppText variant="brandSubtitle" tone="muted">

@@ -337,6 +337,11 @@ const zhHK = {
   transport: {
     title: '附近交通',
     locating: '正在尋找附近交通…',
+    lastLocation: '上次位置',
+    lastLocationUpdating: '上次位置 · 正在更新',
+    lastLocationFailed: '上次位置 · 未能更新',
+    partialNearby: '已顯示部分結果，正在載入其他交通…',
+    partialNearbyFailed: '部分交通資料未能載入。',
     chooseLandmark: '選擇地標',
     changeReference: '更改參考位置',
     openSettings: '開啟設定',
@@ -1312,6 +1317,11 @@ const en: typeof zhHK = {
   transport: {
     title: 'Nearby transport',
     locating: 'Finding nearby transport…',
+    lastLocation: 'Last location',
+    lastLocationUpdating: 'Last location · Updating',
+    lastLocationFailed: 'Last location · Couldn’t update',
+    partialNearby: 'Showing some results while other transport data loads…',
+    partialNearbyFailed: 'Some transport data couldn’t load.',
     chooseLandmark: 'Choose a landmark',
     changeReference: 'Change reference location',
     openSettings: 'Open Settings',

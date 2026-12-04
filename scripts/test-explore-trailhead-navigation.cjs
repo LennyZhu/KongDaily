@@ -96,6 +96,7 @@ const placeModule = modules['@/explore-places'] = load('explore-places.ts');
 const { getExplorePhoto } = modules['@/explore-place-images'] = load('explore-place-images.ts');
 const { ExplorePlacePhoto } = modules['@/components/explore-artwork'] = load('components/explore-artwork.tsx');
 modules['@/explore-sources'] = load('explore-sources.ts');
+modules['@/nearby-location-diagnostics'] = load('nearby-location-diagnostics.ts');
 const homeUi = modules['@/components/home-ui'] = load('components/home-ui.tsx');
 const home = load('app/(tabs)/index.tsx').default;
 const explore = load('app/(tabs)/explore.tsx').default;

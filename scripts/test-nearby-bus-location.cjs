@@ -41,6 +41,8 @@ function mount(t, {
   let locationClockOffset = 0;
   const LocationDate = class extends Date { static now() { return Date.now() + locationClockOffset; } };
   const queries = [];
+  let busRevision = 0;
+  let sourceReads = 0;
   const routes = [];
   const settings = [];
   const alerts = [];
@@ -212,6 +214,11 @@ function mount(t, {
     },
     '@/database': { getDatabase: async () => ({
       async getAllAsync(sql, ...params) {
+        if (sql === 'SELECT source, fetched_at FROM nearby_bus_sources') {
+          sourceReads++;
+          const fetched_at = require('../assets/data/nearby-stops.json').capturedAt;
+          return ['kmbLwb', 'citybus', 'nlb'].map(source => ({ source, fetched_at }));
+        }
         if (sql.includes('latitude BETWEEN')) queries.push(params);
         if (holdNearby && sql.includes('latitude BETWEEN')) await new Promise((resolve) => pendingNearby.push(resolve));
         if (failBusNearby && sql.includes('latitude BETWEEN')) throw new Error('Bus stop index unavailable');
@@ -263,10 +270,12 @@ function mount(t, {
       if (Object.hasOwn(mocks, id)) return mocks[id];
       if (id === '@/nearby-bus-data') return {
         ...source('nearby-bus-data'), prepareNearbyBusIndex: async () => [], kmbNearbyNeedsRefresh: () => false,
+        nearbyBusSourceRevision: () => busRevision,
         readBusStopsForSearch: async () => db.prepare('SELECT source, stop_id, name_zh, name_en, street_zh, street_en FROM nearby_bus_stops ORDER BY source, stop_id').all(),
       };
       return id.startsWith('@/') ? source(id.slice(2)) : localRequire(id);
-    }, (callback) => { frames.set(++frameId, callback); return frameId; }, (id) => frames.delete(id), development, filename.endsWith('/nearby-bus-location.ts') ? LocationDate : Date);
+    }, (callback) => { frames.set(++frameId, callback); return frameId; }, (id) => frames.delete(id), development,
+    /\/(nearby-bus-location\.ts|nearby-transit-results\.ts|bus\/nearby\.tsx)$/.test(filename) ? LocationDate : Date);
     return module.exports;
   }
 
@@ -549,6 +558,16 @@ function mount(t, {
   return {
     calls, labels, landmarks, requests, queries, routes, settings, alerts, openedLinks, settle, press, shows, unmount, findAction,
     visibleElements, renderFilters: (props) => source('components/ui').Filters(props),
+    remount() {
+      unmount();
+      rootSlots.length = 0;
+      mounted = true;
+      focused = true;
+      dirty = true;
+    },
+    advanceLocationClock(ms) { locationClockOffset += ms; },
+    bumpBusRevision() { busRevision++; },
+    sourceReads: () => sourceReads,
     transportCopy: copy.transport, tramCopy: copy.tram, busCopy: copy.bus, mtrCopy: copy.mtr, lightRailCopy: copy.lightRail,
     tramFavoriteWrites, tramEtaPaths, ferryPaths, ferryCopy: copy.ferry,
     setFerryTime(value) { ferryNow = Date.parse(value); }, savedGmb, gmbPaths, gmbCopy: copy.minibus, catalogueRoutes, theme: source('theme'),
@@ -1299,7 +1318,7 @@ test('transport keeps search available before permission and offers Settings whe
   assert.equal(page.calls.prompt, 1);
 });
 
-test('transport recovers from disabled services and failed GPS without showing stale nearby results', async (t) => {
+test('transport recovers from disabled services and labels last results after an authorized GPS failure', async (t) => {
   const page = mount(t, { transport: true, servicesEnabled: false });
   const { labels, landmarks, transportCopy: copy } = page;
   await page.settle();
@@ -1325,9 +1344,10 @@ test('transport recovers from disabled services and failed GPS without showing s
   assert.ok(!page.shows(labels.noRoutes(labels.metres(500))));
   page.requests[1].reject(new Error('Native location failed'));
   await page.settle();
-  assert.ok(page.shows(labels.issues.unavailable));
+  assert.ok(page.shows(copy.lastLocationFailed));
   assert.ok(!page.shows(copy.locating));
-  assert.equal(page.rows().length, 0);
+  assert.ok(page.rows().length > 0);
+  assert.deepEqual(page.etaRoutes(), []);
   assert.ok(page.locateButton());
 
   page.appState('background');
@@ -4079,4 +4099,126 @@ test('default tram detail queries once without preview flags and the offline cat
     assert.equal(directory.rows().length, 117);
     assert.equal(directory.tramEtaPaths.length, 0);
   }
+});
+
+for (const interval of [0, 10000, 30000, 60000]) {
+  test(`FB-04 warm remount at ${interval / 1000}s reuses the list without same-point SQL`, async t => {
+    const page = mount(t, { transport: true, tramEnabled: true, ferryPreview: true, development: false, initialRadius: 300 });
+    await page.settle();
+    assert.equal(page.rows().length, 0);
+    assert.equal(page.requests.length, 1);
+    page.fix(0, page.landmarks.central); await page.settle();
+    const before = page.rows();
+    assert.ok(before.length > 0);
+    assert.ok(before.some(row => 'route' in row));
+    const sql = page.queries.length;
+    page.advanceLocationClock(interval + 1);
+    page.remount(); await page.settle();
+    assert.equal(page.requests.length, interval ? 2 : 1);
+    assert.equal(page.rows(), before, 'Remount renders the same result array before native GPS completes');
+    assert.equal(page.queries.length, sql);
+    if (interval) {
+      assert.ok(page.shows(page.transportCopy.lastLocationUpdating));
+      assert.deepEqual(page.etaRoutes(), [], 'Historical list is not an ETA subscription');
+      const bus = page.renderRow(before.findIndex(row => 'route' in row));
+      assert.equal(bus.props.showEta, false);
+      page.fix(1, page.landmarks.central); await page.settle();
+    }
+    assert.equal(page.rows(), before);
+    assert.equal(page.queries.length, sql);
+    assert.ok(!page.shows(page.transportCopy.lastLocationUpdating));
+  });
+}
+
+test('FB-04 room to browse filters and manual locations while an old GPS query refreshes', async t => {
+  const page = mount(t, { transport: true, tramEnabled: true, ferryPreview: true, development: false });
+  await page.settle(); page.fix(0, page.landmarks.central); await page.settle();
+  page.advanceLocationClock(30001);
+  page.remount(); await page.settle();
+  page.press(page.transportCopy.modes.lightRail); await page.settle();
+  page.press(page.labels.byStop); await page.settle();
+  page.press(page.transportCopy.straightLineRadius(page.labels.metres(500))); await page.settle();
+  page.press(page.labels.kilometres(2)); await page.settle();
+  assert.equal(page.requests.length, 2);
+  page.press(page.transportCopy.changeReference); await page.settle();
+  page.press(page.labels.landmarks.yuenLong); await page.settle();
+  const before = page.rows();
+  assert.ok(before.length > 0);
+  page.fix(1, page.landmarks.central); await page.settle();
+  assert.equal(page.rows(), before);
+  page.remount(); await page.settle();
+  assert.equal(page.rows(), before);
+  assert.equal(page.requests.length, 2);
+  assert.ok(page.findAction(page.transportCopy.modes.lightRail).props.accessibilityState.selected);
+  assert.ok(page.findAction(page.labels.byStop).props.accessibilityState.selected);
+  assert.ok(page.findAction(page.transportCopy.straightLineRadius(page.labels.kilometres(2))));
+  assert.ok(page.shows(page.labels.landmarkReference(page.labels.landmarks.yuenLong)));
+});
+
+for (const invalidation of ['permission', 'services', 'expiry']) {
+  test(`FB-04 ${invalidation} invalidates previously successful GPS results across remount`, async t => {
+    const page = mount(t, { transport: true });
+    await page.settle(); page.fix(0, page.landmarks.central); await page.settle();
+    assert.ok(page.rows().length > 0);
+    const sql = page.queries.length;
+    page.advanceLocationClock(invalidation === 'expiry' ? 301000 : 30001);
+    if (invalidation === 'permission') page.changePermission(blocked);
+    if (invalidation === 'services') page.changeServices(false);
+    page.remount(); await page.settle();
+    assert.equal(page.rows().length, 0);
+    assert.equal(page.queries.length, sql);
+    assert.ok(!page.shows(page.transportCopy.lastLocationUpdating));
+    assert.equal(page.requests.length, invalidation === 'expiry' ? 2 : 1);
+  });
+}
+
+test('FB-04 slow bus read publishes independent offline results, shares stop reads and completes the sorted union', async t => {
+  const page = mount(t, { transport: true, tramEnabled: true, ferryPreview: true, development: false, initialRadius: 300 });
+  page.holdNearby();
+  await page.settle(); page.fix(0, page.landmarks.central); await page.settle();
+  assert.ok(page.rows().length > 0);
+  assert.ok(page.rows().every(row => !('route' in row)));
+  assert.ok(page.shows(page.transportCopy.partialNearby));
+  assert.equal(page.queries.length, 1);
+  page.press(page.labels.byStop); await page.settle();
+  assert.equal(page.queries.length, 1, 'Both representations share the same pending stop-query');
+  page.press(page.labels.byRoute); await page.settle();
+  page.releaseNearby(); await page.settle();
+  assert.ok(page.rows().some(row => 'route' in row));
+  assert.ok(!page.shows(page.transportCopy.partialNearby));
+  assert.equal(page.queries.length, 1);
+  assert.equal(page.requests.length, 1);
+  const distances = page.rows().map(allTransitDistance);
+  assert.deepEqual(distances, [...distances].sort((a,b) => a-b));
+  assert.deepEqual(page.gmbPaths, []);
+  assert.deepEqual(page.ferryPaths, []);
+  assert.deepEqual(page.tramEtaPaths, []);
+});
+
+test('FB-04 concurrent and warm real repository index preparation reads the source table once', async t => {
+  const page = mount(t);
+  const { prepareNearbyBusIndex } = page.nearbyBus();
+  const a = prepareNearbyBusIndex();
+  const b = prepareNearbyBusIndex();
+  assert.equal(a, b);
+  const sourceRows = await a;
+  assert.equal(sourceRows.length, 3);
+  assert.equal(await prepareNearbyBusIndex(), sourceRows);
+  assert.equal(page.sourceReads(), 1);
+});
+
+test('FB-04 bus data revision invalidates the old query and only recomputes bus candidates', async t => {
+  const page = mount(t, { transport: true });
+  await page.settle(); page.fix(0, page.landmarks.central); await page.settle();
+  const oldRail = page.rows().filter(row => row.kind === 'nearby-railway');
+  assert.ok(oldRail.length);
+  const initialReads = page.queries.length;
+  assert.ok(initialReads > 0);
+  page.bumpBusRevision();
+  page.remount(); await page.settle();
+  const newRail = page.rows().filter(row => row.kind === 'nearby-railway');
+  assert.equal(newRail.length, oldRail.length);
+  assert.ok(newRail.every((row, index) => row === oldRail[index]), 'Bundled providers keep their existing candidates');
+  assert.equal(page.queries.length, initialReads + 1);
+  assert.equal(page.requests.length, 1);
 });

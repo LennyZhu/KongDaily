@@ -3,6 +3,7 @@ import { etaUrl, parseEta, readEtaTarget, type EtaEntry, type EtaLocale, type Et
 import type { BusSource, RouteName } from '@/bus-routes';
 import { routeStopKey, stopVisitKey } from '@/bus-stops';
 import type { NearbyBusStop } from '@/nearby-bus-data';
+import type { NearbyLocationTrace } from '@/nearby-location-diagnostics';
 
 type RouteRecord = [number: string, bound: string, variant: string, zh: string, en: string, terminal: string,
   originZh?: string, originEn?: string];
@@ -21,6 +22,10 @@ export type StationRoute = {
 };
 
 const order = new Intl.Collator('en', { numeric: true });
+
+function loadStopRouteIndex() {
+  return import('../assets/data/nearby-stop-routes.json').then(({ default: raw }) => raw as unknown as StopRouteIndex);
+}
 
 function routesAtStop(table: SourceIndex, source: BusSource, stopId: string) {
   const visits = Object.hasOwn(table.stops, stopId) ? table.stops[stopId] : [];
@@ -46,8 +51,7 @@ function routesAtStop(table: SourceIndex, source: BusSource, stopId: string) {
 }
 
 export async function readStationRoutes(source: BusSource, stopId: string) {
-  const { default: raw } = await import('../assets/data/nearby-stop-routes.json');
-  const index = raw as unknown as StopRouteIndex;
+  const index = await loadStopRouteIndex();
   const routes = routesAtStop(index.sources[source], source, stopId).map(({ route }) => route)
     .sort((a, b) => order.compare(a.target.number, b.target.number)
       || order.compare(a.target.source === 'nlb' ? a.target.routeId : a.target.direction,
@@ -76,8 +80,7 @@ function lastSequenceByRoute(table: SourceIndex) {
 
 export async function readNearbyRoutes(stops: NearbyBusStop[]) {
   if (!stops.length) return [];
-  const { default: raw } = await import('../assets/data/nearby-stop-routes.json');
-  const { sources } = raw as unknown as StopRouteIndex;
+  const { sources } = await loadStopRouteIndex();
   const recommendations = new Map<string, NearbyRoute>();
   for (const stop of stops) {
     const table = sources[stop.source];
@@ -97,6 +100,24 @@ export async function readNearbyRoutes(stops: NearbyBusStop[]) {
   return [...recommendations.values()].sort((a, b) => a.stop.distance - b.stop.distance
     || order.compare(a.route.target.number, b.route.target.number)
     || routeStopKey(a.route.target).localeCompare(routeStopKey(b.route.target)));
+}
+
+let preparedRouteIndex: Promise<number> | undefined;
+export function prepareNearbyRouteIndex(trace?: NearbyLocationTrace) {
+  if (preparedRouteIndex) {
+    trace?.mark('index', { provider: 'bus-route', result: 'reuse-or-join' });
+    return preparedRouteIndex;
+  }
+  const started = Date.now();
+  preparedRouteIndex = loadStopRouteIndex().then(index => {
+    for (const table of Object.values(index.sources)) lastSequenceByRoute(table);
+    trace?.mark('index', { provider: 'bus-route', durationMs: Date.now() - started, result: 'ready' });
+    return index.capturedAt;
+  }).catch(error => {
+    preparedRouteIndex = undefined;
+    throw error;
+  });
+  return preparedRouteIndex;
 }
 
 export function nearbyRouteHref(target: EtaTarget) {
