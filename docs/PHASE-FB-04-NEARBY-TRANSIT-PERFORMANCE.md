@@ -1,8 +1,21 @@
 # FB-04 附近交通加载性能及重复进入
 
-**阶段结论为 CONDITIONAL PASS。** 代码及离线性能回归已完成。P0 仍待真实 iPhone 性能验收，重点是同一地点退出后 10、30、60 秒再进入的可用时间。
+**阶段结论为 PASS。** 用户于 2026-12-04 确认真实 iPhone 人工验收 6/6 PASS，FB-04 P0 发布阻塞解除。代码、离线回归及人工证据分别记录。
 
 开发开始时 `develop` 干净，HEAD 与 `origin/develop` 同为 `f798b89`，已包含 FB-03。验证使用 Node 22.13.0。参考 [FB-03](/Users/zhushunli/Desktop/project/KongDaily/docs/PHASE-FB-03-NEARBY-LOCATION-EXPERIENCE.md) 与 [REL-02D-FIX1](/Users/zhushunli/Desktop/project/KongDaily/docs/REL-02D-FIX1-NEARBY-TRANSIT-LOADING.md)。
+
+## 2026-12-04 用户真实 iPhone 验收
+
+| 场景 | 用户验收 |
+| --- | --- |
+| 首次进入交通查询正常加载 | PASS |
+| 返回首页后立即再进入，无长时间 Loading | PASS |
+| 间隔 10 秒再进入，快速显示结果 | PASS |
+| 间隔 30 秒再进入，快速显示结果 | PASS |
+| 间隔 60 秒再进入，快速显示结果 | PASS |
+| 实际移动后附近交通正确更新 | PASS |
+
+证据为用户本轮提供的真实 iPhone 人工测试结果。没有具体毫秒、平均耗时或多设备统计，不据此生成这些数据。上述六项已完成，无需重复执行。下文性能测试与原验收方法保留为历史记录，其他定位及边界专项继续由相应发布检查管理。
 
 ## 实际等待来源
 
@@ -94,4 +107,4 @@
 
 离线测试覆盖请求次数、状态提交、候选完整性和迟到结果。手机系统缓存、GPS 漂移、JS 首屏绘制、冷启动与内存实际开销均以真机为准。精确坐标比较会在位置轻微变化时正常重算，避免将移动误判为同一位置。旧查询有效期仅在当前进程生效。原生一次性定位与 SQLite 已发调用可能在退出后完成，页面会停止消费对应结果。真实 iPhone 的 1 秒目标、首进非 GPS 耗时、移动后更新时长及实际滚动观感均为 PENDING。
 
-本次到此停止，等待用户在真实 iPhone 复验后确认 P0 状态。开发过程未启动模拟器、Dev Server 或 EAS Build，未执行 Git 写操作。
+原交付时等待用户真机复验。现用户已确认上述 6/6 PASS，P0 已关闭。开发过程未启动模拟器、Dev Server 或 EAS Build，未执行 Git 写操作。

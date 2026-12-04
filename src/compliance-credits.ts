@@ -4,6 +4,8 @@ import { getExplorePlace, homeFeaturedPlaceIds } from './explore-places';
 import { messages, type Messages } from './i18n';
 import { lightRailSource } from './light-rail-static';
 import { mtrSource } from './mtr-static';
+import { regionalDatasetUrl } from './weather-regional';
+import { uvDatasetUrl } from './weather-uv';
 import photoCredits from '../assets/explore/photos/attribution.json';
 
 const text = (zh: string, en: string) => ({ 'zh-HK': zh, en });
@@ -114,9 +116,21 @@ const sourceGroups = [
     title: text('輕鐵即時列車預報', 'Real-time Light Rail train predictions'),
     paragraphs: [railwayAttribution, forecastDisclaimer],
     links: [{
-      url: 'https://data.gov.hk/en-data/dataset/mtr-lrnt_data-light-rail-nexttrain-data/resource/d26e774b-b5ef-409f-8d4d-e61a3d323f9d',
+      url: 'https://data.gov.hk/en-data/dataset/mtr-lrnt_data-light-rail-nexttrain-data',
       label: railwayText((copy) => copy.lightRail.nextTrains.dataset),
     }],
+  },
+  {
+    id: 'tram',
+    title: text('香港電車', 'Hong Kong trams'),
+    paragraphs: [
+      text('離線路線及站點資料由香港特別行政區政府運輸署透過 DATA.GOV.HK 提供。相關知識產權屬政府及有關權利人。即時預報由香港電車提供，預報僅供參考；實際服務安排以營辦商公布為準。',
+        'Offline routes and stops come from the Transport Department, Hong Kong SAR Government, via DATA.GOV.HK. Intellectual property rights belong to the Government and relevant rights holders. Hong Kong Tramways supplies live predictions for reference. Check the operator’s announcements for current service arrangements.'),
+    ],
+    links: [
+      source('https://data.gov.hk/en-data/dataset/hk-td-tis_14-routes-fares-xml', '運輸署路線及收費資料 · DATA.GOV.HK', 'Transport Department routes and fares · DATA.GOV.HK'),
+      source('https://www.hktramways.com/en/schedules-fares/', '香港電車官方資訊', 'Official Hong Kong Tramways information'),
+    ],
   },
   {
     id: 'weather',
@@ -128,6 +142,8 @@ const sourceGroups = [
     links: [
       source('https://www.hko.gov.hk/en/abouthko/opendata_intro.htm', '香港天文台開放數據', 'Hong Kong Observatory Open Data'),
       source('https://data.gov.hk/en-data/dataset/hk-hko-rss-current-weather-report', '最新天氣報告', 'Current weather report'),
+      { url: uvDatasetUrl('en'), label: text('紫外線指數觀測', 'UV Index observations') },
+      { url: regionalDatasetUrl('en'), label: text('分區氣溫觀測', 'Regional temperature observations') },
       source('https://data.gov.hk/en-data/dataset/hk-hko-rss-9-day-weather-forecast', '九天天氣預報', 'Nine-day weather forecast'),
       source('https://data.gov.hk/en-data/dataset/hk-hko-rss-weather-warning-summary', '天氣警告摘要', 'Weather warning summary'),
       source('https://data.gov.hk/en-data/dataset/hk-hko-rss-weather-warning-information', '天氣警告詳情', 'Weather warning information'),

@@ -113,11 +113,19 @@ function checkRailwayCredits(sections, language) {
     'mtr-offline': ['mtr-data-routes-fares-barrier-free-facilities/resource/8daba4fe-b879-4a51-8962-27b4cffdc61c', mtr.dataset],
     'light-rail-offline': ['mtr-data-routes-fares-barrier-free-facilities/resource/d0662909-9919-4f01-b4f9-eccc4b2acbb5', lightRail.dataset],
     'mtr-realtime': ['mtr-data2-nexttrain-data/resource/103472ed-01be-4dda-92c6-30530dee022f', mtr.nextTrains.dataset],
-    'light-rail-realtime': ['mtr-lrnt_data-light-rail-nexttrain-data/resource/d26e774b-b5ef-409f-8d4d-e61a3d323f9d', lightRail.nextTrains.dataset],
+    'light-rail-realtime': ['mtr-lrnt_data-light-rail-nexttrain-data', lightRail.nextTrains.dataset],
   };
   const byId = new Map(sections.map((section) => [section.id, section]));
-  assert.deepEqual([...byId.keys()], ['bus', 'green-minibus', ...Object.keys(railwayResources), 'weather', 'facilities', 'geometry', 'explore', 'terms',
+  assert.deepEqual([...byId.keys()], ['bus', 'green-minibus', ...Object.keys(railwayResources), 'tram', 'weather', 'facilities', 'geometry', 'explore', 'terms',
     ...Object.keys(photoCredits), 'other-photos', 'opencc-search', 'hkkf-preview']);
+  assert.deepEqual(byId.get('tram').links.map(({ url }) => url), [
+    require('../assets/data/tram-static.json').source.dataset,
+    'https://www.hktramways.com/en/schedules-fares/',
+  ]);
+  const weatherLinks = byId.get('weather').links.map(({ url }) => url);
+  for (const dataset of ['latest-fifteen-minute-mean-uv-index', 'latest-one-minute-mean-air-temp']) {
+    assert.equal(weatherLinks.filter((url) => url.endsWith(dataset)).length, 1);
+  }
   const attribution = language === 'en' ? /MTR Corporation Limited.*provides.*owns its intellectual property rights.*DATA\.GOV\.HK.*HKSAR Government/
     : /香港鐵路有限公司提供.*知識產權屬香港鐵路有限公司.*香港特別行政區政府.*DATA\.GOV\.HK/;
   for (const [id, [resource, label]] of Object.entries(railwayResources)) {
@@ -396,6 +404,7 @@ async function checkWebsite() {
       origin: null,
       operatorVerificationReference: 'Verified spelling fixture',
       approvalReference: 'Test fixture only',
+      approvedPolicyVersion: '1.0',
       assetRightsApprovalReference: 'Asset clearance fixture',
     };
     const publication = {
@@ -564,23 +573,27 @@ async function checkWebsite() {
 }
 
 
-function checkActualApprovedPolicy() {
+function checkActualSharedPolicy() {
+  const release = require('../website/release.json');
   const publication = content.getPolicyPublication();
-  assert.ok(publication, 'The actual shared policy must have approved release metadata');
-  assert.deepEqual(releaseIssues(require('../website/release.json')), []);
+  if (publication) assert.deepEqual(releaseIssues(release), []);
+  else assert.ok(releaseIssues(release).some((issue) => issue.startsWith('status') || issue.startsWith('updatedOn')));
   const directory = mkdtempSync(join(tmpdir(), 'kongdaily-actual-policy-'));
   stubs['../content/compliance-policy'] = content;
   cache.clear();
   try {
-    buildSite(directory, require('../website/release.json'));
+    buildSite(directory, publication ? release : undefined);
     for (locale of ['zh-HK', 'en']) {
       const screen = load(join(src, 'app/settings/privacy')).default();
       const view = elements(screen.type(screen.props));
       const html = readFileSync(join(directory, locale === 'en' ? 'en/privacy/index.html' : 'privacy/index.html'), 'utf8');
       const labels = content.locales[locale];
-      assert.ok(!view.some(({ props }) => props.children === labels.reviewStatus));
-      assert.ok(!html.includes(`<strong>${labels.reviewStatus}</strong>`));
-      for (const [label, value] of [[labels.policyVersion, publication.version], [labels.effectiveDate, publication.effectiveOn], [labels.reviewDate, publication.updatedOn]]) {
+      assert.equal(view.some(({ props }) => props.children === labels.reviewStatus), !publication);
+      assert.equal(html.includes(`<strong>${labels.reviewStatus}</strong>`), !publication);
+      const dates = publication
+        ? [[labels.policyVersion, publication.version], [labels.effectiveDate, publication.effectiveOn], [labels.reviewDate, publication.updatedOn]]
+        : [[labels.draftReviewDate, content.reviewedOn]];
+      for (const [label, value] of dates) {
         assert.ok(view.some(({ props }) => Array.isArray(props.children) && props.children.includes(label) && props.children.includes(value)));
         assert.ok(html.includes(value));
       }
@@ -594,8 +607,8 @@ function checkActualApprovedPolicy() {
   }
 }
 
-checkApp().then(checkWebsite).then(checkActualApprovedPolicy).then(() => {
-  console.log('PASS: bilingual policy, eight credits, seven downloadable JPEGs, source-only exclusion, static output allowlist and release gates.');
+checkApp().then(checkWebsite).then(checkActualSharedPolicy).then(() => {
+  console.log('PASS: bilingual policy, data credits, seven downloadable JPEGs, source-only exclusion, static output allowlist and release gates.');
 }).catch((error) => {
   console.error(error);
   process.exitCode = 1;

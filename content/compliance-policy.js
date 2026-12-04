@@ -14,11 +14,17 @@ function calendarDate(value) {
 
 function publicationIssues(publication) {
   const issues = [];
+  if (publication?.status === 'draft') issues.push('status requires approval of the policy text before publication');
+  else if (publication?.status != null && publication.status !== 'approved') issues.push('status must identify the approved policy');
   if (!/^\d+\.\d+(?:\.\d+)?$/.test(publication?.version ?? '')) issues.push('version must identify the approved shared policy');
   const hasEffectiveDate = calendarDate(publication?.effectiveOn);
   const hasUpdateDate = calendarDate(publication?.updatedOn);
   if (!hasEffectiveDate) issues.push('effectiveOn must be an approved calendar date');
   if (!hasUpdateDate) issues.push('updatedOn must be an approved calendar date');
+  if (publication?.originalEffectiveOn != null && (!calendarDate(publication.originalEffectiveOn)
+    || (hasEffectiveDate && publication.originalEffectiveOn > publication.effectiveOn))) {
+    issues.push('originalEffectiveOn must preserve a valid original policy date');
+  }
   if (hasEffectiveDate && hasUpdateDate && publication.updatedOn < publication.effectiveOn) {
     issues.push('updatedOn must be on or after effectiveOn');
   }
@@ -29,7 +35,7 @@ function publicationIssues(publication) {
   return issues;
 }
 
-/** @typedef {{version: string, effectiveOn: string, updatedOn: string, siteAndSupportPrivacy: Record<'zh-HK'|'en', string>, retentionDisclosure: Record<'zh-HK'|'en', string>}} PolicyPublication */
+/** @typedef {{version: string, effectiveOn: string, originalEffectiveOn?: string, status?: string, updatedOn: string, siteAndSupportPrivacy: Record<'zh-HK'|'en', string>, retentionDisclosure: Record<'zh-HK'|'en', string>}} PolicyPublication */
 
 /** @returns {PolicyPublication | null} */
 function getPolicyPublication(publication = copy.publication) {

@@ -170,7 +170,7 @@ function TramStopDetail({ stop }: { stop: TramStop }) {
         .some((id) => getTramStopServiceStatus(id)?.serviceStatus === 'temporarily_closed');
       return (
         <Pressable key={visit.key} accessibilityRole="button"
-          accessibilityLabel={`${canBoard ? tram.boardingRoutes : tram.visitInformation} · ${route.localizedRouteNames[locale]} · ${tramDirectionLabel(direction, tram, locale)} · ${tram.towards(terminus)} · ${tram.pickDrop[visit.pickDrop]}`}
+          accessibilityLabel={`${canBoard ? tram.boardingRoutes : tram.visitInformation} · ${route.localizedRouteNames[locale]} · ${tramDirectionLabel(direction, tram, locale)} · ${tram.towards(terminus)} · ${status.serviceStatus === 'temporarily_closed' ? tram.closedBoarding : tram.pickDrop[visit.pickDrop]}${affected ? ` · ${tram.affectedTerminus}` : ''}`}
           onPress={() => (canBoard ? router : plainRouter).push(tramRouteHref(route.routeId, visit))}
           style={({ pressed }) => [styles.row, index > 0 && styles.divider, pressed && styles.pressed]}>
           <View style={styles.rowCopy}>

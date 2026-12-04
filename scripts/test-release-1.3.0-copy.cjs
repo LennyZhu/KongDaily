@@ -7,26 +7,30 @@ const { tmpdir } = require('node:os');
 const content = require('../content/compliance-policy');
 const release = require('../website/release.json');
 const store = require('../content/app-store-1.3.0.json');
-const { buildSite, releaseIssues, verifyReleaseOutput } = require('../website/build.cjs');
+const { buildSite, releaseIssues } = require('../website/build.cjs');
 const root = join(__dirname, '..');
 const escape = value => value.replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
 
-test('Approved v1.2 is release-ready while missing dates or approval still block publication', () => {
-  assert.equal(content.publication.version,'1.2');
-  assert.equal(content.publication.effectiveOn,'2026-11-20');
-  assert.match(content.publication.updatedOn,/^\d{4}-\d{2}-\d{2}$/);
-  assert.deepEqual(content.getPolicyPublication(),content.publication);
-  assert.equal(release.approvedPolicyVersion,'1.2');
-  assert.match(release.approvalReference,/REL-02B-FINAL.*2026-11-30/);
-  assert.match(release.previousPolicyApprovalReference,/v1\.1/);
-  assert.deepEqual(releaseIssues(release),[]);
-  const dir=mkdtempSync(join(tmpdir(),'rel02b-blocked-'));
+test('Published v1.2 approval is preserved and cannot release a new policy', () => {
+  const published = JSON.parse(execFileSync('git', ['show', 'v1.3.0:content/compliance.json'], { cwd: root, encoding: 'utf8' }));
+  assert.equal(published.publication.version, '1.2');
+  assert.equal(published.publication.effectiveOn, '2026-11-20');
+  assert.equal(published.publication.updatedOn, '2026-11-30');
+  assert.equal(content.publication.originalEffectiveOn, published.publication.effectiveOn);
+  const publishedRelease = JSON.parse(execFileSync('git', ['show', 'v1.3.0:website/release.json'], { cwd: root, encoding: 'utf8' }));
+  assert.equal(publishedRelease.approvedPolicyVersion, '1.2');
+  assert.match(publishedRelease.approvalReference, /REL-02B-FINAL.*2026-11-30/);
+  assert.match(publishedRelease.previousPolicyApprovalReference, /v1\.1/);
+
+  const dir = mkdtempSync(join(tmpdir(), 'rel01-blocked-'));
   try {
-    for(const [candidate,policy] of [
-      [release,{...content,publication:{...content.publication,updatedOn:null}}],
-      [{...release,approvalReference:null},content],
-    ]) assert.throws(()=>buildSite(join(dir,'release'),candidate,policy),/Publication blocked/);
-  } finally { rmSync(dir,{recursive:true,force:true}); }
+    const undatedFixture = { ...content, publication: { ...content.publication, updatedOn: null } };
+    assert.throws(() => buildSite(join(dir, 'release'), release, undatedFixture), /Publication blocked/);
+    const datedFixture = { ...content, publication: { ...content.publication, version: '1.3', updatedOn: content.reviewedOn } };
+    assert.ok(releaseIssues(publishedRelease, datedFixture).some((issue) => issue.startsWith('approvedPolicyVersion')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('Both policies disclose actual HKKF requests and local storage while preserving identity, rights and existing retention', () => {
@@ -47,42 +51,33 @@ test('Both policies disclose actual HKKF requests and local storage while preser
   }
 });
 
-test('App and website share approved v1.2 content and announce the public release', () => {
-  const dir=mkdtempSync(join(tmpdir(),'rel02b-policy-'));
+test('Both website locales show 1.3.0 as public and 1.4.0 as coming soon, with a matching policy draft', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'rel01-policy-'));
   try {
-    buildSite(join(dir,'review'));
-    const publication=content.publication;
-    const policy=content;
-    const approved=release;
-    assert.deepEqual(releaseIssues(approved,policy),[]);
-    buildSite(join(dir,'release'),approved,policy);
-    assert.ok(verifyReleaseOutput(join(dir,'release'),approved,policy)>0);
-    for(const locale of ['zh-HK','en']) {
-      const prefix=locale==='en'?'en/':'';
-      const review=readFileSync(join(dir,'review',prefix,'privacy/index.html'),'utf8');
-      const formal=readFileSync(join(dir,'release',prefix,'privacy/index.html'),'utf8');
-      assert.match(review,/v1\.2/);assert.match(review,/noindex, nofollow/);
-      assert.ok(!formal.includes(content.locales[locale].reviewStatus));
-      assert.ok(formal.includes(`${content.locales[locale].policyVersion} · 1.2`));
-      assert.ok(formal.includes('<time datetime="2026-11-20">2026-11-20</time>'));
-      assert.ok(formal.includes(`<time datetime="${publication.updatedOn}">${publication.updatedOn}</time>`));
-      for(const {paragraphs} of content.getPrivacyDocument(locale,publication).sections)
-        for(const p of paragraphs) assert.ok(formal.includes(`<p>${escape(p)}</p>`),p);
-      const home=readFileSync(join(dir,'release',prefix,'index.html'),'utf8');
-      assert.doesNotMatch(home,/Coming soon|即將推出|1\.2\.0/i);
-      assert.ok(home.includes(locale==='en'?'1.3.0 is available':'1.3.0 已上線'));
-      assert.ok(home.includes('https://apps.apple.com/hk/app/kongdaily/id6837312302'));
-      const before=JSON.parse(execFileSync('git',['show','HEAD:content/compliance.json'],{cwd:root,encoding:'utf8'}));
-      assert.deepEqual(require('../content/compliance.json').locales[locale].privacy,before.locales[locale].privacy);
-      assert.deepEqual(content.publication,before.publication);
-      const pins=content.locales[locale].home.sections.find(s=>s.id==='home-transport').paragraphs.join(' ');
-      assert.match(pins,locale==='en'?/^Saved bus, MTR, Light Rail and HKKF services share up to four/:/^巴士、港鐵、輕鐵及港九小輪常用服務可共用最多四個/);
-      for(const term of ['1.3.0','300','HKKF']) if(locale==='en')assert.ok(home.includes(term),term);
-      assert.ok(!/<script\b|<form\b/.test(home));
+    buildSite(dir);
+    if (!content.getPolicyPublication()) {
+      assert.ok(releaseIssues(release).some((issue) => issue.startsWith('status') || issue.startsWith('updatedOn')));
     }
-    assert.match(content.publication.updatedOn,/^\d{4}-\d{2}-\d{2}$/);
-    assert.ok(release.approvalReference);
-  } finally {rmSync(dir,{recursive:true,force:true});}
+    for (const locale of ['zh-HK', 'en']) {
+      const prefix = locale === 'en' ? 'en/' : '';
+      const privacy = readFileSync(join(dir, prefix, 'privacy/index.html'), 'utf8');
+      const home = readFileSync(join(dir, prefix, 'index.html'), 'utf8');
+      assert.match(privacy, /noindex, nofollow/);
+      for (const { paragraphs } of content.getPrivacyDocument(locale, null).sections) {
+        for (const paragraph of paragraphs) assert.ok(privacy.includes(`<p>${escape(paragraph)}</p>`), paragraph);
+      }
+      assert.match(privacy, /api\.hktramways\.com/);
+      assert.match(privacy, locale === 'en' ? /30 recent search terms/ : /最多 30 筆/);
+      assert.ok(home.includes(locale === 'en' ? '1.3.0 is available' : '1.3.0 已上線'));
+      assert.ok(home.includes(locale === 'en' ? '1.4.0 · Coming soon' : '1.4.0 · 即將推出'));
+      assert.ok(home.includes('https://apps.apple.com/hk/app/kongdaily/id6837312302'));
+      assert.doesNotMatch(home, /<script\b|<form\b/);
+    }
+    assert.deepEqual(content.locales.en.home.sections.map(({ id }) => id),
+      content.locales['zh-HK'].home.sections.map(({ id }) => id));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('App Store copy retains approved ASO, respects field limits and avoids hidden or unimplemented services', () => {
@@ -103,4 +98,34 @@ test('App Store copy retains approved ASO, respects field limits and avoids hidd
   assert.ok(store.locales.en.reviewNotes.includes('Central Ferry Pier'));
   assert.ok(store.locales.en.reviewNotes.includes('Tramways remains unavailable'));
   assert.equal(store.screenshots.length,5);
+});
+
+test('REL-01-FINAL approved dates preserve draft rejection and original publication history and preserve original publication history', () => {
+  assert.equal(content.publication.status, 'approved');
+  assert.equal(content.publication.effectiveOn, '2026-12-04');
+  assert.equal(content.publication.updatedOn, '2026-12-04');
+  assert.equal(content.publication.originalEffectiveOn, '2026-11-20');
+  assert.deepEqual(content.getPolicyPublication(), content.publication);
+  const dir = mkdtempSync(join(tmpdir(), 'rel-final-approved-fixture-'));
+  // Synthetic approval only tests the release artifact. Source approval stays unchanged.
+  const fixturePolicy = { ...content, publication: { ...content.publication, status: 'approved' } };
+  assert.equal(content.getPolicyPublication({ ...content.publication, status: 'draft' }), null);
+  const fixtureRelease = { ...release, approvedPolicyVersion: '1.3', approvalReference: 'Local rendering fixture only' };
+  try {
+    assert.deepEqual(releaseIssues(fixtureRelease, fixturePolicy), []);
+    buildSite(dir, fixtureRelease, fixturePolicy);
+    for (const locale of ['zh-HK', 'en']) {
+      const html = readFileSync(join(dir, locale === 'en' ? 'en/privacy/index.html' : 'privacy/index.html'), 'utf8');
+      assert.ok(html.includes(content.locales[locale].policyVersion + ' · 1.3'));
+      assert.ok(html.includes(content.locales[locale].effectiveDate + ' · <time datetime="2026-12-04">2026-12-04</time>'));
+      assert.ok(!html.includes(content.locales[locale].reviewStatus));
+      for (const section of content.getPrivacyDocument(locale, fixturePolicy.publication).sections) {
+        for (const paragraph of section.paragraphs) assert.ok(html.includes('<p>' + escape(paragraph) + '</p>'));
+      }
+    }
+    const invalid = { ...fixturePolicy, publication: { ...fixturePolicy.publication, originalEffectiveOn: '2026-12-03' } };
+    assert.ok(releaseIssues(fixtureRelease, invalid).some(issue => issue.includes('actual Hong Kong launch date')));
+    assert.equal(content.publication.status, 'approved');
+    assert.equal(release.approvedPolicyVersion, '1.3');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

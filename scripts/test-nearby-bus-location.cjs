@@ -4268,3 +4268,24 @@ test('FB-04 bus data revision invalidates the old query and only recomputes bus 
   assert.equal(page.queries.length, initialReads + 1);
   assert.equal(page.requests.length, 1);
 });
+
+for (const locale of ['zh-HK', 'en']) {
+  test(`Tram stop VoiceOver prioritises closure and retains boarding restrictions when open (${locale})`, async (t) => {
+    const closed = mount(t, { tramEnabled: true, tramDetail: { kind: 'stop', id: '99313' }, locale,
+      tramStatuses: [historicalWstClosure] });
+    await closed.settle();
+    const visitLabels = closed.visibleElements().filter(({ type, props }) => type === 'Pressable'
+      && props.accessibilityLabel?.startsWith(closed.tramCopy.visitInformation + ' · ')).map(({ props }) => props.accessibilityLabel);
+    assert.ok(visitLabels.length > 0);
+    for (const label of visitLabels) {
+      assert.ok(label.includes(closed.tramCopy.closedBoarding));
+      for (const restriction of Object.values(closed.tramCopy.pickDrop)) assert.ok(!label.includes(restriction));
+      assert.ok(label.includes(closed.tramCopy.affectedTerminus));
+    }
+    const open = mount(t, { tramEnabled: true, tramDetail: { kind: 'stop', id: '99304' }, locale });
+    await open.settle();
+    const labels = open.visibleElements().map(({ props }) => props.accessibilityLabel).filter(Boolean);
+    for (const kind of [1, 2]) assert.ok(labels.some(label => label.includes(open.tramCopy.pickDrop[kind])));
+    assert.ok(!labels.some(label => label.includes(open.tramCopy.closedBoarding)));
+  });
+}

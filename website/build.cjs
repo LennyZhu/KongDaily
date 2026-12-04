@@ -66,10 +66,13 @@ function releaseIssues(input, copy = content) {
   if (!provided(input.operatorVerificationReference)) issues.push('operatorVerificationReference must record verification of the legal name');
   const policyIssues = publicationIssues(copy.publication);
   issues.push(...policyIssues);
+  if (!provided(input.approvedPolicyVersion) || input.approvedPolicyVersion !== copy.publication?.version) {
+    issues.push('approvedPolicyVersion must match the shared privacy policy version');
+  }
   if (input.firstPublicDeploymentAt != null) {
     const publicDay = firstPublicDay(input.firstPublicDeploymentAt);
     if (!publicDay) issues.push('firstPublicDeploymentAt must record the actual launch timestamp with its time zone');
-    else if (!policyIssues.length && publicDay !== copy.publication.effectiveOn) {
+    else if (!policyIssues.length && publicDay !== (copy.publication.originalEffectiveOn ?? copy.publication.effectiveOn)) {
       issues.push('The actual Hong Kong launch date differs from effectiveOn. Reconcile the policy before releasing again.');
     }
   } else if (!policyIssues.length && copy.publication.effectiveOn !== copy.publication.updatedOn) {

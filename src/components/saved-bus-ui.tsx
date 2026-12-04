@@ -96,7 +96,7 @@ export function HomeFavoriteBus({ favorite, unavailable, registerRefresh }: {
         {(status || note || errorText || updateText || updating) && (
           <View style={styles.etaStatus}>
             {status && <AppText variant="detail" tone="muted">{status}</AppText>}
-            {note && <AppText variant="brandSubtitle" tone="muted" numberOfLines={2}>{note}</AppText>}
+            {note && <AppText variant="brandSubtitle" tone="muted">{note}</AppText>}
             {errorText && <AppText variant="brandSubtitle" tone="error">{errorText}</AppText>}
             {updating && <AppText variant="brandSubtitle" tone="muted">{eta.refreshing}</AppText>}
             {updateText && <AppText variant="caption" tone="muted">{updateText}</AppText>}

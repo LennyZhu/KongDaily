@@ -153,3 +153,23 @@ for (const locale of ['zh-HK', 'en']) {
     assert.equal(h.calls.filter(([mode]) => mode === 'light_rail').length, 1);
   });
 }
+
+for (const locale of ['zh-HK', 'en']) {
+  test(`Home bus service restrictions remain complete without expanding an ordinary ETA card (${locale})`, () => {
+    const h = harness(locale);
+    const before = h.render('bus', h.bus);
+    const restrictions = locale === 'en'
+      ? 'Temporary diversion applies. '.repeat(12) + 'This stop is suspended. Board at the replacement stop.'
+      : '本路線實施臨時改道。'.repeat(12) + '此站暫停服務，請於替代站上車。';
+    h.state.bus.snapshot.message = restrictions;
+    const tree = h.render('bus', h.bus);
+    const note = nodes(tree).find(node => node.type === 'AppText' && node.props.children === restrictions);
+    assert.ok(note, 'Complete operator notice remains in the actual Home card');
+    assert.equal(note.props.numberOfLines, undefined);
+    assert.equal(flatten(note.props.style).height, undefined);
+    assert.ok(text(tree).endsWith(restrictions));
+    delete h.state.bus.snapshot.message;
+    assert.equal(text(h.render('bus', h.bus)), text(before));
+    assert.equal(actions(tree).length, 1);
+  });
+}
