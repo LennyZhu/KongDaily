@@ -69,7 +69,7 @@ const zhHK = {
     uv: '紫外線指數',
     uvDetail: {
       noObservation: '暫無觀測資料', source: '紫外線觀測資料',
-      levels: { low: '低', moderate: '中', high: '高', veryHigh: '甚高', extreme: '極高' },
+      levels: { low: '低', moderate: '中等', high: '高', veryHigh: '甚高', extreme: '極高' },
       low: '一般毋須採取特別防曬措施。',
       protection: '中午宜留在陰涼處，並使用至少 SPF 30 及 PA+ 的防曬用品。',
       extraProtection: '盡量避免正午曝曬，並使用至少 SPF 30 及 PA+ 的防曬用品。',

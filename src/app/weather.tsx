@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { ForecastDayRow } from '@/components/forecast-day-row';
 import { AppText, Icon, Screen } from '@/components/ui';
@@ -31,13 +31,11 @@ export default function WeatherScreen() {
 
   return (
     <Screen hasHeader contentStyle={styles.screen}>
-      <ObservationCard weather={weather} onRefresh={() => { weather.refresh(); uv.refresh(); }} />
+      <ObservationCard weather={weather} uv={uv} onRefresh={() => { weather.refresh(); uv.refresh(); }} />
 
       <WeatherWarningLink />
 
       <ForecastPreview onOpen={() => router.push('/weather/forecast')} />
-
-      <UvSection uv={uv} />
 
       <View style={styles.section}>
         <AppText variant="homeHeading" accessibilityRole="header">{labels.temperatures}</AppText>
@@ -149,40 +147,17 @@ function ForecastPreview({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-const uvColors = { low: '#387544', moderate: '#bd8d16', high: '#b75719', veryHigh: '#b5303c', extreme: '#75459d' };
-
-function UvSection({ uv }: { uv: ReturnType<typeof useUv> }) {
-  const { copy: { weather }, locale } = useLanguage();
-  const labels = weather.uvDetail;
-  const reading = uv.reading;
-  const level = reading?.value === undefined ? undefined : uvLevel(reading.value);
-  const hint = level === 'low' ? labels.low : level === 'veryHigh' || level === 'extreme' ? labels.extraProtection : labels.protection;
-
-  return <View style={styles.section}>
-    <AppText variant="homeHeading" accessibilityRole="header">{weather.uv}</AppText>
-    <View style={[styles.panel, styles.uvPanel]} accessibilityLiveRegion="polite">
-      {level && reading ? <>
-        <View accessible accessibilityLabel={`${weather.uv} ${reading.value} · ${labels.levels[level]}`} style={styles.uvReading}>
-          <View accessible={false} style={[styles.uvIndicator, { backgroundColor: uvColors[level] }]} />
-          <AppText variant="title" style={styles.number}>{reading.value}</AppText>
-          <AppText variant="detail" style={styles.grow}>{labels.levels[level]}</AppText>
-        </View>
-        <AppText variant="detail">{hint}</AppText>
-        {reading.observedAt !== undefined && <AppText variant="caption" tone="muted">
-          {[reading.place, weather.observed(formatWeatherTime(reading.observedAt, locale, true))].filter(Boolean).join(' · ')}
-        </AppText>}
-      </> : <AppText variant="detail" tone={uv.failure ? 'error' : 'muted'}>
-        {uv.failure ? weather.issues[uv.failure] : uv.loading ? weather.loading : labels.noObservation}
-      </AppText>}
-      {level && uv.failure && <AppText variant="caption" tone="error" accessibilityRole="alert">{weather.issues[uv.failure]}</AppText>}
-    </View>
-  </View>;
-}
-
-function ObservationCard({ weather, onRefresh }: { weather: ReturnType<typeof useWeather>; onRefresh: () => void }) {
+function ObservationCard({ weather, uv, onRefresh }: {
+  weather: ReturnType<typeof useWeather>; uv: ReturnType<typeof useUv>; onRefresh: () => void;
+}) {
   const { copy, locale } = useLanguage();
+  const { fontScale } = useWindowDimensions();
   const labels = copy.weather;
+  const metricBasis = 88 * fontScale;
   const { temperature, humidity } = primaryWeather(weather.report);
+  const reading = uv.reading;
+  const uvValue = reading?.value;
+  const uvQualifier = uvValue === undefined ? undefined : labels.uvDetail.levels[uvLevel(uvValue)];
   const [icon, condition] = weatherCondition(weather.report?.icons[0]);
   const time = (timestamp: number, full = weather.stale) => formatWeatherTime(timestamp, locale, full);
   const temperatureTime = weather.raw?.temperature?.recordTime;
@@ -226,12 +201,26 @@ function ObservationCard({ weather, onRefresh }: { weather: ReturnType<typeof us
       )}
 
       <View style={styles.metrics}>
-        <WeatherMetric label={labels.humidity} value={humidity ? `${humidity.value}%` : labels.noValue}
+        <WeatherMetric basis={metricBasis} label={labels.humidity} value={humidity ? `${humidity.value}%` : labels.noValue}
           note={humidity && weather.report?.humidity
             ? labels.humidityObservation(humidity.place, time(weather.report.humidity.recordTime)) : undefined} />
-        <WeatherMetric label={labels.temperatureTime}
+        <WeatherMetric basis={metricBasis} label={labels.uv} value={uvValue === undefined ? '—' : String(uvValue)} qualifier={uvQualifier}
+          accessibilityLabel={`${labels.uv} · ${uvValue === undefined ? labels.uvDetail.noObservation : `${uvValue} ${uvQualifier}`}`} />
+        <WeatherMetric basis={metricBasis} label={labels.temperatureTime}
           value={temperatureTime === undefined ? labels.noValue : time(temperatureTime)} />
       </View>
+      {reading?.observedAt !== undefined && (
+        <AppText variant="brandSubtitle" tone="onPrimaryMuted">
+          {reading.place
+            ? `${labels.uvAt(reading.place)} · ${formatWeatherTime(reading.observedAt, locale, true)}`
+            : `${labels.uv} · ${labels.observed(formatWeatherTime(reading.observedAt, locale, true))}`}
+        </AppText>
+      )}
+      {uv.failure && uv.failure !== weather.failure && (
+        <AppText variant="brandSubtitle" tone="onPrimaryMuted" accessibilityRole="alert">
+          {labels.uv} · {labels.issues[uv.failure]}
+        </AppText>
+      )}
       {weather.raw && (
         <AppText variant="brandSubtitle" tone="onPrimaryMuted">{labels.updated(time(weather.raw.updateTime, true))}</AppText>
       )}
@@ -244,12 +233,15 @@ function ObservationCard({ weather, onRefresh }: { weather: ReturnType<typeof us
   );
 }
 
-function WeatherMetric({ label, value, note }: { label: string; value: string; note?: string }) {
+function WeatherMetric({ label, value, qualifier, note, accessibilityLabel, basis }: {
+  label: string; value: string; qualifier?: string; note?: string; accessibilityLabel?: string; basis: number;
+}) {
   return (
-    <View style={styles.metric}>
+    <View style={[styles.metric, { flexBasis: basis }]} accessible={accessibilityLabel ? true : undefined} accessibilityLabel={accessibilityLabel}>
       <AppText variant="caption" tone="onPrimaryMuted">{label}</AppText>
       <AppText variant="title" tone="onPrimary" style={styles.number}>
         {value}
+        {qualifier && <AppText variant="caption" tone="onPrimaryMuted">{` ${qualifier}`}</AppText>}
       </AppText>
       {note && <AppText variant="brandSubtitle" tone="onPrimaryMuted">{note}</AppText>}
     </View>
@@ -270,10 +262,10 @@ const styles = StyleSheet.create({
   },
   refreshDisabled: { opacity: 0.62 },
   metrics: {
-    flexDirection: 'row', gap: space.sm, paddingTop: space.sm, marginTop: space.sm,
+    flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingTop: space.sm, marginTop: space.sm,
     borderTopColor: homeColors.weatherDivider, borderTopWidth: StyleSheet.hairlineWidth,
   },
-  metric: { flex: 1, minWidth: 0, gap: space.xs },
+  metric: { flexGrow: 1, flexShrink: 0, maxWidth: '100%', minWidth: 0, gap: space.xs },
   wave: { position: 'absolute', bottom: -55, width: '78%', height: 108, borderRadius: '50%' },
   waveLeft: { left: '-10%', backgroundColor: homeColors.weatherWaveLight, transform: [{ rotate: '4deg' }] },
   waveRight: { right: '-12%', backgroundColor: homeColors.weatherWave, transform: [{ rotate: '-8deg' }] },
@@ -281,9 +273,6 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, borderRadius: radius.largeCard,
     backgroundColor: colors.surface, overflow: 'hidden',
   },
-  uvPanel: { padding: space.md, gap: space.xs },
-  uvReading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  uvIndicator: { width: 5, height: 20, borderRadius: radius.pill },
   forecastHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   forecastLink: { minHeight: touchTarget, maxWidth: '51%', flexDirection: 'row', alignItems: 'center', gap: space.xs },
   forecastRight: { flexShrink: 1, textAlign: 'right' },
