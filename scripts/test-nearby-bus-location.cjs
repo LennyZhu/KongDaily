@@ -3340,6 +3340,7 @@ test('Tram details inherit all twelve directions, keep full termini and highligh
     const page = mount(t, { tramEnabled:true,tramDetail:{kind:'route',id:String(route.routeId),
       directionId:String(direction.directionId),stopId:String(selected[1]),stopSequence:String(selected[0])},locale:'en' });
     await page.settle();
+    assertTramRouteHeading(page, route, 'en');
     assert.equal(page.directionFilters().selected,String(direction.directionId));
     const rows = page.visibleElements().filter(({type,props})=>type==='Pressable' && props.accessibilityRole==='button');
     assert.equal(rows.length,direction.visits.length);
@@ -3348,6 +3349,51 @@ test('Tram details inherit all twelve directions, keep full termini and highligh
     assert.ok(page.shows(page.tramCopy.pickDrop[1]) || page.shows(page.tramCopy.status.temporarily_closed));
     if ([4004, 4005].includes(route.routeId)) assert.ok(!page.shows(page.tramCopy.shekTongTsuiClosure));
     assert.ok(!page.visibleElements().some(({props})=>props.accessibilityRole==='button' && /refresh|刷新/i.test(props.accessibilityLabel??'')));
+  }
+});
+
+function assertTramRouteHeading(page, route, locale) {
+  const elements = page.visibleElements();
+  const primary = route.localizedRouteNames[locale];
+  const secondary = route.localizedRouteNames[locale === 'en' ? 'zh-HK' : 'en'];
+  const heading = elements.find(({ type, props }) => type === 'View'
+    && props.children?.[0]?.props?.children === primary && props.children?.[1]?.props?.children === secondary);
+  assert.ok(heading, 'Both route names belong to one bilingual heading');
+  assert.equal(heading.props.style.gap, page.theme.space.xs);
+  assert.equal(heading.props.children[0].props.variant, 'display');
+  assert.equal(heading.props.children[0].props.accessibilityRole, 'header');
+  assert.equal(heading.props.children[1].props.tone, 'muted');
+  for (const { props } of heading.props.children) {
+    assert.equal(props.numberOfLines, undefined);
+    assert.equal(props.allowFontScaling, undefined);
+    assert.equal(props.adjustsFontSizeToFit, undefined);
+    assert.equal(props.maxFontSizeMultiplier, undefined);
+  }
+  const intro = elements.find(({ props }) => props.children?.[0] === heading && props.children?.[1]?.type === 'Filters');
+  assert.ok(intro);
+  assert.equal(intro.props.children.length, 3, 'Heading, direction buttons and endpoint card are adjacent');
+  assert.equal(intro.props.style.gap, page.theme.space.md);
+  assert.ok(!page.shows(page.tramCopy.information));
+  assert.ok(!page.shows(page.tramCopy.directions));
+  const direction = intro.props.children[1].props;
+  const filters = page.renderFilters(direction);
+  assert.equal(filters.props.style.flexWrap, 'wrap');
+  for (const [index, button] of filters.props.children.entries()) {
+    const [id, label] = direction.options[index];
+    assert.equal(button.props.accessibilityRole, 'button');
+    assert.equal(button.props.accessibilityState.selected, id === direction.selected);
+    assert.equal(button.props.children.props.children, label);
+    assert.equal(button.props.children.props.numberOfLines, undefined);
+    assert.equal(button.props.style({ pressed: false })[0].minHeight, page.theme.touchTarget);
+  }
+}
+
+test('Tram route headings keep each locale first across all six routes without a selected stop', async (t) => {
+  const { routes } = require('../assets/data/tram-static.json');
+  for (const locale of ['zh-HK', 'en']) for (const route of routes) {
+    const page = mount(t, { tramEnabled: true, tramDetail: { kind: 'route', id: String(route.routeId) }, locale });
+    await page.settle();
+    assertTramRouteHeading(page, route, locale);
   }
 });
 

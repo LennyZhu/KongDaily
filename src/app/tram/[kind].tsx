@@ -95,10 +95,11 @@ function TramRouteDetail({ route, initialDirection, selectedVisit }: {
 
   return (
     <Screen hasHeader>
-      <PageHeading title={route.localizedRouteNames[locale]} description={tram.information} />
-      <AppText variant="detail" tone="muted">{route.localizedRouteNames[locale === 'en' ? 'zh-HK' : 'en']}</AppText>
       <View style={styles.section}>
-        <AppText variant="title" accessibilityRole="header">{tram.directions}</AppText>
+        <View style={styles.routeHeading}>
+          <AppText variant="display" accessibilityRole="header">{route.localizedRouteNames[locale]}</AppText>
+          <AppText variant="detail" tone="muted">{route.localizedRouteNames[locale === 'en' ? 'zh-HK' : 'en']}</AppText>
+        </View>
         <Filters options={route.directions.map((bound) => [String(bound.directionId), tramDirectionLabel(bound, tram, locale)] as const)}
           selected={String(direction.directionId)} onSelect={(id) => {
             const bound = route.directions.find(({ directionId }) => String(directionId) === id);
@@ -237,6 +238,7 @@ export default function TramScreen() {
 
 const styles = StyleSheet.create({
   stopIntro: { gap: space.sm },
+  routeHeading: { gap: space.xs },
   section: { gap: space.md },
   panel: { gap: space.sm, padding: space.lg, borderRadius: radius.card, backgroundColor: colors.surface,
     borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth },
