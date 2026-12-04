@@ -36,7 +36,8 @@ import { formatAdultBusFare, readAdultBusFare } from '@/nearby-bus-fares';
 import { nearbyBusLandmarks, type NearbyLandmark } from '@/nearby-bus-landmarks';
 import { gmbNearbySnapshotDate, nearbyGmbRows, searchGmbStopNames, type GmbNearbyResultRow, type GmbNearbyRouteRow, type GmbNearbyStopRow } from '@/nearby-gmb';
 import type { FerryNearbyRow } from '@/nearby-hkkf';
-import { locateNearbyBusStops, type NearbyLocationIssue } from '@/nearby-bus-location';
+import { locateNearbyBusStops, resetNearbyLocationAuthorization, type NearbyLocationIssue } from '@/nearby-bus-location';
+import { nearbyLocationTrace } from '@/nearby-location-diagnostics';
 import { nearbyTramRows, type TramNearbyRow } from '@/nearby-tram';
 import { nearbyRailwayRows, type NearbyRailwayRow } from '@/nearby-railway';
 import { useStationEta } from '@/nearby-stop-eta-hooks';
@@ -48,7 +49,7 @@ import type { TramRouteSearchResult, TramStopSearchResult } from '@/tram-search'
 import { tramSource } from '@/tram-static';
 import { useTransportListPosition } from '@/transport-list-position';
 
-type Reference = { kind: 'current'; point: Coordinates } | { kind: 'landmark'; landmark: NearbyLandmark; point: Coordinates };
+type Reference = { kind: 'current'; point: Coordinates; approximate?: boolean } | { kind: 'landmark'; landmark: NearbyLandmark; point: Coordinates };
 type Results = { reference: Reference; radius: BusSearchRadius; stops?: NearbyBusStop[]; routes?: NearbyRoute[] | 'error' };
 type Mode = 'routes' | 'stops';
 type NearbyItem = NearbyRoute | NearbyStopGroup;
@@ -120,6 +121,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   const [locationIssue, setLocationIssue] = useState<NearbyLocationIssue>();
   const locationRequest = useRef<AbortController | null>(null);
   const locationActive = useRef(false);
+  const locationTrace = useRef(nearbyLocationTrace('transport'));
   const landmarkSelected = useRef(false);
 
   const [index, setIndex] = useState<'loading' | 'error' | number>('loading');
@@ -269,7 +271,9 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
       setReferenceRevision((revision) => revision + 1);
     }
     if (resetResults && transport) setResult(undefined);
-    setReference(value);
+    setReference(previous => !resetResults && transport && previous?.kind === 'current' && value.kind === 'current'
+      && previous.point.latitude === value.point.latitude && previous.point.longitude === value.point.longitude
+      && !!previous.approximate === !!value.approximate ? previous : value);
   }, [setVisible, transport]);
 
   const cancelLocation = useCallback(() => {
@@ -282,7 +286,10 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
 
     const controller = new AbortController();
     locationRequest.current = controller;
+    locationTrace.current = nearbyLocationTrace('transport');
+    locationTrace.current.mark('enter');
     setLocating(true);
+    locationTrace.current.mark('feedback');
     setLocationIssue(undefined);
     if (allowPermissionPrompt) setPicking(false);
     if (!transport || allowPermissionPrompt) {
@@ -290,14 +297,14 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
       setReference((previous) => previous?.kind === 'current' ? undefined : previous);
     }
 
-    const location = await locateNearbyBusStops(controller.signal, !allowPermissionPrompt && transport ? 'undetermined' : allowPermissionPrompt, transport && !allowPermissionPrompt);
+    const location = await locateNearbyBusStops(controller.signal, !allowPermissionPrompt && transport ? 'undetermined' : allowPermissionPrompt, transport && !allowPermissionPrompt, locationTrace.current);
     if (locationRequest.current !== controller) return;
     locationRequest.current = null;
     setLocating(false);
 
     if (location.kind === 'position') {
       landmarkSelected.current = false;
-      updateReference({ kind: 'current', point: location.point }, allowPermissionPrompt);
+      updateReference({ kind: 'current', point: location.point, approximate: location.approximate }, allowPermissionPrompt);
     } else if (location.kind !== 'cancelled') {
       if (transport && !allowPermissionPrompt) {
         setReference((previous) => previous?.kind === 'current' ? undefined : previous);
@@ -319,6 +326,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
       // iOS can become temporarily inactive while the permission prompt is open.
       if (state === 'background') {
         locationActive.current = false;
+        resetNearbyLocationAuthorization();
         cancelLocation();
         setLocating(false);
       } else if (state === 'active' && !locationActive.current) {
@@ -371,7 +379,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
 
   const expandedRadius = radii[radii.indexOf(radiusMeters) + 1];
   const referenceName = reference?.kind === 'landmark' ? labels.landmarkReference(labels.landmarks[reference.landmark])
-    : reference ? labels.currentLocation : labels.noReference;
+    : reference ? (reference.approximate ? copy.location.approximate : labels.currentLocation) : labels.noReference;
   const range = formatDistance(radiusMeters);
   const locateAction = (
     <Pressable accessibilityRole="button" accessibilityLabel={labels.useLocation}
@@ -684,6 +692,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
           </View>}
           {showBuses && !transport && landmarkPicker}
           {showBuses && !transport && locationIssueNote}
+          {reference?.kind === 'current' && reference.approximate && <AppText variant="caption" tone="muted">{copy.location.approximateDistances}</AppText>}
           {showBuses && !transport && refreshFailed && <AppText variant="detail" tone="muted" accessibilityRole="alert">{labels.refreshFailed}</AppText>}
           {showBuses && !transport && distanceNote}
           {viewPicker}

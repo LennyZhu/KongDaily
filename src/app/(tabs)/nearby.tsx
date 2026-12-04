@@ -6,6 +6,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { FacilityDetails, FacilitySelectionCard, FacilityServiceNotice, PetGardenTypeBadge, SharedPetRules, facilityDistance, facilityPlace } from '@/components/facility-selection-card';
 import { facilityVisuals, NearbyFacilitiesMap, type NearbyFacilitiesMapHandle } from '@/components/nearby-facilities-map';
+import { NearbyLocationFeedback } from '@/components/nearby-location-feedback';
 import { NearbySearchSheet } from '@/components/nearby-search-sheet';
 import { TabSwipeRegion } from '@/components/tab-swipe';
 import { AppText, Icon } from '@/components/ui';
@@ -17,12 +18,13 @@ import type { Messages } from '@/i18n';
 import { useLanguage } from '@/language';
 import { isNearHongKong, type Coordinates } from '@/nearby-bus-data';
 import { nearbyBusLandmarks } from '@/nearby-bus-landmarks';
-import { locateNearbyBusStops, type NearbyLocationIssue } from '@/nearby-bus-location';
+import { locateNearbyBusStops, resetNearbyLocationAuthorization, type NearbyLocationIssue } from '@/nearby-bus-location';
+import { nearbyLocationTrace } from '@/nearby-location-diagnostics';
 import { regionAroundFacility } from '@/nearby-map-motion';
 import type { NearbySearchResult } from '@/nearby-place-search';
 import { colors, floatingTab, homeLayout, radius, space, touchTarget } from '@/theme';
 
-type SearchCenter = (NearbySearchResult & { point: Coordinates }) | { kind: 'default' | 'device' | 'map'; point: Coordinates };
+type SearchCenter = (NearbySearchResult & { point: Coordinates }) | { kind: 'default' | 'device' | 'map'; point: Coordinates; approximate?: boolean };
 type NearbyParams = {
   category?: string;
   view?: string;
@@ -50,11 +52,18 @@ export default function NearbyScreen() {
   const [areaPending, setAreaPending] = useState(false);
   const [selectedFacilityKey, setSelectedFacilityKey] = useState<string>();
   const [picking, setPicking] = useState(false);
-  const [locating, setLocating] = useState(false);
+  const [locating, setLocating] = useState(true);
+  const [slowLocation, setSlowLocation] = useState(false);
+  const [locationCycle, setLocationCycle] = useState(0);
+  const [currentAuthorized, setCurrentAuthorized] = useState(false);
+  const [deviceApproximate, setDeviceApproximate] = useState(false);
   const [locationIssue, setLocationIssue] = useState<NearbyLocationIssue>();
   const [listRevision, setListRevision] = useState(0);
-  const locationRequest = useRef<{ controller: AbortController; manual: boolean } | null>(null);
-  const triedInitialLocation = useRef(false);
+  const locationRequest = useRef<{ controller: AbortController; manual: boolean; fromSearch: boolean } | null>(null);
+  const locationActive = useRef(false);
+  const centerRef = useRef<SearchCenter>(defaultCenter);
+  const mapBrowsed = useRef(false);
+  const trace = useRef(nearbyLocationTrace('facilities'));
   const handledSavedRequest = useRef<string>(undefined);
   const mapRef = useRef<NearbyFacilitiesMapHandle | null>(null);
   const visibleRegion = useRef(regionAroundFacility(defaultCenter.point));
@@ -65,12 +74,20 @@ export default function NearbyScreen() {
   const centerName = committedSearchCenter.kind === 'landmark' ? copy.nearbyBus.landmarks[committedSearchCenter.landmark]
     : committedSearchCenter.kind === 'place' ? facilityText(committedSearchCenter.place.name, locale)
     : committedSearchCenter.kind === 'facility' ? facilityText(committedSearchCenter.facility.name, locale)
-    : committedSearchCenter.kind === 'device' ? copy.nearbyBus.currentLocation
+    : committedSearchCenter.kind === 'device' ? (committedSearchCenter.approximate ? copy.location.approximate : copy.nearbyBus.currentLocation)
     : committedSearchCenter.kind === 'map' ? labels.mapCenter : copy.nearbyBus.landmarks.central;
-  const centerConfirmed = committedSearchCenter.kind !== 'default';
+  const centerConfirmed = committedSearchCenter.kind !== 'default' && (committedSearchCenter.kind !== 'device' || currentAuthorized);
   const placePin = committedSearchCenter.kind === 'landmark' || committedSearchCenter.kind === 'place'
     ? { point, name: centerName } : undefined;
-  const items = useMemo(() => indexNearbyFacilities(nearbyFacilities, category, point), [category, point]);
+  const items = useMemo(() => {
+    if (!centerConfirmed) return [];
+    const start = Date.now();
+    const result = indexNearbyFacilities(nearbyFacilities, category, point);
+    trace.current.mark('facilities', { durationMs: Date.now() - start, count: result.length });
+    return result;
+  }, [category, centerConfirmed, point]);
+
+
   const selected = items.find(({ id }) => id === selectedFacilityKey);
 
   const cancelLocation = useCallback(() => {
@@ -89,38 +106,53 @@ export default function NearbyScreen() {
 
   const moveCamera = useCallback((target: Coordinates) => {
     const region = regionAroundFacility(target);
+    trace.current.mark('camera-request');
     if (mapRef.current) mapRef.current.moveTo(region);
     else recordCameraMove(region);
   }, [recordCameraMove]);
 
   const confirmCenter = useCallback((center: SearchCenter) => {
     setLocationIssue(undefined);
+    const previous = centerRef.current;
+    centerRef.current = center;
+    if (previous.kind === center.kind && previous.point.latitude === center.point.latitude
+        && previous.point.longitude === center.point.longitude && ('approximate' in previous ? previous.approximate : undefined) === ('approximate' in center ? center.approximate : undefined)) return;
     setCommittedSearchCenter(center);
     listOffsets.current = {};
     setListRevision((revision) => revision + 1);
   }, []);
 
   const requestLocation = useCallback(async (manual: boolean, fromSearch = false) => {
+    if (!locationActive.current) return;
     const active = locationRequest.current;
-    if (active && (!manual || active.manual)) return;
-    active?.controller.abort();
-    const request = { controller: new AbortController(), manual };
-    locationRequest.current = request;
-    if (manual) {
-      triedInitialLocation.current = true;
-      setLocating(true);
-      setLocationIssue(undefined);
+    if (active) {
+      active.manual ||= manual;
+      active.fromSearch ||= fromSearch;
+      return;
     }
-    const result = await locateNearbyBusStops(request.controller.signal, manual ? true : 'undetermined');
+    trace.current = nearbyLocationTrace('facilities');
+    trace.current.mark('enter', { result: manual ? 'manual' : 'automatic' });
+    setLocationCycle(cycle => cycle + 1);
+    const request = { controller: new AbortController(), manual, fromSearch };
+    locationRequest.current = request;
+    setLocating(true);
+    setSlowLocation(false);
+    setLocationIssue(undefined);
+    if (manual) mapBrowsed.current = false;
+    const result = await locateNearbyBusStops(request.controller.signal, manual ? true : 'undetermined', !manual, trace.current);
     if (locationRequest.current !== request) return;
     locationRequest.current = null;
-    if (manual) setLocating(false);
+    setLocating(false);
     if (result.kind === 'position') {
+      setCurrentAuthorized(true);
       setDeviceLocation(result.point);
-      confirmCenter({ kind: 'device', point: result.point });
-      moveCamera(result.point);
-      if (fromSearch) setPicking(false);
-    } else if (result.kind !== 'cancelled' && (manual || result.kind === 'denied' || result.kind === 'blocked')) {
+      setDeviceApproximate(result.approximate);
+      confirmCenter({ kind: 'device', point: result.point, approximate: result.approximate });
+      if (request.manual || !mapBrowsed.current) moveCamera(result.point);
+      if (request.fromSearch) setPicking(false);
+    } else if (result.kind !== 'cancelled') {
+      setCurrentAuthorized(false);
+      setDeviceLocation(undefined);
       setLocationIssue(result.kind);
     }
   }, [confirmCenter, moveCamera]);
@@ -135,8 +167,10 @@ export default function NearbyScreen() {
       ? resolveStableFacilityIdentity({ source: latest.savedFacilitySource, stableFacilityId: latest.savedFacilityId }) : undefined;
     const params: NearbyParams = { savedFacilityRequest: undefined, savedFacilitySource: undefined, savedFacilityId: undefined };
     if (resolved?.status === 'available' && isNearHongKong(resolved.facility.coordinate)) {
-      triedInitialLocation.current = true;
       cancelLocation();
+      if (centerRef.current.kind === 'default') confirmCenter({ kind: 'facility', facility: resolved.facility, point: resolved.facility.coordinate });
+      else if (centerRef.current.kind === 'device') confirmCenter({ kind: 'map', point: centerRef.current.point });
+      mapBrowsed.current = true;
       setPicking(false);
       setLocationIssue(undefined);
       setSelectedFacilityKey(facilityId(resolved.facility));
@@ -145,7 +179,7 @@ export default function NearbyScreen() {
       params.category = resolved.facility.category;
     }
     navigation.dispatch({ type: 'SET_PARAMS', source: routeKey, payload: { params } });
-  }, [cancelLocation, moveCamera, navigation, routeKey]);
+  }, [cancelLocation, confirmCenter, moveCamera, navigation, routeKey]);
 
   useEffect(() => {
     if (params.savedFacilityRequest && navigation.isFocused()) focusSavedFacility();
@@ -155,14 +189,17 @@ export default function NearbyScreen() {
     focusSavedFacility();
     void loadFacilityFavorites();
     function locateInitially() {
-      if (triedInitialLocation.current || locationRequest.current) return;
-      triedInitialLocation.current = true;
+      locationActive.current = true;
+      if (locationRequest.current || !['default', 'device'].includes(centerRef.current.kind)) return;
       void requestLocation(false);
     }
     if (AppState.currentState === 'active' || AppState.currentState == null) locateInitially();
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'background') {
-        if (locationRequest.current && !locationRequest.current.manual) triedInitialLocation.current = false;
+        locationActive.current = false;
+        resetNearbyLocationAuthorization();
+        setCurrentAuthorized(false);
+        setDeviceLocation(undefined);
         cancelLocation();
       } else if (state === 'active') {
         locateInitially();
@@ -171,10 +208,20 @@ export default function NearbyScreen() {
     });
     return () => {
       subscription.remove();
+      locationActive.current = false;
       cancelLocation();
+      setCurrentAuthorized(false);
+      setDeviceLocation(undefined);
       setPicking(false);
     };
   }, [cancelLocation, focusSavedFacility, requestLocation]));
+
+  useEffect(() => {
+    if (!locating || locationCycle === 0) { setSlowLocation(false); return; }
+    trace.current.mark('feedback');
+    const timer = setTimeout(() => setSlowLocation(true), 3000);
+    return () => clearTimeout(timer);
+  }, [locating, locationCycle]);
 
   function editSearch() {
     cancelLocation();
@@ -184,6 +231,7 @@ export default function NearbyScreen() {
   function closeSearch() {
     cancelLocation();
     setPicking(false);
+    if (centerRef.current.kind === 'default' || (centerRef.current.kind === 'device' && !currentAuthorized)) void requestLocation(false);
   }
 
   function chooseResult(result: NearbySearchResult) {
@@ -193,7 +241,9 @@ export default function NearbyScreen() {
       Alert.alert(labels.outsideSearchArea);
       return;
     }
-    closeSearch();
+    cancelLocation();
+    setPicking(false);
+    mapBrowsed.current = true;
     if (result.kind === 'facility') {
       if (category !== 'all' && category !== result.facility.category) router.setParams({ category: result.facility.category });
       setSelectedFacilityKey(facilityId(result.facility));
@@ -235,11 +285,11 @@ export default function NearbyScreen() {
           }} style={({ pressed }) => [styles.searchEntry, pressed && styles.pressed]}>
           <Icon name="magnifyingglass" size={20} />
           <AppText variant="detail" tone={centerConfirmed ? 'text' : 'muted'} style={styles.shrink}>
-            {centerConfirmed ? centerName : labels.searchPlaces}
+            {centerConfirmed ? centerName : locating ? copy.location.searching : labels.searchPlaces}
           </AppText>
         </Pressable>
 
-        {locationIssue && !picking && (
+        {locationIssue && centerConfirmed && !picking && (
           <View style={styles.locationIssue}>
             <Icon name="info.circle" size={17} />
             <AppText variant="detail" tone="muted" style={styles.grow} accessibilityRole="alert">
@@ -256,7 +306,6 @@ export default function NearbyScreen() {
               <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: active }}
                 onPress={() => {
                   if (key !== category) {
-                    cancelLocation();
                     if (selected && key !== 'all' && selected.facility.category !== key) setSelectedFacilityKey(undefined);
                     router.setParams({ category: key });
                   }
@@ -277,7 +326,6 @@ export default function NearbyScreen() {
             <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: active }}
               onPress={() => {
                 if (key === mode) return;
-                cancelLocation();
                 router.setParams({ view: key });
               }}
               style={({ pressed }) => [styles.segment, active && styles.activeSegment, pressed && styles.pressed]}>
@@ -289,19 +337,25 @@ export default function NearbyScreen() {
       </View>
 
       <View style={styles.body}>
+        {centerConfirmed && committedSearchCenter.kind === 'device' && committedSearchCenter.approximate &&
+          <AppText variant="caption" tone="muted">{copy.location.approximateDistances}</AppText>}
         {mode === 'map' ? (
           <NearbyFacilitiesMap mapRef={mapRef} initialRegion={visibleRegion.current} items={items}
-            devicePoint={deviceLocation} placePin={placePin} selectedId={selected?.id} areaPending={areaPending}
-            locating={locating} onLocate={() => void requestLocation(true)}
+            devicePoint={deviceLocation} deviceApproximate={deviceApproximate} placePin={placePin} selectedId={selected?.id} areaPending={areaPending}
+            unresolvedContent={!centerConfirmed ? <NearbyLocationFeedback locating={locating} slow={slowLocation} issue={locationIssue}
+              onRetry={() => void requestLocation(true)} onChoose={() => setPicking(true)}
+              onSettings={() => void Linking.openSettings().catch(() => Alert.alert(copy.nearbyBus.issues.blocked))} /> : undefined}
+            trace={trace.current} locating={locating} onLocate={() => void requestLocation(true)}
             emptyMessage={items.length ? labels.noFacilitiesInView : facilityEmptyMessage(category, labels)}
-            onViewportChange={recordViewport} onCameraMove={recordCameraMove} onMapInteraction={cancelLocation}
+            onViewportChange={recordViewport} onCameraMove={recordCameraMove} onMapInteraction={() => { mapBrowsed.current = true; cancelLocation(); }}
             onAreaBrowsed={() => setAreaPending(true)} onSearchArea={searchThisArea}
             onSelect={({ id }) => selectFacility(id)} onDismiss={() => selectFacility()}
             onShowList={() => {
-              cancelLocation();
               router.setParams({ view: 'list' });
             }} />
-        ) : (
+        ) : !centerConfirmed ? <NearbyLocationFeedback locating={locating} slow={slowLocation} issue={locationIssue}
+          onRetry={() => void requestLocation(true)} onChoose={() => setPicking(true)}
+          onSettings={() => void Linking.openSettings().catch(() => Alert.alert(copy.nearbyBus.issues.blocked))} /> : (
           <TabSwipeRegion enabled={!picking} style={styles.listSwipeRegion}>
             <NearbyFacilitiesList key={`${category}:${listRevision}`} items={items} category={category} selectedId={selected?.id}
               initialOffset={currentOffsets[category] ?? 0} centerName={centerName}

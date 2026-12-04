@@ -38,6 +38,8 @@ function mount(t, {
 } = {}) {
   const events = new EventEmitter();
   const requests = [];
+  let locationClockOffset = 0;
+  const LocationDate = class extends Date { static now() { return Date.now() + locationClockOffset; } };
   const queries = [];
   const routes = [];
   const settings = [];
@@ -156,13 +158,13 @@ function mount(t, {
     },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ bottom: 0 }) },
     'expo-location': {
-      Accuracy: { High: 4 },
+      Accuracy: { High: 4, Balanced: 3 },
       async hasServicesEnabledAsync() { calls.services++; return servicesEnabled; },
       async getForegroundPermissionsAsync() { calls.permission++; return permission; },
       async requestForegroundPermissionsAsync() { calls.prompt++; return permission = await permissionOnRequest; },
       async getLastKnownPositionAsync() { return lastKnownPosition; },
       getCurrentPositionAsync({ accuracy }) {
-        assert.equal(accuracy, 4);
+        assert.equal(accuracy, 3);
         return new Promise((resolve, reject) => requests.push({ resolve, reject }));
       },
     },
@@ -254,7 +256,7 @@ function mount(t, {
       const code = filename.endsWith('.js') ? text : ts.transpileModule(text, { compilerOptions: {
         target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true,
       } }).outputText;
-      transpiled.set(filename, new Function('module', 'exports', 'require', 'requestAnimationFrame', 'cancelAnimationFrame', '__DEV__', code));
+      transpiled.set(filename, new Function('module', 'exports', 'require', 'requestAnimationFrame', 'cancelAnimationFrame', '__DEV__', 'Date', code));
     }
     const localRequire = createRequire(filename);
     transpiled.get(filename)(module, module.exports, (id) => {
@@ -264,7 +266,7 @@ function mount(t, {
         readBusStopsForSearch: async () => db.prepare('SELECT source, stop_id, name_zh, name_en, street_zh, street_en FROM nearby_bus_stops ORDER BY source, stop_id').all(),
       };
       return id.startsWith('@/') ? source(id.slice(2)) : localRequire(id);
-    }, (callback) => { frames.set(++frameId, callback); return frameId; }, (id) => frames.delete(id), development);
+    }, (callback) => { frames.set(++frameId, callback); return frameId; }, (id) => frames.delete(id), development, filename.endsWith('/nearby-bus-location.ts') ? LocationDate : Date);
     return module.exports;
   }
 
@@ -591,8 +593,9 @@ function mount(t, {
     changePermission(value) { permission = value; },
     changeServices(value) { servicesEnabled = value; },
     answerPrompt(value) { permissionOnRequest = value; },
+    expirePosition() { locationClockOffset += 10001; },
     failFix(index) { requests[index].reject(new Error('test location failure')); },
-    fix(index, point, accuracy = 20) { requests[index].resolve({ coords: { ...point, accuracy } }); },
+    fix(index, point, accuracy = 20) { requests[index].resolve({ timestamp: LocationDate.now(), coords: { ...point, accuracy } }); },
   };
 }
 
@@ -845,7 +848,7 @@ test('disabled services, failed and imprecise fixes are recoverable; a failed re
   page.appState('active');
   await page.settle();
   assert.ok(page.shows(page.labels.issues.unavailable));
-  assert.equal(page.calls.permission, 0);
+  assert.equal(page.calls.permission, 1);
   page.changeServices(true);
   page.press(page.labels.useLocation);
   await page.settle();
@@ -937,12 +940,12 @@ for (const locale of ['zh-HK', 'en']) {
     page.press(page.busCopy.clearInput);
     await page.settle();
     assert.deepEqual(page.rows(), allRoutes);
-    assert.equal(page.requests.length, 2);
+    assert.equal(page.requests.length, 1);
     assert.throws(() => page.findAction(copy.modes.ferry), /Missing action/);
     page.press(copy.modes.bus);
     await page.settle();
     assert.deepEqual(page.rows(), allRoutes.filter((row) => 'route' in row));
-    assert.equal(page.requests.length, 2);
+    assert.equal(page.requests.length, 1);
     assert.equal(page.searchInput().placeholder, copy.searchBuses);
     page.press(labels.byStop);
     await page.settle();
@@ -957,7 +960,7 @@ for (const locale of ['zh-HK', 'en']) {
     assert.equal(routeTab.children[1].props.tone, 'muted');
     const allStops = page.rows();
     assert.ok(allStops.length > 1 && allStops.every((row) => 'stops' in row));
-    assert.equal(page.requests.length, 2);
+    assert.equal(page.requests.length, 1);
     page.press(copy.modes.all);
     await page.settle();
     assert.deepEqual(page.rows().filter((row) => 'stops' in row), allStops);
@@ -965,7 +968,7 @@ for (const locale of ['zh-HK', 'en']) {
     assert.ok(!page.shows(labels.distanceNote));
     assert.ok(!page.shows(labels.currentLocation));
     assert.ok(!page.locateButton());
-    assert.equal(page.requests.length, 2);
+    assert.equal(page.requests.length, 1);
     assert.equal(page.queries.length, 2);
   });
 
@@ -1312,6 +1315,7 @@ test('transport recovers from disabled services and failed GPS without showing s
   assert.ok(page.rows().length > 0);
   assert.ok(!page.locateButton());
 
+  page.expirePosition(); // Exceed the verified 10-second cache window before testing a fresh GPS response.
   page.focus(false);
   page.focus(true);
   await page.settle();
@@ -1368,7 +1372,8 @@ for (const mode of ['routes', 'stops']) {
       assert.equal(page.routes.at(-1).pathname, '/bus/nearby/stop');
       assert.equal(page.routes.at(-1).params.stopId, rows[14].stops[0].stop_id);
     }
-    page.focus(false);
+    page.expirePosition(); // Exceed the verified 10-second cache window before testing a fresh GPS response.
+  page.focus(false);
     page.focus(true);
     await page.settle();
     assert.equal(page.requests.length, 2);
@@ -1412,6 +1417,7 @@ test('a changed GPS ranking keeps a visible station nearby with one layout fallb
   const rowKey = page.list().props.keyExtractor;
   const originalVisible = page.rows().slice(anchorStart, anchorStart + 3).map(rowKey);
   page.showRows([anchorStart, anchorStart + 1, anchorStart + 2], 1400);
+  page.expirePosition(); // Exceed the verified 10-second cache window before testing a fresh GPS response.
   page.focus(false);
   page.focus(true);
   await page.settle();
@@ -1443,6 +1449,7 @@ test('a vanished station falls back within the new list, and a fresh drag cancel
   const scrolls = page.attachList();
   const oldId = page.rows()[12].id;
   page.showRows([12], 1400);
+  page.expirePosition(); // Exceed the verified 10-second cache window before testing a fresh GPS response.
   page.focus(false);
   page.focus(true);
   await page.settle();
@@ -1524,7 +1531,8 @@ for (const [railMode, busMode] of [['mtr', 'bus'], ['lightRail', 'all']]) {
     const nearby = page.rows();
     assert.ok(nearby.length > 0);
 
-    page.focus(false);
+    page.expirePosition(); // Exceed the verified 10-second cache window before testing a fresh GPS response.
+  page.focus(false);
     page.focus(true);
     await page.settle();
     assert.equal(page.requests.length, 2);
@@ -1568,7 +1576,7 @@ for (const [railMode, busMode] of [['mtr', 'bus'], ['lightRail', 'all']]) {
     page.fix(2, landmarks.central);
     await page.settle();
     assert.deepEqual(new Set(page.rows().map(page.list().props.keyExtractor)), new Set((busMode === 'bus' ? nearby.filter((row) => 'route' in row) : nearby).map(page.list().props.keyExtractor)));
-    assert.equal(page.queries.length, queryCount + 1);
+    assert.equal(page.queries.length, queryCount, 'An unchanged coordinate reuses the same nearby reference without another SQL query');
     assert.equal(page.calls.prompt, 0);
   });
 }
@@ -1810,7 +1818,7 @@ test('All search separates Bus, MTR and Light Rail identities and restores nearb
   page.press(page.busCopy.clearInput);
   await page.settle();
   assert.deepEqual(page.rows(), nearby);
-  assert.equal(page.requests.length, 2);
+  assert.equal(page.requests.length, 1);
   assert.equal(page.catalogueReads(), 1);
 });
 
@@ -2186,7 +2194,8 @@ for (const railMode of ['mtr', 'lightRail']) {
     const before = page.rows(); const key = page.list().key;
     const scrolls = page.attachList();
     page.showRows([1], 220); page.openResult(1);
-    page.focus(false); page.focus(true); await page.settle();
+    page.expirePosition(); // Exceed the verified 10-second cache window before testing a fresh GPS response.
+  page.focus(false); page.focus(true); await page.settle();
     assert.equal(page.requests.length, 2);
     assert.equal(page.list().key, key); assert.equal(page.rows(), before);
     page.appState('background'); page.appState('active'); await page.settle();
@@ -2227,7 +2236,8 @@ test('All retains a shared reference during delayed bus refresh and cannot overw
   const page = mount(t, { transport: true });
   await page.settle(); page.fix(0, page.landmarks.central); await page.settle();
   const old = page.rows();
-  page.holdNearby(); page.focus(false); page.focus(true); await page.settle();
+  page.holdNearby(); page.expirePosition(); // Exceed the verified 10-second cache window before testing a fresh GPS response.
+  page.focus(false); page.focus(true); await page.settle();
   page.fix(1, page.landmarks.yuenLong); await page.settle();
   assert.equal(page.rows(), old, 'All sources retain the same old point until the next bus query completes');
   page.press(page.transportCopy.modes.minibus); await page.settle();
@@ -3600,7 +3610,8 @@ test('All tram uses the shared passive reference and ignores late bus results af
   const page=mount(t,{transport:true,tramEnabled:true,ferryPreview:true,initialRadius:2000});
   await page.settle();page.fix(0,page.landmarks.central);await page.settle();
   const before=page.rows();assert.ok(before.some(r=>r.kind==='nearby-tram-route'));
-  page.holdNearby();page.focus(false);page.focus(true);await page.settle();
+  page.holdNearby();page.expirePosition(); // Exceed the verified 10-second cache window before testing a fresh GPS response.
+  page.focus(false);page.focus(true);await page.settle();
   page.fix(1,require('../assets/data/tram-static.json').stops.find(s=>s.stopId===99304));await page.settle();
   assert.deepEqual(page.rows(),before,'All providers retain one common usable reference while buses update');
   page.press(page.transportCopy.changeReference);await page.settle();page.press(page.labels.landmarks.shaTin);await page.settle();

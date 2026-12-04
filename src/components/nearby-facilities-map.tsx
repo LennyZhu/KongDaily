@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useImperativeHandle, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ActivityIndicator, AppState, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
 
@@ -8,6 +8,7 @@ import { AppText, Icon, type IconName } from '@/components/ui';
 import { facilityText, hitsFacilityMarker, petFacilityType, visibleFacilityMarkers, type FacilityCategory, type NearbyFacility } from '@/facilities';
 import { useLanguage } from '@/language';
 import type { Coordinates } from '@/nearby-bus-data';
+import type { NearbyLocationTrace } from '@/nearby-location-diagnostics';
 import { createNearbyMapMotion } from '@/nearby-map-motion';
 import { colors, homeColors, radius, shadows, space, touchTarget } from '@/theme';
 
@@ -20,7 +21,7 @@ export const facilityVisuals = {
 export type NearbyFacilitiesMapHandle = { moveTo: (region: Region) => void };
 
 export function NearbyFacilitiesMap({ mapRef, initialRegion, devicePoint, placePin, items, selectedId, emptyMessage, areaPending,
-  locating, onLocate, onViewportChange, onCameraMove, onMapInteraction, onAreaBrowsed, onSearchArea, onSelect, onDismiss, onShowList }: {
+  unresolvedContent, trace, deviceApproximate = false, locating, onLocate, onViewportChange, onCameraMove, onMapInteraction, onAreaBrowsed, onSearchArea, onSelect, onDismiss, onShowList }: {
   mapRef?: RefObject<NearbyFacilitiesMapHandle | null>;
   initialRegion: Region;
   devicePoint?: Coordinates;
@@ -29,6 +30,9 @@ export function NearbyFacilitiesMap({ mapRef, initialRegion, devicePoint, placeP
   selectedId?: string;
   emptyMessage: string;
   areaPending?: boolean;
+  unresolvedContent?: ReactNode;
+  trace?: NearbyLocationTrace;
+  deviceApproximate?: boolean;
   locating?: boolean;
   onLocate?: () => void;
   onViewportChange?: (region: Region) => void;
@@ -44,12 +48,19 @@ export function NearbyFacilitiesMap({ mapRef, initialRegion, devicePoint, placeP
   const labels = copy.nearby;
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const activeAttempt = useRef(0);
+  const failedAttempt = useRef(false);
   const [region, setRegion] = useState(initialRegion);
   const [mapSeed, setMapSeed] = useState(initialRegion);
   const [isMoving, setIsMoving] = useState(false);
   const [size, setSize] = useState({ width: 360, height: 420 });
   const nativeMap = useRef<MapView | null>(null);
   const mapReady = useRef(false);
+  const [referenceAligned, setReferenceAligned] = useState(true);
+  const masked = useRef(!!unresolvedContent);
+  masked.current = !!unresolvedContent;
+  const revealTarget = useRef<Region | undefined>(undefined);
+  const nativeRegion = useRef(initialRegion);
   const pendingCamera = useRef<Region | undefined>(undefined);
   const observing = useRef(false);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -62,6 +73,8 @@ export function NearbyFacilitiesMap({ mapRef, initialRegion, devicePoint, placeP
     && Math.abs(placePin.point.latitude - region.latitude) <= region.latitudeDelta / 2
     && Math.abs(placePin.point.longitude - region.longitude) <= region.longitudeDelta / 2;
 
+  const mapHidden = !!unresolvedContent || !referenceAligned || status !== 'ready';
+
   const clearSettling = useCallback(() => {
     clearTimeout(settleTimer.current);
     settleTimer.current = undefined;
@@ -70,11 +83,17 @@ export function NearbyFacilitiesMap({ mapRef, initialRegion, devicePoint, placeP
 
   const moveTo = useCallback((target: Region) => {
     clearSettling();
+    if (masked.current || revealTarget.current) {
+      const aligned = mapReady.current && Math.abs(nativeRegion.current.latitude - target.latitude) < 0.0002
+        && Math.abs(nativeRegion.current.longitude - target.longitude) < 0.0002;
+      revealTarget.current = aligned ? undefined : target;
+      setReferenceAligned(aligned);
+    }
     setIsMoving(false);
     motion.moveCamera(target, Date.now());
     onCameraMove?.(target);
     setRegion(target);
-    if (mapReady.current) nativeMap.current?.animateToRegion(target, 250);
+    if (mapReady.current) nativeMap.current?.animateToRegion(target, revealTarget.current ? 0 : 250);
     else pendingCamera.current = target;
   }, [clearSettling, motion, onCameraMove]);
   useImperativeHandle(mapRef, () => ({ moveTo }), [moveTo]);
@@ -99,9 +118,22 @@ export function NearbyFacilitiesMap({ mapRef, initialRegion, devicePoint, placeP
   useFocusEffect(useCallback(() => {
     if (status !== 'loading') return;
     // MapKit exposes readiness but no tile-loading error event through this library.
-    const timer = setTimeout(() => setStatus((current) => current === 'loading' ? 'error' : current), 12_000);
+    const timer = setTimeout(() => setStatus((current) => {
+      if (current !== 'loading') return current;
+      failedAttempt.current = true;
+      return 'error';
+    }), 12_000);
     return () => clearTimeout(timer);
   }, [status, attempt]));
+
+  useFocusEffect(useCallback(() => {
+    if (referenceAligned || status !== 'ready') return;
+    const timer = setTimeout(() => {
+      failedAttempt.current = true;
+      setStatus('error');
+    }, 12_000);
+    return () => clearTimeout(timer);
+  }, [referenceAligned, attempt, status]));
 
   function noteGesture() {
     if (!observing.current) return;
@@ -116,7 +148,15 @@ export function NearbyFacilitiesMap({ mapRef, initialRegion, devicePoint, placeP
   }
 
   function changedRegion(next: Region, complete: boolean) {
+    if (activeAttempt.current !== attempt || failedAttempt.current) return;
+    nativeRegion.current = next;
     if (!observing.current) return;
+    if (complete && revealTarget.current && Math.abs(next.latitude - revealTarget.current.latitude) < 0.0002
+        && Math.abs(next.longitude - revealTarget.current.longitude) < 0.0002) {
+      revealTarget.current = undefined;
+      setReferenceAligned(true);
+      trace?.mark('camera-settled');
+    }
     const change = motion.change(next, Date.now(), complete);
     if (!change) return;
     onViewportChange?.(next);
@@ -134,18 +174,21 @@ export function NearbyFacilitiesMap({ mapRef, initialRegion, devicePoint, placeP
     <View style={styles.container} onLayout={({ nativeEvent: { layout: { width, height } } }) => {
       if (width > 0 && height > 0) setSize((current) => current.width === width && current.height === height ? current : { width, height });
     }}>
-      <MapBoundary key={attempt} onFailure={() => setStatus('error')}>
+      <MapBoundary key={attempt} onFailure={() => { if (activeAttempt.current === attempt) { failedAttempt.current = true; setStatus('error'); } }}>
         <MapView
           ref={nativeMap}
-          style={StyleSheet.absoluteFill}
+          style={[StyleSheet.absoluteFill, mapHidden && { opacity: 0 }]}
+          pointerEvents={mapHidden ? 'none' : 'auto'} accessibilityElementsHidden={mapHidden}
           accessibilityLabel={labels.map}
           initialRegion={mapSeed}
           showsPointsOfInterests={false}
           showsUserLocation={false}
           onMapReady={() => {
+            if (activeAttempt.current !== attempt || failedAttempt.current) return;
+            trace?.mark('map-ready');
             mapReady.current = true;
             setStatus('ready');
-            const target = pendingCamera.current;
+            const target = pendingCamera.current ?? revealTarget.current;
             pendingCamera.current = undefined;
             if (target) moveTo(target);
           }}
@@ -215,7 +258,7 @@ export function NearbyFacilitiesMap({ mapRef, initialRegion, devicePoint, placeP
           })}
           {devicePoint && (
             <Marker identifier="device-location" coordinate={devicePoint} pinColor={homeColors.blueInk}
-              accessibilityLabel={copy.nearbyBus.currentLocation} stopPropagation />
+              accessibilityLabel={deviceApproximate ? copy.location.approximate : copy.nearbyBus.currentLocation} stopPropagation />
           )}
           {placePin && (
             <Marker identifier="search-center" coordinate={placePin.point} accessibilityLabel={placePin.name} stopPropagation>
@@ -225,7 +268,9 @@ export function NearbyFacilitiesMap({ mapRef, initialRegion, devicePoint, placeP
         </MapView>
       </MapBoundary>
 
-      {status === 'ready' ? (
+      {unresolvedContent ? <View style={[styles.overlay, { backgroundColor: colors.surface }]}>{unresolvedContent}</View>
+        : !referenceAligned && status !== 'error' ? <View style={[styles.overlay, { backgroundColor: colors.surface }]}><ActivityIndicator color={colors.primary} /></View>
+        : status === 'ready' ? (
         <>
           {(showSearchArea || showPlace || hasClusters || !markers.length) && (
             <View pointerEvents="box-none" style={styles.markerNotice}>
@@ -276,7 +321,9 @@ export function NearbyFacilitiesMap({ mapRef, initialRegion, devicePoint, placeP
                 clearSettling();
                 setIsMoving(false);
                 mapReady.current = false;
-                pendingCamera.current = undefined;
+                failedAttempt.current = false;
+                activeAttempt.current = attempt + 1;
+                pendingCamera.current = revealTarget.current;
                 setMapSeed(motion.getVisible());
                 setStatus('loading');
                 setAttempt((value) => value + 1);
