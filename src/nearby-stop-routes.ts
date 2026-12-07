@@ -19,6 +19,8 @@ export type StationRoute = {
   destination: RouteName;
   origin?: RouteName;
   destinationStopId?: string;
+  repeatedVisit?: boolean;
+  terminalVisit?: boolean;
 };
 
 const order = new Intl.Collator('en', { numeric: true });
@@ -46,6 +48,8 @@ function routesAtStop(table: SourceIndex, source: BusSource, stopId: string) {
       target, id: stopVisitKey(target, { id: stopId, seq }), destination: { zh, en },
       origin: originZh || originEn ? { zh: originZh, en: originEn } : undefined,
       destinationStopId: source === 'citybus' ? terminal : undefined,
+      repeatedVisit: (repeated.get(route) ?? 0) > 1,
+      terminalVisit: seq >= lastSequenceByRoute(table)[route],
     } }];
   });
 }
@@ -81,7 +85,7 @@ function lastSequenceByRoute(table: SourceIndex) {
 export async function readNearbyRoutes(stops: NearbyBusStop[]) {
   if (!stops.length) return [];
   const { sources } = await loadStopRouteIndex();
-  const recommendations = new Map<string, NearbyRoute>();
+  const recommendations = new Map<string, NearbyRoute[]>();
   for (const stop of stops) {
     const table = sources[stop.source];
     const terminals = lastSequenceByRoute(table);
@@ -90,16 +94,25 @@ export async function readNearbyRoutes(stops: NearbyBusStop[]) {
       // A loop can visit the same stop ID earlier. Only the final visit has no onward leg.
       if (target.stopSeq >= terminals[index]) continue;
       const key = routeStopKey(target);
-      const previous = recommendations.get(key);
-      if (!previous || stop.distance < previous.stop.distance
+      const candidates = recommendations.get(key);
+      const previous = candidates?.[0];
+      if (candidates && previous && previous.stop.stop_id === stop.stop_id) {
+        // Preserve separate visits at the chosen physical stop, including a loop's second boarding leg.
+        candidates.push({ route, stop });
+        if (target.stopSeq < previous.route.target.stopSeq) {
+          candidates[candidates.length - 1] = previous;
+          candidates[0] = { route, stop };
+        }
+      } else if (!previous || stop.distance < previous.stop.distance
         || (stop.distance === previous.stop.distance && target.stopSeq < previous.route.target.stopSeq)) {
-        recommendations.set(key, { route, stop });
+        recommendations.set(key, [{ route, stop }]);
       }
     }
   }
-  return [...recommendations.values()].sort((a, b) => a.stop.distance - b.stop.distance
+  return [...recommendations.values()].flat().sort((a, b) => a.stop.distance - b.stop.distance
     || order.compare(a.route.target.number, b.route.target.number)
-    || routeStopKey(a.route.target).localeCompare(routeStopKey(b.route.target)));
+    || routeStopKey(a.route.target).localeCompare(routeStopKey(b.route.target))
+    || a.route.target.stopSeq - b.route.target.stopSeq);
 }
 
 let preparedRouteIndex: Promise<number> | undefined;

@@ -13,10 +13,12 @@ import { busStopEtaHref, describeBusVisit, type BusVisitSummary } from '@/bus-fa
 import { limitedServiceTimetable } from '@/bus-limited-service';
 import { busRouteMapHref } from '@/bus-route-map';
 import { routePlaceName } from '@/bus-routes';
+import { busDetailChoices, describeBusVariants, readBusVariantEvidence, transferBusBoarding,
+  type BoardingTransfer, type BusVariantEvidence } from '@/bus-route-variants';
 import { useRouteSequences, useRouteStopNames, type SequenceState } from '@/bus-stop-hooks';
 import {
-  routeOptionKey, routeSequenceChoices, routeStopKey, stopVisitKey,
-  type RouteSequenceChoice, type RouteStop, type TravelDirection,
+  routeStopKey, stopVisitKey,
+  type RouteSequenceChoice, type RouteStop,
 } from '@/bus-stops';
 import { BusAction } from '@/components/bus-ui';
 import { AppText, EmptyState, Icon, Screen } from '@/components/ui';
@@ -26,7 +28,11 @@ import { colors, homeLayout, radius, space, touchTarget } from '@/theme';
 
 type RouteFamily = NonNullable<Awaited<ReturnType<typeof findBusRouteFamily>>>;
 type SequenceEntry = RouteSequenceChoice & { key: string; state?: SequenceState };
-type RouteSelection = { variant?: string; direction?: TravelDirection; stop?: { routeKey: string; visit?: string } };
+type RouteSelection = {
+  routeKey?: string;
+  stop?: { routeKey: string; visit?: string };
+  transfer?: BoardingTransfer;
+};
 type BoardingParams = { stopId?: string; stopSeq?: string; direction?: string };
 const etaPreviewDelay = 350;
 
@@ -86,6 +92,15 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
   const scrollContent = useRef<ViewInstance>(null);
   const recommendedRow = useRef<ViewInstance>(null);
   const [etaCooldowns] = useState(() => new Map<string, number>());
+  const allChoices = useMemo(() => busDetailChoices(family.routes), [family.routes]);
+  const baseChoice = allChoices.find(choice => choice.catalogueRoute?.id === base.id);
+  const [evidence, setEvidence] = useState<BusVariantEvidence>();
+  const [choosingVariant, setChoosingVariant] = useState(false);
+  useEffect(() => {
+    let active = true;
+    void readBusVariantEvidence().then(value => { if (active) setEvidence(value); }, () => {});
+    return () => { active = false; };
+  }, []);
   const [selection, setSelection] = useState<RouteSelection>(() => {
     const target = readEtaTarget({
       ...boarding, source: base.source, number: base.number,
@@ -94,60 +109,77 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
     });
     if (target) {
       return {
-        variant: routeOptionKey(base),
-        direction: target.source === 'nlb' ? undefined : target.direction,
+        routeKey: routeStopKey(target),
         stop: { routeKey: routeStopKey(target), visit: stopVisitKey(target, { id: target.stopId, seq: target.stopSeq }) },
       };
     }
     const remembered = lastRouteSelection;
-    if (!fromSearch && remembered?.id === base.id && remembered.locale !== locale
-      && family.routes.some((route) => routeOptionKey(route) === remembered.value.variant)) {
+    if (base.source === 'citybus' && !fromSearch && remembered?.id === base.id && remembered.locale !== locale
+      && allChoices.some(choice => routeStopKey(choice.identity) === remembered.value.routeKey)) {
       return remembered.value;
     }
     return {
-      variant: routeOptionKey(base),
-      direction: base.source === 'nlb' || (fromSearch && base.source === 'citybus')
-        ? undefined : base.direction === 'inbound' ? 'inbound' : 'outbound',
+      routeKey: baseChoice ? routeStopKey(baseChoice.identity)
+        : fromSearch ? undefined : allChoices[0] && routeStopKey(allChoices[0].identity),
     };
   });
-  const { variant, direction, stop: explicitStop } = selection;
+  const { stop: explicitStop } = selection;
 
   useEffect(() => {
     if (!fromSearch) lastRouteSelection = { id: base.id, locale, value: selection };
   }, [base.id, fromSearch, locale, selection]);
 
-  const optionHeading = base.source === 'nlb' ? detail.routeOptions : detail.variants;
-  const options = useMemo(() => {
-    const labels = new Map<string, string>();
-    for (const route of family.routes) {
-      const key = routeOptionKey(route);
-      if (!key) continue;
-      labels.set(key, route.source === 'nlb' ? routePlaceName(route.routeName, locale) : bus.service(key));
-    }
-    return [...labels].sort(([a], [b]) => Number(a) - Number(b));
-  }, [bus, family.routes, locale]);
-  const choices = useMemo(() => routeSequenceChoices(family.routes, variant), [family.routes, variant]);
+  const choices = useMemo(() => base.source === 'citybus' ? allChoices
+    : allChoices.filter(choice => routeStopKey(choice.identity) === selection.routeKey),
+  [allChoices, base.source, selection.routeKey]);
   const { sequences, retry: retrySequence } = useRouteSequences(choices);
   const entries = choices.map((choice): SequenceEntry => {
     const key = routeStopKey(choice.identity);
     return { ...choice, key, state: sequences[key] };
   });
   const available = entries.filter(({ state }) => (state?.snapshot?.stops.length ?? 0) > 0);
-  const preferred = entries.find(({ identity }) => identity.source === 'nlb' || identity.direction === direction);
   const pending = ({ state }: SequenceEntry) => !state || state.loading;
-  const explicitPreferred = explicitStop?.visit && explicitStop.routeKey === preferred?.key;
-  // A search row identifies an exact service, except Citybus catalogue rows, which list no direction.
-  const current = fromSearch || (preferred && (explicitPreferred || pending(preferred) || available.includes(preferred)))
-    ? preferred
-    : available[0] ?? entries.find(pending) ?? preferred ?? entries[0];
-  const chooseDirection = fromSearch && !preferred && available.length > 0;
-  const showDirections = available.length > 1
-    || (fromSearch && available.some(({ key, identity }) => key !== current?.key && identity.source !== 'nlb'));
+  const preferred = entries.find(entry => entry.key === selection.routeKey);
+  // CTB directory entries have no bound. Only this legacy directory case may choose an available direction.
+  const current = base.source === 'citybus' && !hasBoardingParams && !fromSearch
+    ? (preferred && (pending(preferred) || available.includes(preferred)) ? preferred : available[0] ?? entries.find(pending))
+    : preferred;
   const sequence = current?.state?.snapshot;
+  const direction = current?.identity.source === 'nlb' ? undefined : current?.identity.direction;
+  const directionChoices = base.source === 'citybus' ? available : allChoices.filter((choice, index) => {
+    const bound = choice.identity.source === 'nlb' ? undefined : choice.identity.direction;
+    return bound !== undefined && allChoices.findIndex(other =>
+      other.identity.source !== 'nlb' && other.identity.direction === bound) === index;
+  });
+  const chooseDirection = base.source === 'citybus' && !current && available.length > 0;
+  const showDirections = directionChoices.length > 1 || chooseDirection;
+  const variantChoices = allChoices.filter(choice => choice.identity.source === 'nlb'
+    || (choice.identity.source !== 'citybus' && choice.identity.direction === direction));
+  const variantRoutes = useMemo(() => variantChoices.flatMap(choice => choice.catalogueRoute ? [choice.catalogueRoute] : []),
+    [allChoices, direction]);
+  const descriptionEvidence = useMemo(() => {
+    if (!evidence && !sequence) return;
+    const merged = new Map(evidence);
+    if (current?.catalogueRoute && sequence) {
+      const stopNames = new Map(merged.get(current.key)?.stops.map(stop => [stop.id, stop.name]));
+      merged.set(current.key, { destination: current.catalogueRoute.destination,
+        stops: sequence.stops.map(stop => stop.name ? stop : { ...stop, name: stopNames.get(stop.id) }) });
+    }
+    return merged;
+  }, [evidence, current?.key, current?.catalogueRoute, sequence]);
+  const descriptions = useMemo(() => describeBusVariants(variantRoutes, descriptionEvidence, locale, detail),
+    [variantRoutes, descriptionEvidence, locale, detail]);
+  const currentDescription = current?.catalogueRoute && descriptions.get(current.catalogueRoute.id)?.label;
   const explicitForCurrent = explicitStop?.routeKey === current?.key ? explicitStop : undefined;
+  const transferred = current && sequence && selection.transfer
+    ? transferBusBoarding(selection.transfer, current.identity, sequence.stops) : undefined;
+  const transferredVisit = current && transferred ? stopVisitKey(current.identity, transferred) : undefined;
+  const selectionLost = !!sequence && (!!selection.transfer && !transferred
+    || !!explicitForCurrent?.visit && !sequence.stops.some(stop =>
+      stopVisitKey(current!.identity, stop) === explicitForCurrent.visit));
   const recommendationIdentity = current?.identity;
   const recommendationStops = sequence?.stops;
-  const canRecommend = !hasBoardingParams && !explicitForCurrent && current?.state?.loading === false;
+  const canRecommend = !hasBoardingParams && !selection.stop && !selection.transfer && current?.state?.loading === false;
   const recommendationTarget = useMemo(() => {
     if (canRecommend && recommendationIdentity && recommendationStops && recommendationStops.length > 1) {
       return { identity: recommendationIdentity, stops: recommendationStops };
@@ -155,7 +187,7 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
   }, [canRecommend, recommendationIdentity, recommendationStops]);
   const { recommendation, requestLocation } = useRouteStopRecommendation(recommendationTarget);
   const automatic = recommendation?.kind === 'found' ? recommendation : undefined;
-  const selectedVisit = explicitForCurrent?.visit ?? automatic?.visit;
+  const selectedVisit = explicitForCurrent?.visit ?? transferredVisit ?? automatic?.visit;
   const nlbRoute = current?.catalogueRoute?.source === 'nlb' ? current.catalogueRoute : undefined;
   const nlbNameOnly = nlbRoute && (!routePlaceName(nlbRoute.origin, locale) || !routePlaceName(nlbRoute.destination, locale));
 
@@ -178,14 +210,14 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
     return value?.error ? detail.unavailableName : detail.loadingName;
   }
 
-  function destination(entry: SequenceEntry) {
+  function destination(entry: RouteSequenceChoice & { state?: SequenceState }) {
     if (entry.catalogueRoute) return routePlaceName(entry.catalogueRoute.destination, locale);
     const last = entry.state?.snapshot?.stops.at(-1);
     const name = last && names[last.id]?.snapshot?.stop.name;
     return name && routePlaceName(name, locale);
   }
 
-  function directionLabel(entry: SequenceEntry) {
+  function directionLabel(entry: RouteSequenceChoice & { state?: SequenceState }) {
     if (entry.identity.source === 'nlb') {
       return entry.catalogueRoute?.source === 'nlb' ? routePlaceName(entry.catalogueRoute.routeName, locale) : detail.routeOptions;
     }
@@ -209,6 +241,18 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
   const picked = current && sequence?.stops.find((stop) => stopVisitKey(current.identity, stop) === selectedVisit);
   const mapRouteId = current?.catalogueRoute?.id ?? (current?.identity.source === 'citybus' ? base.id : undefined);
   const timetable = current && limitedServiceTimetable(current.identity);
+
+  function selectChoice(choice: RouteSequenceChoice, preserveBoarding: boolean) {
+    const routeKey = routeStopKey(choice.identity);
+    if (routeKey === current?.key) return;
+    setSelection({
+      routeKey,
+      stop: { routeKey },
+      transfer: preserveBoarding && current && sequence && picked
+        ? { identity: current.identity, stops: sequence.stops, stop: picked } : undefined,
+    });
+    setChoosingVariant(false);
+  }
 
   function scrollToRecommendation() {
     const row = recommendedRow.current;
@@ -262,7 +306,6 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
             {current && current.identity.source !== 'nlb' && (
               <AppText variant="caption" tone="primary">{bus.directions[current.identity.direction]}</AppText>
             )}
-            {base.source === 'kmbLwb' && variant && <AppText variant="caption" tone="muted">{bus.service(variant)}</AppText>}
             {nlbRoute?.special && <AppText variant="caption" tone="muted">{bus.specialRoute}</AppText>}
             {nlbRoute?.overnight && <AppText variant="caption" tone="muted">{bus.overnightRoute}</AppText>}
           </View>
@@ -276,34 +319,38 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
           )}
         </View>
 
-        {options.length > 1 && (
-          <View style={styles.section}>
-            <AppText variant="caption" tone="muted" accessibilityRole="header">{optionHeading}</AppText>
-            <View style={styles.variants} accessibilityRole="radiogroup" accessibilityLabel={optionHeading}>
-              {options.map(([value, label]) => (
-                <RouteOption key={value} label={label} selected={value === variant}
-                  onPress={() => setSelection((previous) => previous.variant === value
-                    ? previous : { ...previous, variant: value, stop: undefined })} compact />
-              ))}
-            </View>
-          </View>
-        )}
         {showDirections && (
           <View style={styles.segments} accessibilityRole="radiogroup" accessibilityLabel={detail.directions}>
-            {available.map((entry) => {
-              const { identity } = entry;
-              if (identity.source === 'nlb') return null;
-              return (
-                <RouteOption key={entry.key} label={directionLabel(entry)} selected={entry.key === current?.key}
-                  onPress={() => {
-                    if (entry.key !== current?.key) {
-                      setSelection((previous) => ({ ...previous, direction: identity.direction, stop: undefined }));
-                    }
-                  }} />
-              );
+            {directionChoices.map(choice => {
+              const selected = choice.identity.source !== 'nlb' && choice.identity.direction === direction;
+              const key = routeStopKey(choice.identity);
+              return <RouteOption key={key} label={directionLabel(selected && current ? current : choice)} selected={selected}
+                onPress={() => { if (!selected) selectChoice(choice, false); }} />;
             })}
           </View>
         )}
+        {variantChoices.length > 1 && current && (
+          <View style={styles.section}>
+            <AppText variant="caption" tone="muted" accessibilityRole="header">{detail.variantHeading}</AppText>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${detail.selectVariant} · ${currentDescription ?? ''}`}
+              accessibilityState={{ expanded: choosingVariant }} onPress={() => setChoosingVariant(value => !value)}
+              style={({ pressed }) => [styles.variantDisclosure, pressed && styles.pressed]}>
+              <AppText variant="detail" style={styles.grow}>{currentDescription}</AppText>
+              <Icon name={choosingVariant ? 'chevron.up' : 'chevron.down'} size={13} />
+            </Pressable>
+            {choosingVariant && (
+              <View style={styles.variantList} accessibilityRole="radiogroup" accessibilityLabel={detail.selectVariant}>
+                {variantChoices.map(choice => {
+                  const key = routeStopKey(choice.identity);
+                  const label = choice.catalogueRoute && descriptions.get(choice.catalogueRoute.id)?.label;
+                  return <RouteOption key={key} label={label ?? detail.routeOptions} selected={key === current.key}
+                    onPress={() => { selectChoice(choice, true); setChoosingVariant(false); }} compact />;
+                })}
+              </View>
+            )}
+          </View>
+        )}
+        {selectionLost && <AppText variant="detail" tone="muted" accessibilityLiveRegion="polite">{detail.variantStopChanged}</AppText>}
 
         {showSaved && (
           <AppText variant="brandSubtitle" tone="muted">
@@ -371,10 +418,11 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
                     rowRef={automatic && selected ? recommendedRow : undefined}
                     accessibilityHint={selected ? detail.clearStopSelection : detail.previewStopHint}
                     onPress={() => setSelection((previous) => {
-                      const previousVisit = previous.stop?.routeKey === current.key ? previous.stop.visit : automatic?.visit;
+                      const previousVisit = previous.stop?.routeKey === current.key
+                        ? previous.stop.visit ?? transferredVisit : automatic?.visit;
                       return {
                         ...previous,
-                        direction: current.identity.source === 'nlb' ? undefined : current.identity.direction,
+                        transfer: undefined,
                         stop: { routeKey: current.key, visit: previousVisit === key ? undefined : key },
                       };
                     })}
@@ -528,7 +576,7 @@ function RouteOption({ label, selected, onPress, compact }: {
 }) {
   return (
     <Pressable
-      accessibilityRole="radio" accessibilityState={{ checked: selected }} onPress={onPress}
+      accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: selected }} onPress={onPress}
       style={({ pressed }) => [styles.option, compact ? styles.variant : styles.segment,
         selected && styles.activeOption, pressed && styles.pressed]}
     >
@@ -589,11 +637,15 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   routeMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   section: { gap: space.sm },
-  variants: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  segments: { flexDirection: 'row', gap: space.xs, padding: space.xs, borderRadius: radius.card, backgroundColor: colors.tint },
+  variantDisclosure: {
+    minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: space.sm,
+    padding: space.sm, borderRadius: radius.control, backgroundColor: colors.tint,
+  },
+  variantList: { gap: space.sm },
+  segments: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, padding: space.xs, borderRadius: radius.card, backgroundColor: colors.tint },
   option: { minHeight: touchTarget, justifyContent: 'center', padding: space.sm, borderRadius: radius.control },
-  variant: { maxWidth: '100%', backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
-  segment: { flex: 1, minWidth: 0 },
+  variant: { width: '100%', maxWidth: '100%', backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border },
+  segment: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 0 },
   center: { textAlign: 'center' },
   activeOption: { backgroundColor: colors.primary, borderColor: colors.primary },
   listHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },

@@ -1,6 +1,7 @@
 import { groupNearbyStops, type NearbyStopGroup } from '@/nearby-stop-groups';
 import { nearbyBusSourceRevision, prepareNearbyBusIndex, readNearbyBusStops, type BusSearchRadius, type Coordinates } from '@/nearby-bus-data';
-import { prepareNearbyRouteIndex, readNearbyRoutes, type NearbyRoute } from '@/nearby-stop-routes';
+import { prepareNearbyRouteIndex, readNearbyRoutes } from '@/nearby-stop-routes';
+import { compareNearbyBusGroups, groupNearbyBusRoutes, type NearbyBusRouteGroup } from '@/nearby-bus-groups';
 import type { NearbyLandmark } from '@/nearby-bus-landmarks';
 import { gmbNearbySnapshotDate, nearbyGmbRows, type GmbNearbyResultRow } from '@/nearby-gmb';
 import type { FerryNearbyRow } from '@/nearby-hkkf';
@@ -17,7 +18,7 @@ export const nearbyHistoryAge = 5 * 60_000;
 type Mode = 'routes' | 'stops';
 export type Reference = { kind: 'current'; point: Coordinates; approximate?: boolean; locatedAt: number }
   | { kind: 'landmark'; landmark: NearbyLandmark; point: Coordinates };
-export type TransitRow = NearbyRoute | NearbyStopGroup | NearbyRailwayRow | GmbNearbyResultRow | FerryNearbyRow | TramNearbyRow;
+export type TransitRow = NearbyBusRouteGroup | NearbyStopGroup | NearbyRailwayRow | GmbNearbyResultRow | FerryNearbyRow | TramNearbyRow;
 export type NearbyQuery = { reference: Reference; radius: BusSearchRadius; view: Mode; mode: TransportMode };
 type Provider = 'bus' | 'mtr' | 'lightRail' | 'minibus' | 'tram' | 'ferry';
 type ProviderRows = Partial<Record<Provider, TransitRow[]>>;
@@ -34,7 +35,7 @@ export function rememberNearbyBrowseState(state: BrowseState) { browseState = st
 const snapshots = new Map<string, TransitSnapshot>();
 const busWork = new Map<string, {
   stops: ReturnType<typeof readNearbyBusStops>;
-  routes?: ReturnType<typeof readNearbyRoutes>;
+  routes?: Promise<NearbyBusRouteGroup[]>;
   expiresAt: number;
 }>();
 const maxEntries = 12;
@@ -89,7 +90,7 @@ function busRows(query: NearbyQuery, revision: number, trace: NearbyLocationTrac
   if (query.view === 'stops') return cached.stops.then(groupNearbyStops);
   const work = cached;
   if (!work.routes) {
-    const routes = work.stops.then(readNearbyRoutes);
+    const routes = work.stops.then(readNearbyRoutes).then(groupNearbyBusRoutes);
     work.routes = routes;
     void routes.catch(() => { if (work.routes === routes) work.routes = undefined; });
   }
@@ -138,7 +139,8 @@ export function watchNearbyResults(query: NearbyQuery, trace: NearbyLocationTrac
     const parts = Object.values(providers);
     const rows = mode === 'all'
       ? parts.flat().map(row => ({ row, distance: nearbyTransitDistance(row), key: itemKey(row) }))
-        .sort((a, b) => a.distance - b.distance || a.key.localeCompare(b.key)).map(({ row }) => row)
+        .sort((a, b) => a.distance - b.distance || ('route' in a.row && 'route' in b.row
+          ? compareNearbyBusGroups(a.row, b.row) : a.key.localeCompare(b.key))).map(({ row }) => row)
       : parts[0] ?? [];
     trace.mark('aggregate', { durationMs: Date.now() - started, count: rows.length });
     const result = { key, query, obtainedAt: Date.now(), busRevision, versions: { ...versions },

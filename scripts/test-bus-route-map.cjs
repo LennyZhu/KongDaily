@@ -298,7 +298,9 @@ for (locale of ['zh-HK', 'en']) {
     [routeStopKey(choice.identity), { snapshot: { stops, fetchedAt: 1 }, loading: false }]));
   const routeProps = { family: { selected: ordinary.route, routes: [ordinary.route, special.route] }, boarding: {} };
   const details = elements(render(RouteDetails, routeProps));
-  details.find(({ type, props }) => type.name === 'RouteOption' && props.label === labels.bus.service('3')).props.onPress();
+  details.find(({ type, props }) => type === 'Pressable' && props.accessibilityLabel?.startsWith(labels.busDetail.selectVariant)).props.onPress();
+  elements(render(RouteDetails, routeProps)).find(({ type, key }) =>
+    type.name === 'RouteOption' && key === routeStopKey(special.choice.identity)).props.onPress();
   const selectedDetails = elements(render(RouteDetails, routeProps));
   const mapButton = selectedDetails.find(({ type, props }) =>
     type === 'Pressable' && props.accessibilityLabel === labels.busMap.open);
@@ -771,8 +773,10 @@ async function checkLimitedServiceAndEtaStatus() {
 
     function card(line, snapshot, error) {
       const sample = { ...line.choice.identity, stopId: line.stops[0].id, stopSeq: 1 };
+      const recommendation = { route: { target: sample, destination: line.route.destination },
+        stop: { name_zh: '分站', name_en: 'Bus stop' } };
       return elements(RouteCard({
-        recommendation: { route: { target: sample, destination: line.route.destination }, stop: { name_zh: '分站', name_en: 'Bus stop' } },
+        recommendation: { ...recommendation, members: [recommendation] },
         distance: '50 m', record: { snapshot, error }, now, onPress() {},
       })).filter(({ type }) => type === 'AppText').map(({ props }) => props.children);
     }
@@ -876,6 +880,7 @@ function checkAdultFares() {
     const props = { recommendation: { route: { target, destination: line.route.destination }, stop: {
       name_zh: stopRow[1], name_en: stopRow[2], source: target.source, stop_id: target.stopId,
     } }, distance: '50 m', record: { snapshot }, now, onPress() {} };
+    props.recommendation = { ...props.recommendation, members: [props.recommendation] };
     const children = (card) => elements(card).filter(({ type }) => type === 'AppText').map(({ props }) => props.children);
     const card = children(RouteCard(props));
     assert(card.includes(locale === 'en' ? 'Adult fare from this stop HK$5.70' : '此站成人車費 HK$5.70'));

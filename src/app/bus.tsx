@@ -5,7 +5,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { clearBusHistory, rememberBusSearch, type BusHistoryItem } from '@/bus-data';
 import { useBusCatalogue, useBusHistory } from '@/bus-hooks';
-import { busSources, matchBusRoutes, normalizeBusQuery, type BusRoute } from '@/bus-routes';
+import { indexBusRouteGroups, searchGroupedBusRoutes, type BusRouteMatch } from '@/bus-route-groups';
+import { busSources, normalizeBusQuery, type BusRoute } from '@/bus-routes';
 import { BusAction, BusHero, BusLanding, BusRouteRow } from '@/components/bus-ui';
 import { AppText, EmptyState, Icon } from '@/components/ui';
 import { useLanguage } from '@/language';
@@ -20,7 +21,7 @@ export default function BusScreen() {
   const router = useRouter();
   const { bottom } = useSafeAreaInsets();
   const input = useRef<TextInputInstance>(null);
-  const list = useRef<FlatList<BusRoute>>(null);
+  const list = useRef<FlatList<BusRouteMatch>>(null);
   const [query, setQuery] = useState(sessionQuery);
   const [choosingMapRoute, setChoosingMapRoute] = useState(false);
   const { feeds, failed, loading, retry } = useBusCatalogue();
@@ -28,7 +29,8 @@ export default function BusScreen() {
 
   const routes = useMemo(() => busSources.flatMap((source) => feeds[source]?.routes ?? []), [feeds]);
   const routesById = useMemo(() => new Map(routes.map((route) => [route.id, route])), [routes]);
-  const results = useMemo(() => matchBusRoutes(routes, query), [routes, query]);
+  const groups = useMemo(() => indexBusRouteGroups(routes), [routes]);
+  const results = useMemo(() => searchGroupedBusRoutes(routes, query, groups), [routes, query, groups]);
   const hasQuery = normalizeBusQuery(query).length > 0;
   const cacheSaveFailed = busSources.some((source) => feeds[source]?.persisted === false);
   const hasFailures = busSources.some((source) => failed[source]);
@@ -66,9 +68,10 @@ export default function BusScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         data={results}
-        keyExtractor={(route) => route.id}
+        keyExtractor={(item) => item.key}
         renderItem={({ item }) => (
-          <BusRouteRow copy={bus} locale={locale} route={item} onPress={() => selectRoute(item)} />
+          <BusRouteRow copy={bus} locale={locale} route={item.route} group={item.group}
+            onPress={() => selectRoute(item.route)} />
         )}
         ListHeaderComponent={(
           <>

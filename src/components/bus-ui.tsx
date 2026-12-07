@@ -6,6 +6,7 @@ import { loadBusFavorites, useBusFavorites } from '@/bus-favorite-hooks';
 import { routePlaceName, type BusRoute } from '@/bus-routes';
 import { HarbourBackdrop } from '@/components/home-ui';
 import { FavoriteBusRow, savedBusStyles } from '@/components/saved-bus-ui';
+import { busSearchRouteLabels, type BusRouteGroup } from '@/bus-route-groups';
 import { AppText, EmptyState, Icon, type IconName } from '@/components/ui';
 import type { Messages } from '@/i18n';
 import { useLanguage } from '@/language';
@@ -199,13 +200,17 @@ export function BusAction({ label, onPress }: { label: string; onPress: () => vo
   );
 }
 
-export function BusRouteRow({ copy, route, locale, onPress, modeLabel }: {
+export function BusRouteRow({ copy, route, group, locale, onPress, modeLabel }: {
   copy: BusCopy;
   route: BusRoute;
+  group: BusRouteGroup;
   locale: BusLocale;
   onPress: () => void;
   modeLabel?: string;
 }) {
+  const { heading, terminal, matchedOrigin } = busSearchRouteLabels(route, group, locale, copy.searchTowards);
+  const origin = matchedOrigin || (route.source === 'kmbLwb' && group.members.length === 1
+    ? routePlaceName(route.origin, locale) : '');
   return (
     <Pressable
       accessibilityRole="button"
@@ -220,19 +225,15 @@ export function BusRouteRow({ copy, route, locale, onPress, modeLabel }: {
       <View style={styles.rowCopy}>
         <AppText variant="caption" tone="muted">
           {modeLabel && `${modeLabel} · `}
-          {copy.sources[route.source]}{route.source !== 'nlb' && ` · ${copy.directions[route.direction]}`}
+          {copy.sources[route.source]}
         </AppText>
         <AppText variant="homeCardTitle">
-          {routePlaceName(route.source === 'nlb' ? route.routeName : route.destination, locale)}
+          {heading}
         </AppText>
-        {route.source !== 'nlb' && (
-          <AppText variant="brandSubtitle" tone="muted">{copy.origin} · {routePlaceName(route.origin, locale)}</AppText>
-        )}
+        {!!terminal && <AppText variant="brandSubtitle" tone="muted">{terminal}</AppText>}
+        {!!origin && <AppText variant="brandSubtitle" tone="muted">{copy.origin} · {origin}</AppText>}
         {route.source === 'nlb' && route.special && <AppText variant="caption" tone="primary">{copy.specialRoute}</AppText>}
         {route.source === 'nlb' && route.overnight && <AppText variant="caption" tone="primary">{copy.overnightRoute}</AppText>}
-        {route.serviceType && route.serviceType !== '1' && (
-          <AppText variant="caption" tone="primary">{copy.service(route.serviceType)}</AppText>
-        )}
       </View>
       <Icon name="chevron.right" color={colors.muted} size={13} />
     </Pressable>

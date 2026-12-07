@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { busSearchRouteLabels } from '@/bus-route-groups';
 import { routePlaceName } from '@/bus-routes';
 import { AppText, Icon, type IconName } from '@/components/ui';
 import { facilityText } from '@/facilities';
@@ -24,21 +25,13 @@ const facilityIcons = { toilets: 'figure.dress.line.vertical.figure', parks: 'tr
 function resultCopy(result: GlobalSearchResult, { copy, locale }: ReturnType<typeof useLanguage>) {
   switch (result.kind) {
     case 'bus_route': {
-      const { route } = result;
-      const origin = routePlaceName(route.origin, locale);
-      const destination = routePlaceName(route.destination, locale);
+      const { route, group } = result;
+      const { heading, terminal, matchedOrigin } = busSearchRouteLabels(route, group, locale, copy.bus.searchTowards);
       const operator = copy.bus.sources[route.source];
-      if (route.source === 'nlb') return {
-        title: route.number, detail: [copy.transport.modes.bus, operator, routePlaceName(route.routeName, locale)],
-        note: route.special ? copy.bus.specialRoute : undefined,
-      };
-      if (route.source === 'citybus') return {
-        title: route.number, detail: [copy.transport.modes.bus, operator, [origin, destination].filter(Boolean).join(' – ')],
-      };
       return {
-        title: route.number, detail: [copy.transport.modes.bus, operator, copy.bus.directions[route.direction],
-          destination && copy.busDetail.towards(destination)],
-        note: copy.bus.service(route.serviceType),
+        title: route.number, detail: [copy.transport.modes.bus, operator, heading],
+        note: [terminal, matchedOrigin && `${copy.bus.origin} · ${matchedOrigin}`,
+          route.source === 'nlb' && route.special && copy.bus.specialRoute].filter(Boolean).join(' · ') || undefined,
       };
     }
     case 'ferry_route':

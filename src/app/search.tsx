@@ -11,7 +11,7 @@ import { GlobalSearchHistory } from '@/components/global-search-history';
 import { SearchHarbourIllustration } from '@/components/search-harbour-illustration';
 import { AppText, EmptyState, Icon } from '@/components/ui';
 import {
-  globalSearchKinds, globalSearchMaxLength, loadGlobalBusStops, prepareGlobalSearchQuery, searchGlobal,
+  busRoutePageSize, globalSearchKinds, globalSearchMaxLength, loadGlobalBusStops, prepareGlobalSearchQuery, searchGlobal,
   type GlobalBusStopsState, type GlobalSearchCategory, type GlobalSearchGroup, type GlobalSearchKind, type GlobalSearchResult,
 } from '@/global-search';
 import { searchResultDestination } from '@/global-search-navigation';
@@ -50,6 +50,7 @@ export default function SearchScreen() {
   const [draft, setDraft] = useState({ text: '', id: 0 });
   const [settledId, setSettledId] = useState(0);
   const [category, setCategory] = useState<GlobalSearchCategory>('all');
+  const [additionalBusRoutes, setAdditionalBusRoutes] = useState(0);
   const [catalogueRequested, setCatalogueRequested] = useState(false);
   const [busStops, setBusStops] = useState<GlobalBusStopsState>({ status: 'not_loaded' });
   const { feeds, failed, loading: catalogueLoading, retry: retryCatalogue } = useBusCatalogue(catalogueRequested);
@@ -84,9 +85,9 @@ export default function SearchScreen() {
   }, [busStops.status]);
 
   const result = useMemo(() => canSearch ? searchGlobal(draft.text, {
-    category, busStops, gmb: gmb.state, ferry: ferry.state, requestId: draft.id,
+    category, busStops, gmb: gmb.state, ferry: ferry.state, requestId: draft.id, additionalBusRoutes,
     busCatalogue: catalogueRequested ? { feeds, failed, loading: catalogueLoading } : undefined,
-  }) : undefined, [canSearch, draft, category, busStops, gmb.state, ferry.state, catalogueRequested, feeds, failed, catalogueLoading]);
+  }) : undefined, [canSearch, draft, category, busStops, gmb.state, ferry.state, catalogueRequested, feeds, failed, catalogueLoading, additionalBusRoutes]);
   const groups = result?.queryStatus === 'ready'
     ? result.groups.filter(({ kind }) => kind === 'transport_route' || canSearchNames) : [];
   const rows = resultRows(groups, category);
@@ -97,6 +98,8 @@ export default function SearchScreen() {
   const incomplete = groups.some((group) => group.status !== 'ready'
     || (group.kind === 'transport_route' && group.bus && Object.values(group.bus.sources).some(({ failure }) => !!failure)));
   const scopedGroup = category === 'all' ? undefined : groups[0];
+  const moreBuses = scopedGroup?.kind === 'transport_route' && scopedGroup.bus !== undefined
+    && scopedGroup.bus.totalMatches > scopedGroup.results.filter(({ kind }) => kind === 'bus_route').length;
   const offsets = scrollPositions.current;
   const initialOffset = useMemo(() => ({ x: 0, y: offsets[category] ?? 0 }), [category, offsets]);
   const queryStatus = result?.queryStatus ?? prepared.status;
@@ -134,6 +137,7 @@ export default function SearchScreen() {
 
   function edit(text: string) {
     scrollPositions.current = {};
+    setAdditionalBusRoutes(0);
     setDraft({ text, id: ++sequence.current });
     if (!text.trim()) setCategory('all');
   }
@@ -252,7 +256,12 @@ export default function SearchScreen() {
         ListFooterComponent={scopedGroup?.hasMore ? (
           <View style={styles.listFoot}>
             <AppText variant="detail" tone="muted">{labels.shown(scopedGroup.results.length, scopedGroup.totalMatches)}</AppText>
-            <AppText variant="caption" tone="muted">{labels.refine}</AppText>
+            {moreBuses ? (
+              <Pressable accessibilityRole="button" style={({ pressed }) => [styles.control, pressed && styles.pressed]}
+                onPress={() => setAdditionalBusRoutes((count) => count + busRoutePageSize)}>
+                <AppText variant="detail" tone="primary">{labels.moreBusRoutes}</AppText>
+              </Pressable>
+            ) : <AppText variant="caption" tone="muted">{labels.refine}</AppText>}
           </View>
         ) : undefined}
         keyExtractor={(row) => row.key}

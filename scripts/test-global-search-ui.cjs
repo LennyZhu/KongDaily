@@ -95,7 +95,7 @@ Object.assign(native, {
 const basicUi = Object.fromEntries(['AppText', 'EmptyState', 'Icon', 'Screen'].map((name) => [name, name]));
 const stubs = {
   react, 'react-native': native,
-  'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView' },
+  'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView', useSafeAreaInsets: () => ({ bottom: 0 }) },
   'expo-router': {
     useRouter: () => router,
     useFocusEffect(fn) {
@@ -155,17 +155,17 @@ stubs['@/hkkf-preview'] = ferryPreview;
 const tramFeature = { ...load('tram-feature'), tramFeatureEnabled: false };
 stubs['@/tram-feature'] = tramFeature;
 const SearchScreen = load('app/search').default;
-function render(runEffects = true) {
+function render(runEffects = true, View = SearchScreen) {
   if (!runEffects) {
     hookIndex = 0;
     effects = [];
-    return SearchScreen();
+    return View();
   }
   for (let frame = 0; frame < 12; frame++) {
     dirty = false;
     hookIndex = 0;
     effects = [];
-    const screen = SearchScreen();
+    const screen = View();
     effects.forEach((effect) => effect());
     if (!dirty) return screen;
   }
@@ -854,7 +854,92 @@ async function verify() {
     assert.deepEqual(pushed.at(-1), { pathname: '/tram/[kind]', params: { kind: 'stop', id: '99313' } });
   }
 
-  console.log('PASS: four interactive bilingual entry cards; six transport sources including offline tram and gated HKKF, scoped categories, detail navigation, debounce/return and offline rail under bus failures; facilities and places unchanged');
+  tramFeature.tramFeatureEnabled = false;
+  const airport = reverse.kmbLwb.routes.flatMap(([route, bound, service_type, dest_tc, dest_en], index) => {
+    if (route !== 'A34') return [];
+    const [, orig_tc, orig_en] = fixtureOrigin('kmbLwb', index);
+    return [{ route, bound, service_type, dest_tc, dest_en, orig_tc, orig_en }];
+  });
+  const other = Array.from({ length: 36 }, (_, i) => ({ ...airport[0], route: 'A34' + (100 + i) }));
+  const airportFeed = { ...liveFeeds, kmbLwb: { ...liveFeeds.kmbLwb, fetchedAt: Date.now(),
+    routes: parseBusCatalogue('kmbLwb', { data: [...airport, ...other] }) } };
+  for (locale of ['zh-HK', 'en']) {
+    reset(); cached = airportFeed; stopsTask = undefined;
+    screen = render();
+    input(screen).onChangeText('Ａ３４');
+    screen = await complete();
+    const groups = displayed(screen, 'bus_route');
+    assert.equal(groups.length, 5, 'Uses the existing on-screen preview limit');
+    assert.equal(groups.filter(({ route }) => route.number === 'A34').length, 2);
+    assert.equal(groups.filter(({ route }) => route.number !== 'A34').length, 3);
+    const row = list(screen).data.find(({ result }) => result?.route?.id === 'KMB-LWB:A34:O:1');
+    const label = pressRow(row).props.accessibilityLabel;
+    assert.match(label, locale === 'en' ? /To AIRPORT/ : /往機場/);
+    assert.doesNotMatch(label, /Service type|服務類型/i);
+    const heading = list(screen).data.find(({ kind }) => kind === 'transport_route');
+    tapText(list(screen).renderItem({ item: heading }), labels().search.viewAllFor(labels().search.groups.transport_route));
+    screen = render();
+    const firstPage = displayed(screen, 'bus_route').map(({ key }) => key);
+    assert.equal(firstPage.length, 30);
+    tapText(list(screen).ListFooterComponent, labels().search.moreBusRoutes);
+    screen = render();
+    const all = displayed(screen, 'bus_route');
+    assert.equal(all.length, 38);
+    assert.deepEqual(all.slice(0, 30).map(({ key }) => key), firstPage);
+    assert.equal(new Set(all.map(({ key }) => key)).size, 38);
+    assert(!list(screen).ListFooterComponent);
+
+    input(screen).onChangeText(locale === 'en' ? 'Siu Hong Road' : '兆康路');
+    screen = await complete();
+    const short = list(screen).data.find(({ result }) => result?.route?.number === 'A34');
+    const shortAction = pressRow(short);
+    assert.match(shortAction.props.accessibilityLabel, locale === 'en' ? /Siu Hong Road/i : /兆康路/);
+    assert.deepEqual(short.result.matchedRoutes.map(({ serviceType }) => serviceType), ['2', '4']);
+    assert.equal(short.result.group.members.length, 4);
+    assert.equal(short.key, row.key, 'Same display identity for normal and special matches');
+    shortAction.props.onPress();
+    assert.deepEqual(pushed.at(-1), { pathname: '/bus/route', params: { routeId: 'KMB-LWB:A34:O:2' } });
+    blur(); blur = focusEffect(); advance(16);
+    screen = render();
+    assert.equal(input(screen).value, locale === 'en' ? 'Siu Hong Road' : '兆康路');
+    assert(hasCopy(screen, labels().search.backToAll));
+  }
+
+  reset();
+  const exactHistory = { history_key: 'route:KMB-LWB:A34:O:4', query: 'A34', route_id: 'KMB-LWB:A34:O:4' };
+  const remembered = [];
+  repo.readBusHistory = async () => [exactHistory];
+  repo.rememberBusSearch = async (query, route) => remembered.push([query, route.id]);
+  const BusScreen = load('app/bus').default;
+  const busPage = () => render(true, BusScreen);
+  const hero = (screen) => nodes(list(screen).ListHeaderComponent).find(({ type }) => type.name === 'BusHero');
+  screen = busPage();
+  await new Promise(setImmediate);
+  screen = busPage();
+  hero(screen).props.onChange('A34');
+  screen = busPage();
+  const busList = list(screen);
+  assert.equal(busList.data.filter(({ route }) => route.number === 'A34').length, 2);
+  assert(hasCopy(busList.ListHeaderComponent, labels().bus.resultCount(38)));
+  hero(screen).props.onChange('Siu Hong Road');
+  screen = busPage();
+  const special = list(screen).data.find(({ route }) => route.number === 'A34');
+  const specialRow = list(screen).renderItem({ item: special });
+  assert(hasCopy(specialRow, 'A34'));
+  specialRow.props.onPress();
+  assert.deepEqual(pushed.at(-1), { pathname: '/bus/route', params: { routeId: 'KMB-LWB:A34:O:2' } });
+  await new Promise(setImmediate);
+  assert.deepEqual(remembered.at(-1), ['A34', 'KMB-LWB:A34:O:2']);
+  hero(screen).props.onChange('');
+  screen = busPage();
+  const landing = nodes(list(screen).ListHeaderComponent).find(({ type }) => type.name === 'BusLanding');
+  assert(landing.props.history.includes(exactHistory));
+  landing.props.onRecent(exactHistory);
+  assert.deepEqual(pushed.at(-1), { pathname: '/bus/route', params: { routeId: 'KMB-LWB:A34:O:4' } });
+  await new Promise(setImmediate);
+  assert.deepEqual(remembered.at(-1), ['A34', 'KMB-LWB:A34:O:4']);
+
+  console.log('PASS: bilingual global and dedicated bus results, grouped pagination and exact history/navigation; existing transport, facility and place results');
 }
 
 verify().catch((error) => { console.error(error); process.exitCode = 1; }).finally(reset);

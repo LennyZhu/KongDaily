@@ -1,5 +1,6 @@
 import { isBusFeedFresh, type BusFeed, type BusFeedFailure, type BusFeeds } from '@/bus-data';
-import { busRouteSearchNames, busSources, compareBusRoutes, matchBusRoutes, normalizeBusQuery, type BusRoute, type BusSource, type RouteName } from '@/bus-routes';
+import { groupBusRouteMatches, indexBusRouteGroups, searchGroupedBusRoutes, type BusRouteMatch } from '@/bus-route-groups';
+import { busRouteSearchNames, busSources, compareBusRoutes, normalizeBusQuery, type BusRoute, type BusSource, type RouteName } from '@/bus-routes';
 import { getExplorePlaces, type ExplorePlace } from '@/explore-places';
 import { facilityFavoriteKey, resolveFacilityIdentity, type FacilityFavoriteIdentity } from '@/facility-identity';
 import { facilityType, nearbyFacilities, type Facility } from '@/facilities';
@@ -21,9 +22,10 @@ export type GlobalSearchKind = (typeof globalSearchKinds)[number];
 export type GlobalSearchCategory = 'all' | GlobalSearchKind;
 export const globalSearchMaxLength = 80;
 const previewLimit = 8;
-const categoryLimits = { bus_route: 30, bus_stop: 30, facility: 15, explore_place: 8, transport_route: 30, transport_stop: 30 };
+export const busRoutePageSize = 30;
+const categoryLimits = { bus_route: busRoutePageSize, bus_stop: 30, facility: 15, explore_place: 8, transport_route: 30, transport_stop: 30 };
 
-export type BusRouteSearchResult = { kind: 'bus_route'; key: string; route: BusRoute };
+export type BusRouteSearchResult = BusRouteMatch & { kind: 'bus_route' };
 export type BusStopSearchResult = {
   kind: 'bus_stop';
   key: string;
@@ -88,6 +90,7 @@ export type GlobalSearchOptions = {
   ferry?: HkkfSearchState;
   requestId?: number;
   now?: number;
+  additionalBusRoutes?: number;
 };
 
 type SearchTerms = SearchQuery & { routeNumber: string; matchNames: boolean; matchRouteNames: boolean };
@@ -162,23 +165,26 @@ function sourceState(catalogue: CatalogueState | undefined, source: BusSource, n
   return { status: catalogue?.loading ? 'loading' : 'not_loaded' };
 }
 
-let cachedRoutes: { lists: (BusFeed['routes'] | undefined)[]; index: IndexedResult<BusRouteSearchResult>[] } | undefined;
-function busRouteIndex(feeds: BusFeeds) {
-  const lists = busSources.map((source) => feeds[source]?.routes);
+let cachedRoutes: {
+  lists: (BusFeed['routes'] | undefined)[];
+  routes: BusRoute[];
+  groups: ReturnType<typeof indexBusRouteGroups>;
+  index?: IndexedResult<BusRoute>[];
+} | undefined;
+
+function busRouteCatalogue(feeds?: BusFeeds) {
+  const lists = busSources.map((source) => feeds?.[source]?.routes);
   const cache = cachedRoutes;
-  if (cache && lists.every((routes, i) => routes === cache.lists[i])) return cache.index;
+  if (cache && lists.every((routes, i) => routes === cache.lists[i])) return cache;
 
   const routes = lists.flatMap((list) => list ?? []).sort(compareBusRoutes);
-  const index = routes.map((route) => indexResult<BusRouteSearchResult>(
-    { kind: 'bus_route', key: `bus_route:${route.id}`, route }, busRouteSearchNames(route), [],
-  ));
-  cachedRoutes = { lists, index };
-  return index;
+  cachedRoutes = { lists, routes, groups: indexBusRouteGroups(routes) };
+  return cachedRoutes;
 }
 
-function matchRoute(entry: IndexedResult<BusRouteSearchResult>, terms: SearchTerms): MatchRank | undefined {
+function matchRoute(entry: IndexedResult<BusRoute>, terms: SearchTerms): MatchRank | undefined {
   const { routeNumber } = terms;
-  const number = entry.result.route.number;
+  const number = entry.result.number;
   if (number === routeNumber) return 0;
   // Number-like queries keep the route code semantics of the dedicated bus search.
   const nameRank = terms.matchRouteNames ? matchText(entry, terms) : undefined;
@@ -187,7 +193,25 @@ function matchRoute(entry: IndexedResult<BusRouteSearchResult>, terms: SearchTer
   return nameRank;
 }
 
-export function searchBusRoutes(query: PreparedSearch, catalogue?: CatalogueState, scope: SearchScope = 'category', now = Date.now()): RouteSearchGroup {
+function searchBusRoutePage(feeds: BusFeeds, terms: SearchTerms, limit: number): ResultPage<BusRouteSearchResult> {
+  const catalogue = busRouteCatalogue(feeds);
+  const index = catalogue.index ??= catalogue.routes.map((route) => indexResult(route, busRouteSearchNames(route), []));
+  const ranked: BusRoute[][] = [[], [], [], [], []];
+  for (const entry of index) {
+    const rank = matchRoute(entry, terms);
+    if (rank !== undefined) ranked[rank].push(entry.result);
+  }
+  const grouped = groupBusRouteMatches(catalogue.groups, ranked.flat());
+  const results = grouped.slice(0, limit).map(toBusRouteResult);
+  return { results, totalMatches: grouped.length, hasMore: grouped.length > results.length };
+}
+
+function toBusRouteResult(match: BusRouteMatch): BusRouteSearchResult {
+  return { kind: 'bus_route', ...match };
+}
+
+export function searchBusRoutes(query: PreparedSearch, catalogue?: CatalogueState, scope: SearchScope = 'category',
+  now = Date.now(), additionalResults = 0): RouteSearchGroup {
   const sources = {
     kmbLwb: sourceState(catalogue, 'kmbLwb', now),
     citybus: sourceState(catalogue, 'citybus', now),
@@ -201,7 +225,7 @@ export function searchBusRoutes(query: PreparedSearch, catalogue?: CatalogueStat
   else if (states.some((state) => state.status === 'loading')) status = 'loading';
   else if (states.some((state) => state.status === 'failed')) status = 'failed';
   const matches = query.status === 'ready' && catalogue && ready
-    ? page(busRouteIndex(catalogue.feeds), query.terms, limitFor('bus_route', scope), matchRoute)
+    ? searchBusRoutePage(catalogue.feeds, query.terms, limitFor('bus_route', scope) + additionalResults)
     : emptyPage();
   return { kind: 'bus_route', status, sources, ...matches };
 }
@@ -307,18 +331,20 @@ function combineTransportPages<Result>(pages: readonly ResultPage<Result>[], lim
   return { results, totalMatches, hasMore: totalMatches > results.length };
 }
 
-export function searchTransport(input: string, { busCatalogue, busStops, gmb, ferry, now, mode, scope = 'category', surface = 'global' }: {
+export function searchTransport(input: string, { busCatalogue, busStops, gmb, ferry, now, mode, scope = 'category',
+  surface = 'global', additionalBusRoutes = 0 }: {
   busCatalogue?: CatalogueState; busStops?: GlobalBusStopsState; gmb?: GmbSearchState; ferry?: HkkfSearchState; now?: number; mode?: TransportMode;
-  scope?: SearchScope; surface?: 'global' | 'transport';
+  scope?: SearchScope; surface?: 'global' | 'transport'; additionalBusRoutes?: number;
 } = {}): { routes: TransportRouteGroup; stops: TransportStopGroup } {
   const query = prepareGlobalSearchQuery(input);
   const includeBus = mode === undefined || mode === 'bus';
   const baseRoutes = searchBusRoutes(surface === 'transport' ? { status: 'empty', text: '' } : query,
-    includeBus ? busCatalogue : undefined, scope, now);
+    includeBus ? busCatalogue : undefined, scope, now, additionalBusRoutes);
   // The dedicated transport surface retains its established substring bus-route rule.
-  const busMatches = surface === 'transport' && includeBus && query.status === 'ready'
-    ? matchBusRoutes(busSources.flatMap((source) => busCatalogue?.feeds[source]?.routes ?? []), input)
-      .map((route): BusRouteSearchResult => ({ kind: 'bus_route', key: `bus_route:${route.id}`, route })) : undefined;
+  const transportCatalogue = surface === 'transport' && includeBus && query.status === 'ready'
+    ? busRouteCatalogue(busCatalogue?.feeds) : undefined;
+  const busMatches = transportCatalogue
+    ? searchGroupedBusRoutes(transportCatalogue.routes, input, transportCatalogue.groups).map(toBusRouteResult) : undefined;
   const context: TransportContext = {
     query, busRoutes: busMatches ? { ...baseRoutes, results: busMatches, totalMatches: busMatches.length, hasMore: false } : baseRoutes,
     busStops: searchBusStops(query, includeBus ? busStops : undefined, scope), gmb, ferry, browseFerry: mode === 'ferry' && surface === 'transport',
@@ -336,9 +362,17 @@ export function searchTransport(input: string, { busCatalogue, busStops, gmb, fe
   const sourceIncomplete = [gmbStatus, ferryStatus].some((value) => value && value !== 'ready');
   const routeStatus = mode === 'ferry' ? ferryStatus ?? 'ready' : mode === 'minibus' ? gmbStatus ?? 'ready'
     : sourceIncomplete ? 'partial' : status(context.busRoutes.status);
+  const routes = combineTransportPages(pages.map((page) => page.routes),
+    surface === 'transport' ? Infinity : limitFor('transport_route', scope));
+  if (additionalBusRoutes > 0 && surface === 'global' && scope === 'category') {
+    // Preserve the initial mixed page and extend only the bus portion of the list.
+    const shown = new Set(routes.results.map(({ key }) => key));
+    routes.results.push(...context.busRoutes.results.filter(({ key }) => !shown.has(key)).slice(0, additionalBusRoutes));
+    routes.hasMore = routes.totalMatches > routes.results.length;
+  }
   return {
     routes: { kind: 'transport_route', status: routeStatus, bus: includeBus ? context.busRoutes : undefined,
-      ...combineTransportPages(pages.map(({ routes }) => routes), surface === 'transport' ? Infinity : limitFor('transport_route', scope)) },
+      ...routes },
     stops: { kind: 'transport_stop', status: status(context.busStops.status), bus: includeBus ? context.busStops : undefined,
       ...combineTransportPages(pages.map(({ stops }) => stops), surface === 'transport' ? Infinity : limitFor('transport_stop', scope)) },
   };
@@ -393,12 +427,14 @@ export function searchExplorePlaces(query: PreparedSearch, scope: SearchScope = 
   return { kind: 'explore_place', status: 'ready', ...matches };
 }
 
-export function searchGlobal(input: string, { category = 'all', busCatalogue, busStops, gmb, ferry, requestId, now }: GlobalSearchOptions = {}) {
+export function searchGlobal(input: string, { category = 'all', busCatalogue, busStops, gmb, ferry, requestId, now,
+  additionalBusRoutes }: GlobalSearchOptions = {}) {
   const prepared = prepareGlobalSearchQuery(input);
   const query: PreparedSearch = category !== 'all' && category !== 'transport_route' && prepared.status === 'ready' && !prepared.terms.matchNames
     ? { status: 'too_short', text: prepared.text } : prepared;
   const scope = category === 'all' ? 'preview' : 'category';
-  const transport = searchTransport(query.status === 'ready' ? input : '', { busCatalogue, busStops, gmb, ferry, now, scope });
+  const transport = searchTransport(query.status === 'ready' ? input : '', { busCatalogue, busStops, gmb, ferry, now, scope,
+    additionalBusRoutes: category === 'transport_route' ? additionalBusRoutes : undefined });
   const searches: Record<GlobalSearchKind, () => GlobalSearchGroup> = {
     transport_route: () => transport.routes,
     transport_stop: () => transport.stops,

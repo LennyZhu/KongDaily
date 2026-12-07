@@ -488,8 +488,8 @@ const tick = () => new Promise(setImmediate);
 function sequence(identity, name) {
   return [routeStopKey(identity), { loading: false, snapshot: { stops: [{ id: name, seq: 1, name: { zh: name, en: name } }] } }];
 }
-async function openRoute(route, routes, fromSearch = true) {
-  params = searchResultDestination(routeResult(route)).href.params;
+async function openRoute(route, routes, fromSearch = true, result = routeResult(route)) {
+  params = searchResultDestination(result).href.params;
   destinationStack = push(fromSearch ? search : push(tab, '/bus'), { pathname: '/bus/route', params });
   const loaderNode = render(load('app/bus/route').default).tree;
   assert.equal(loaderNode.props.fromSearch, fromSearch);
@@ -535,6 +535,24 @@ async function testRouteSelection() {
   sequences = Object.fromEntries([sequence({ source: 'nlb', number: 'B2', routeId: '37' }, 'Official variant 37')]);
   const island = await openRoute(nlb, [nlb]);
   assert.equal(find(render(island.type, island.props).tree, 'TimelineRow').props.name, 'Official variant 37');
+
+  const packed = require('../assets/data/nearby-stop-routes.json').sources.kmbLwb.routes;
+  const airport = parseBusCatalogue('kmbLwb', { data: packed.filter(([number]) => number === 'A34')
+    .map(([route, bound, service_type, dest_tc, dest_en]) => ({
+      route, bound, service_type, dest_tc, dest_en, orig_tc: bound === 'O' && ['2', '4'].includes(service_type) ? '兆康路' : '起點',
+    })) });
+  const { indexBusRouteGroups, searchGroupedBusRoutes } = load('bus-route-groups');
+  const [result] = searchGroupedBusRoutes(airport, '兆康路', indexBusRouteGroups(airport));
+  assert.equal(result.route.id, 'KMB-LWB:A34:O:2');
+  assert.notEqual(result.key, result.route.id);
+  sequences = Object.fromEntries([
+    sequence({ source: 'kmbLwb', number: 'A34', direction: 'outbound', serviceType: '1' }, 'Regular service'),
+    sequence({ source: 'kmbLwb', number: 'A34', direction: 'outbound', serviceType: '2' }, 'Siu Hong Road'),
+    sequence({ source: 'kmbLwb', number: 'A34', direction: 'inbound', serviceType: '2' }, 'Airport return'),
+  ]);
+  const matched = await openRoute(result.route, airport, true, { kind: 'bus_route', ...result });
+  assert.deepEqual(params, { routeId: 'KMB-LWB:A34:O:2' });
+  assert.equal(find(render(matched.type, matched.props).tree, 'TimelineRow').props.name, 'Siu Hong Road');
 }
 
 async function testStationWithoutRoute() {

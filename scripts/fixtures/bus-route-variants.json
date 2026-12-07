@@ -1,0 +1,238 @@
+{
+  "source": "FB-06A retained official route catalogue 2026-12-07T17:59:44+08:00",
+  "kmbLwb": {
+    "data": [
+      {
+        "route": "10",
+        "bound": "O",
+        "service_type": "1",
+        "orig_en": "CHOI WAN",
+        "orig_tc": "彩雲",
+        "orig_sc": "彩云",
+        "dest_en": "TAI KOK TSUI (CIRCULAR)",
+        "dest_tc": "大角咀(循環線)",
+        "dest_sc": "大角咀(循环线)"
+      },
+      {
+        "route": "37",
+        "bound": "O",
+        "service_type": "1",
+        "orig_en": "OLYMPIC STATION",
+        "orig_tc": "奧運站",
+        "orig_sc": "奥运站",
+        "dest_en": "KWAI SHING (CENTRAL)",
+        "dest_tc": "葵盛(中)",
+        "dest_sc": "葵盛(中)"
+      },
+      {
+        "route": "37",
+        "bound": "O",
+        "service_type": "2",
+        "orig_en": "OLYMPIC STATION",
+        "orig_tc": "奧運站",
+        "orig_sc": "奥运站",
+        "dest_en": "KWAI SHING (CENTRAL)",
+        "dest_tc": "葵盛(中)",
+        "dest_sc": "葵盛(中)"
+      },
+      {
+        "route": "37",
+        "bound": "I",
+        "service_type": "1",
+        "orig_en": "KWAI SHING (CENTRAL)",
+        "orig_tc": "葵盛(中)",
+        "orig_sc": "葵盛(中)",
+        "dest_en": "OLYMPIC STATION",
+        "dest_tc": "奧運站",
+        "dest_sc": "奥运站"
+      },
+      {
+        "route": "78A",
+        "bound": "O",
+        "service_type": "1",
+        "orig_en": "QUEEN'S HILL",
+        "orig_tc": "皇后山",
+        "orig_sc": "皇后山",
+        "dest_en": "FANLING STATION (CIRCULAR)",
+        "dest_tc": "粉嶺站 (循環線)",
+        "dest_sc": "粉岭站 (循环线)"
+      },
+      {
+        "route": "78A",
+        "bound": "O",
+        "service_type": "3",
+        "orig_en": "QUEEN'S HILL",
+        "orig_tc": "皇后山",
+        "orig_sc": "皇后山",
+        "dest_en": "FANLING STATION (CIRCULAR)",
+        "dest_tc": "粉嶺站 (循環線) [不經山麗]",
+        "dest_sc": "粉岭站 (循环线) [不经山丽]"
+      },
+      {
+        "route": "78A",
+        "bound": "O",
+        "service_type": "4",
+        "orig_en": "QUEEN'S HILL",
+        "orig_tc": "皇后山",
+        "orig_sc": "皇后山",
+        "dest_en": "FANLING STATION",
+        "dest_tc": "只往粉嶺名都",
+        "dest_sc": "只往粉岭名都"
+      },
+      {
+        "route": "78A",
+        "bound": "O",
+        "service_type": "5",
+        "orig_en": "SHAN LAI CRT",
+        "orig_tc": "山麗苑",
+        "orig_sc": "山丽苑",
+        "dest_en": "FANLING STATION",
+        "dest_tc": "只往粉嶺名都",
+        "dest_sc": "只往粉岭名都"
+      },
+      {
+        "route": "78A",
+        "bound": "O",
+        "service_type": "6",
+        "orig_en": "FANLING CTR",
+        "orig_tc": "粉嶺中心",
+        "orig_sc": "粉岭中心",
+        "dest_en": "QUEEN'S HILL",
+        "dest_tc": "皇后山",
+        "dest_sc": "皇后山"
+      },
+      {
+        "route": "101",
+        "bound": "O",
+        "service_type": "1",
+        "orig_en": "KWUN TONG (YUE MAN SQUARE)",
+        "orig_tc": "觀塘(裕民坊)",
+        "orig_sc": "观塘(裕民坊)",
+        "dest_en": "KENNEDY TOWN",
+        "dest_tc": "堅尼地城",
+        "dest_sc": "坚尼地城"
+      },
+      {
+        "route": "101",
+        "bound": "O",
+        "service_type": "2",
+        "orig_en": "KWUN TONG (YUE MAN SQUARE)",
+        "orig_tc": "觀塘(裕民坊)",
+        "orig_sc": "观塘(裕民坊)",
+        "dest_en": "DES VOEUX RD CENTRAL",
+        "dest_tc": "德輔道中",
+        "dest_sc": "德辅道中"
+      },
+      {
+        "route": "101",
+        "bound": "O",
+        "service_type": "3",
+        "orig_en": "KWUN TONG (YUE MAN SQUARE)",
+        "orig_tc": "觀塘(裕民坊)",
+        "orig_sc": "观塘(裕民坊)",
+        "dest_en": "BELCHER'S STREET",
+        "dest_tc": "卑路乍街",
+        "dest_sc": "卑路乍街"
+      },
+      {
+        "route": "101",
+        "bound": "O",
+        "service_type": "9",
+        "orig_en": "MOK CHEONG STREET",
+        "orig_tc": "木廠街",
+        "orig_sc": "木厂街",
+        "dest_en": "KENNEDY TOWN",
+        "dest_tc": "堅尼地城",
+        "dest_sc": "坚尼地城"
+      },
+      {
+        "route": "101",
+        "bound": "I",
+        "service_type": "1",
+        "orig_en": "KENNEDY TOWN",
+        "orig_tc": "堅尼地城",
+        "orig_sc": "坚尼地城",
+        "dest_en": "KWUN TONG (YUE MAN SQUARE)",
+        "dest_tc": "觀塘(裕民坊)",
+        "dest_sc": "观塘(裕民坊)"
+      },
+      {
+        "route": "101",
+        "bound": "I",
+        "service_type": "2",
+        "orig_en": "DES VOEUX RD CENTRAL",
+        "orig_tc": "德輔道中",
+        "orig_sc": "德辅道中",
+        "dest_en": "KWUN TONG (YUE MAN SQUARE)",
+        "dest_tc": "觀塘(裕民坊)",
+        "dest_sc": "观塘(裕民坊)"
+      },
+      {
+        "route": "A34",
+        "bound": "O",
+        "service_type": "1",
+        "orig_en": "HUNG SHUI KIU (HUNG YUEN ROAD)",
+        "orig_tc": "洪水橋(洪元路)",
+        "orig_sc": "洪水桥(洪元路)",
+        "dest_en": "AIRPORT (GROUND TRANSPORTATION CENTRE)",
+        "dest_tc": "機場(地面運輸中心)",
+        "dest_sc": "机场(地面运输中心)"
+      },
+      {
+        "route": "A34",
+        "bound": "O",
+        "service_type": "2",
+        "orig_en": "Siu Hong Road",
+        "orig_tc": "兆康路",
+        "orig_sc": "兆康路",
+        "dest_en": "AIRPORT (GROUND TRANSPORTATION CENTRE)",
+        "dest_tc": "機場(地面運輸中心)",
+        "dest_sc": "机场(地面运输中心)"
+      },
+      {
+        "route": "A34",
+        "bound": "O",
+        "service_type": "3",
+        "orig_en": "HUNG SHUI KIU (HUNG YUEN ROAD)",
+        "orig_tc": "洪水橋(洪元路)",
+        "orig_sc": "洪水桥(洪元路)",
+        "dest_en": "AIRPORT (GROUND TRANSPORTATION CENTRE)",
+        "dest_tc": "機場(地面運輸中心)",
+        "dest_sc": "机场(地面运输中心)"
+      },
+      {
+        "route": "A34",
+        "bound": "O",
+        "service_type": "4",
+        "orig_en": "Siu Hong Road",
+        "orig_tc": "兆康路",
+        "orig_sc": "兆康路",
+        "dest_en": "AIRPORT (GROUND TRANSPORTATION CENTRE)",
+        "dest_tc": "機場(地面運輸中心)",
+        "dest_sc": "机场(地面运输中心)"
+      },
+      {
+        "route": "A34",
+        "bound": "I",
+        "service_type": "1",
+        "orig_en": "AIRPORT (GROUND TRANSPORTATION CENTRE)",
+        "orig_tc": "機場(地面運輸中心)",
+        "orig_sc": "机场(地面运输中心)",
+        "dest_en": "HUNG SHUI KIU (HUNG YUEN ROAD)",
+        "dest_tc": "洪水橋(洪元路)",
+        "dest_sc": "洪水桥(洪元路)"
+      },
+      {
+        "route": "A34",
+        "bound": "I",
+        "service_type": "2",
+        "orig_en": "AIRPORT (GROUND TRANSPORTATION CENTRE)",
+        "orig_tc": "機場(地面運輸中心)",
+        "orig_sc": "机场(地面运输中心)",
+        "dest_en": "HUNG SHUI KIU (HUNG YUEN ROAD)",
+        "dest_tc": "洪水橋(洪元路)",
+        "dest_sc": "洪水桥(洪元路)"
+      }
+    ]
+  }
+}

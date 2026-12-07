@@ -33,7 +33,8 @@ const blocked = { granted: false, canAskAgain: false };
 function mount(t, {
   failExternalLink = false,
   permission = granted, servicesEnabled = true, appState = 'active', locale = 'zh-HK', transport = false,
-  lastKnownPosition = null, initialRadius = 500, intent, delayCatalogue = false, offlineCatalogue = false, failBusNearby = false, mtrDetail, lightRailDetail, gmbDetail,
+  lastKnownPosition = null, initialRadius = 500, intent, delayCatalogue = false, offlineCatalogue = false, extraKmbRoutes = [],
+  failBusNearby = false, nearbyEtaRecord, mtrDetail, lightRailDetail, gmbDetail,
   ferryPreview = false, development = ferryPreview, ferryDetail, ferryNow = Date.parse('2026-11-23T00:01:00+08:00'), ferryResponse, tramDetail, tramEnabled = false, tramEtaEnabled = false, tramEtaResponse, tramEtaNow = Date.parse('2026-12-01T15:12:20.994Z'), unavailableTram = false, tramStatuses, tramNoBoarding = false, failTramNearby = false, tramSaved = new Map(),
 } = {}) {
   const events = new EventEmitter();
@@ -64,6 +65,7 @@ function mount(t, {
   let stationServicesTree;
   let mtrServicesTree;
   let etaRoutes;
+  let visibleBusIds = [];
   let etaNow = 0;
   const ferryStartedAt = ferryNow;
   const ferrySaved = new Map();
@@ -139,7 +141,7 @@ function mount(t, {
     },
   };
   const native = Object.fromEntries(['ActivityIndicator', 'FlatList', 'Pressable', 'ScrollView', 'TextInput', 'View'].map((name) => [name, name]));
-  const setVisible = () => {};
+  const setVisible = (ids) => { visibleBusIds = ids; };
   const savedGmb = new Map();
   const mocks = {
     react,
@@ -244,7 +246,8 @@ function mount(t, {
     },
     '@/nearby-stop-eta-hooks': { useStationEta(routes) {
       etaRoutes = routes;
-      return { records: {}, rateLimits: {}, now: etaNow, setVisible };
+      const records = nearbyEtaRecord ? Object.fromEntries(routes.map(route => [route.id, nearbyEtaRecord(route)])) : {};
+      return { records, rateLimits: {}, now: etaNow, setVisible };
     } },
   };
   const modules = new Map();
@@ -340,10 +343,10 @@ function mount(t, {
 
   const { parseBusCatalogue } = source('bus-routes');
   const catalogueRoutes = {
-    kmbLwb: parseBusCatalogue('kmbLwb', { data: [1, 3].map((variant) => ({
+    kmbLwb: parseBusCatalogue('kmbLwb', { data: [...[1, 3].map((variant) => ({
       route: '268X', bound: 'O', service_type: variant, orig_tc: '洪水橋', orig_en: 'Hung Shui Kiu',
       dest_tc: '高鐵(西九龍站)', dest_en: 'High Speed Rail West Kowloon Station',
-    })) }),
+    })), ...extraKmbRoutes] }),
     citybus: parseBusCatalogue('citybus', { data: [{
       co: 'CTB', route: '23', orig_tc: '蒲飛路', orig_en: 'Pokfield Road', dest_tc: '北角碼頭', dest_en: 'North Point Ferry Pier',
     }] }),
@@ -577,6 +580,8 @@ function mount(t, {
     nearbyRail: () => source('nearby-railway'),
     nearbyGmb: () => source('nearby-gmb'),
     nearbyBus: () => source('nearby-bus-data'),
+    nearbyBusGroups: () => source('nearby-bus-groups'),
+    busStops: () => source('nearby-stop-routes'),
     nearbyFerry: () => source('nearby-hkkf'),
     nearbyTram: () => source('nearby-tram'),
     recoverTramNearby() { failTramNearby = false; },
@@ -600,6 +605,19 @@ function mount(t, {
     modeScroller: () => elements(modePickerTree).find(({ type }) => type === 'ScrollView').props,
     unavailableTitle: () => elements(tree.props.ListEmptyComponent).find(({ type }) => type === 'EmptyState')?.props.title,
     etaRoutes: () => etaRoutes,
+    visibleBusIds: () => visibleBusIds,
+    async renderBusFragment(node) {
+      let result;
+      const before = effects;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        effects = [];
+        result = renderDetail(node, 'bus-fragment', new Set());
+        effects.forEach(run => run());
+        await new Promise(setImmediate);
+      }
+      effects = before;
+      return elements(result, false);
+    },
     attachList, showRows, paint,
     tickEta() { etaNow += 1000; dirty = true; },
     rows: () => tree.props.data,
@@ -953,7 +971,7 @@ for (const locale of ['zh-HK', 'en']) {
     assert.equal(page.etaRoutes().length, allRoutes.filter((row) => 'route' in row).length);
     page.searchInput().onChangeText('B2');
     await page.settle();
-    assert.deepEqual(page.rows().map((route) => route.number), ['B2', 'B2P']);
+    assert.deepEqual(page.rows().map(({ route }) => route.number), ['B2', 'B2P']);
     assert.equal(page.requests.length, 1);
     assert.equal(page.queries.length, 2);
     page.press(page.busCopy.clearInput);
@@ -1142,8 +1160,8 @@ test('inline search reuses catalogue identities, ranks results, and restores the
   await page.settle();
   assert.equal(page.searchInput().value, '268X');
   assert.equal(page.searchInput().placeholder, copy.searchBuses);
-  assert.deepEqual(page.rows(), catalogueRoutes.kmbLwb);
-  assert.deepEqual(page.rows().map((route) => route.serviceType), ['1', '3']);
+  assert.deepEqual(page.rows().map(({ route }) => route), catalogueRoutes.kmbLwb);
+  assert.deepEqual(page.rows().map(({ route }) => route.serviceType), ['1', '3']);
   assert.ok(page.shows(copy.busResults));
   assert.deepEqual(page.etaRoutes(), []);
 
@@ -1151,7 +1169,7 @@ test('inline search reuses catalogue identities, ranks results, and restores the
   await page.settle();
   page.searchInput().onChangeText(' ｂ２ ');
   await page.settle();
-  assert.deepEqual(page.rows().map((route) => route.number), ['B2', 'B2P']);
+  assert.deepEqual(page.rows().map(({ route }) => route.number), ['B2', 'B2P']);
   const row = page.renderFirstRow();
   assert.equal(row.type.name, 'BusRouteRow');
   const searchList = page.list().key;
@@ -1164,7 +1182,7 @@ test('inline search reuses catalogue identities, ranks results, and restores the
   page.focus(true);
   await page.settle();
   assert.equal(page.searchInput().value, ' ｂ２ ');
-  assert.deepEqual(page.rows().map((route) => route.number), ['B2', 'B2P']);
+  assert.deepEqual(page.rows().map(({ route }) => route.number), ['B2', 'B2P']);
   assert.equal(page.list().key, searchList);
   page.paint();
   assert.deepEqual(searchScrolls, []);
@@ -1172,7 +1190,7 @@ test('inline search reuses catalogue identities, ranks results, and restores the
   for (const query of ['north point ferry pier', '北角碼頭']) {
     page.searchInput().onChangeText(query);
     await page.settle();
-    assert.deepEqual(page.rows(), catalogueRoutes.citybus);
+    assert.deepEqual(page.rows().map(({ route }) => route), catalogueRoutes.citybus);
   }
   page.searchInput().onChangeText('invalid route query');
   await page.settle();
@@ -1817,7 +1835,7 @@ test('All search separates Bus, MTR and Light Rail identities and restores nearb
   assert.deepEqual(page.rows().map(({ kind, id }) => [kind, id]), [['mtr-station', 'YUL'], ['light-rail-stop', '600']]);
   page.finishCatalogue();
   await page.settle();
-  const busRow = page.rows().findIndex(({ number }) => number === 'B2');
+  const busRow = page.rows().findIndex(({ kind, route }) => kind === 'bus_route' && route.number === 'B2');
   const mtrRow = page.rows().findIndex(({ id }) => id === 'YUL');
   const lightRailRow = page.rows().findIndex(({ kind, id }) => kind === 'light-rail-stop' && id === '600');
   assert.ok(busRow >= 0 && mtrRow > busRow && lightRailRow > mtrRow);
@@ -1840,6 +1858,34 @@ test('All search separates Bus, MTR and Light Rail identities and restores nearb
   assert.deepEqual(page.rows(), nearby);
   assert.equal(page.requests.length, 1);
   assert.equal(page.catalogueReads(), 1);
+});
+
+test('FB-06B transport text search groups A34 and opens the matched version without a nearby ETA', async (t) => {
+  const packed = require('../assets/data/nearby-stop-routes.json').sources.kmbLwb.routes;
+  const extraKmbRoutes = packed.filter(([number]) => number === 'A34').map(([route, bound, service_type, dest_tc, dest_en]) => ({
+    route, bound, service_type, dest_tc, dest_en,
+    orig_tc: bound === 'O' && ['2', '4'].includes(service_type) ? '兆康路' : '起點',
+  }));
+  const page = mount(t, { transport: true, permission: blocked, extraKmbRoutes });
+  await page.settle();
+  page.searchInput().onChangeText('A34');
+  await page.settle();
+  const groups = page.rows().filter(({ kind }) => kind === 'bus_route');
+  assert.equal(groups.length, 2);
+  const towardsAirport = groups.find(({ route }) => route.direction === 'outbound');
+  assert.equal(towardsAirport.group.members.length, 4);
+  page.searchInput().onChangeText('兆康路');
+  await page.settle();
+  const index = page.rows().findIndex(({ kind }) => kind === 'bus_route');
+  const row = page.rows()[index];
+  assert.equal(row.key, towardsAirport.key);
+  assert.deepEqual(row.matchedRoutes.map(({ serviceType }) => serviceType), ['2', '4']);
+  assert.deepEqual(page.list().props.keyExtractor(row), row.key);
+  page.showRows([index], 0);
+  page.openResult(index);
+  assert.deepEqual(page.routes.at(-1), { pathname: '/bus/route', params: { routeId: 'KMB-LWB:A34:O:2' } });
+  assert.equal(page.requests.length, 0);
+  assert.deepEqual(page.etaRoutes(), []);
 });
 
 test('All search keeps both offline rail sources if the bus catalogue fails', async (t) => {
@@ -2299,7 +2345,7 @@ test('transport reuses the existing offline bus-stop search adapter and existing
   const page = mount(t, { transport: true, permission: blocked });
   await page.settle();
   page.searchInput().onChangeText('北角碼頭'); await page.settle(); await page.waitStopSearch();
-  assert(page.rows().some((row) => 'number' in row), 'Existing route search remains available');
+  assert(page.rows().some(({ kind }) => kind === 'bus_route'), 'Existing route search remains available');
   const index = page.rows().findIndex(({ kind }) => kind === 'bus_stop');
   assert(index >= 0);
   const stop = page.rows()[index];
@@ -3598,7 +3644,9 @@ test('Production static All merges the full eligible six-provider union across r
       const distances=rows.map(allTransitDistance);
       assert.ok(distances.every((d,i)=>d<=radius&&(!i||d>=distances[i-1])));
       assert.equal(new Set(rows.map(key)).size,rows.length);
-      const sorted=[...rows].sort((a,b)=>allTransitDistance(a)-allTransitDistance(b)||key(a).localeCompare(key(b)));
+      const sorted=[...rows].sort((a,b)=>allTransitDistance(a)-allTransitDistance(b)
+        || ('route' in a && 'route' in b ? new Intl.Collator('en',{numeric:true}).compare(a.route.target.number,b.route.target.number)
+          || key(a).localeCompare(key(b)) : key(a).localeCompare(key(b))));
       assert.deepEqual(rows.map(key),sorted.map(key));
       assert.equal(page.list().props.onEndReached,undefined,'Full candidate data uses FlatList virtualization, not per-provider truncation');
       const tramRows=rows.filter(r=>allTransitType(r)==='tram');
@@ -4289,3 +4337,87 @@ for (const locale of ['zh-HK', 'en']) {
     assert.ok(!labels.some(label => label.includes(open.tramCopy.closedBoarding)));
   });
 }
+
+for (const locale of ['zh-HK', 'en']) {
+  test(`FB-06C nearby All and Bus keep A34 exact boarding targets, selected ETA scope and cached groups (${locale})`, async t => {
+    const siuHong = stops.kmbLwb.find(([id]) => id === '229128E5EA86F3A2');
+    const page = mount(t, { transport: true, locale, initialRadius: 300,
+      nearbyEtaRecord: route => ({ snapshot: { target: route.target, match: 'matched', receivedAt: 0,
+        generatedAt: 0, entries: [{ arrivalAt: 120000, generatedAt: 0, etaSequence: 1 }] } }) });
+    await page.settle();
+    page.fix(0, { latitude: siuHong[3], longitude: siuHong[4] });
+    await page.settle();
+    let index = page.rows().findIndex(row => row.route?.target.number === 'A34' && row.route.target.direction === 'outbound');
+    assert(index >= 0);
+    const group = page.rows()[index];
+    assert.equal(group.members.length, 4);
+    assert.equal(group.stop.stop_id, '229128E5EA86F3A2');
+    assert.equal(group.route.target.stopSeq, 11);
+    assert.equal(group.route.target.serviceType, '1');
+    const reads = page.queries.length, requests = page.requests.length;
+    const etaIds = page.etaRoutes().filter(({ target }) => target.number === 'A34').map(({ id }) => id);
+    assert(etaIds.includes(group.route.id));
+    for (const { route } of group.members.filter(({ route }) => route.id !== group.route.id)) assert(!etaIds.includes(route.id));
+    page.showRows([index], 0);
+    assert.deepEqual(page.visibleBusIds(), [group.route.id]);
+    const rendered = await page.renderBusFragment(page.renderRow(index));
+    const flattenedCopy = rendered.flatMap(({ props }) => typeof props.children === 'string' ? [props.children] : []);
+    assert(flattenedCopy.includes(page.labels.selectedOptionArrivals));
+    assert(!flattenedCopy.some(text => /服務類型|Service type/.test(text)));
+    const action = rendered.find(({ type, props }) => type === 'Pressable' && props.onPress);
+    action.props.onPress();
+    assert.deepEqual(page.routes.at(-1), { pathname: '/bus/route', params: {
+      routeId: 'KMB-LWB:A34:O:1', stopId: group.stop.stop_id, stopSeq: '11',
+    } });
+    page.focus(false); page.focus(true); await page.settle();
+    page.press(page.transportCopy.modes.bus); await page.settle();
+    index = page.rows().findIndex(row => row.key === group.key);
+    assert(index >= 0);
+    assert.equal(page.rows()[index], group);
+    assert.equal(page.list().props.keyExtractor(group), group.key);
+    page.tickEta(); await page.settle();
+    assert.equal(page.rows()[index], group);
+    page.press(page.labels.byStop); await page.settle();
+    assert.equal(page.queries.length, reads);
+    const station = page.rows().find(row => row.stops.some(stop => stop.stop_id === group.stop.stop_id));
+    assert(station);
+    const stationIndex = page.rows().indexOf(station);
+    const card = page.renderRow(stationIndex);
+    card.props.onOpen(station.stops.find(stop => stop.stop_id === group.stop.stop_id));
+    assert.equal(page.routes.at(-1).params.stopId, group.stop.stop_id);
+    page.press(page.labels.byRoute); await page.settle();
+    assert.equal(page.queries.length, reads);
+    assert.equal(page.requests.length, requests);
+    const before = page.rows();
+    page.remount(); await page.settle();
+    assert.equal(page.rows(), before);
+    assert.equal(page.queries.length, reads);
+    assert.equal(page.requests.length, requests);
+  });
+}
+
+test('FB-06C expanded physical-station summary groups variants and preserves stop-detail navigation', async t => {
+  const page = mount(t, { transport: true, initialRadius: 1000 });
+  await page.settle();
+  page.fix(0, page.landmarks.hungShuiKiu); await page.settle();
+  page.press(page.labels.byStop); await page.settle();
+  const index = page.rows().findIndex(({ stops }) => stops?.some(stop => stop.stop_id === '3E20F9BD4AB8067F'));
+  assert(index >= 0);
+  const group = page.rows()[index], card = page.renderRow(index);
+  const expanded = { ...card, props: { ...card.props, expanded: true } };
+  const rendered = await page.renderBusFragment(expanded);
+  const summary = rendered.filter(({ props }) => Array.isArray(props.children) && props.children[0] === 'A34');
+  const summariesByStop = await Promise.all(group.stops.map(async stop => {
+    const { routes } = await page.busStops().readStationRoutes(stop.source, stop.stop_id);
+    return page.nearbyBusGroups().groupStationRoutes(routes).filter(({ route }) => route.target.number === 'A34');
+  }));
+  assert.equal(summary.length, summariesByStop.flat().length);
+  assert.equal(summary.length, 2, 'Opposite physical stop boards retain their distinct A34 directions');
+  assert(summary.every(({ props }) => !props.children.join('').includes(page.busCopy.service('3'))));
+  const station = group.stops.find(stop => stop.stop_id === '3E20F9BD4AB8067F');
+  card.props.onOpen(station);
+  assert.deepEqual(page.routes.at(-1), { pathname: '/bus/nearby/stop', params: {
+    source: station.source, stopId: station.stop_id, distance: String(station.distance),
+  } });
+  assert.deepEqual(page.etaRoutes(), []);
+});
