@@ -218,6 +218,7 @@ export function searchBusRoutes(query: PreparedSearch, catalogue?: CatalogueStat
     kmbLwb: sourceState(catalogue, 'kmbLwb', now),
     citybus: sourceState(catalogue, 'citybus', now),
     nlb: sourceState(catalogue, 'nlb', now),
+    mtrBus: sourceState(catalogue, 'mtrBus', now),
   };
   const states = Object.values(sources);
   const ready = states.filter(({ status }) => status === 'ready').length;

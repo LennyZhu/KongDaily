@@ -25,7 +25,7 @@ function loadApp(file, requireModule = require) {
 const nativeIntent = loadApp('app/+native-intent.tsx');
 const { readEtaTarget } = loadApp('bus-eta.ts', (id) => {
   // The ETA identity reader is pure. This test has no bus network or SQLite.
-  assert.ok(['@/bus-data', '@/bus-routes', '@/bus-service-mapping'].includes(id), id);
+  assert.ok(['@/bus-data', '@/bus-routes', '@/bus-service-mapping', '@/mtr-bus-eta'].includes(id), id);
   return {};
 });
 const nativeModules = new Map([

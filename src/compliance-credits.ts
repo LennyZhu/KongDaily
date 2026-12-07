@@ -6,6 +6,7 @@ import { lightRailSource } from './light-rail-static';
 import { mtrSource } from './mtr-static';
 import { regionalDatasetUrl } from './weather-regional';
 import { uvDatasetUrl } from './weather-uv';
+import { mtrBusSource } from './mtr-bus-static';
 import photoCredits from '../assets/explore/photos/attribution.json';
 
 const text = (zh: string, en: string) => ({ 'zh-HK': zh, en });
@@ -43,6 +44,17 @@ const explorePhotoCredits = Object.entries(photoCredits).map(([id, credit]) => {
 });
 
 const sourceGroups = [
+  {
+    id: 'mtr-bus', title: text('港鐵巴士及接駁巴士', 'MTR Bus and feeder buses'),
+    paragraphs: [railwayAttribution,
+      text(`離線路線及站點資料更新日期：${mtrBusSource.updatedOn}。資料源自官方 CSV，走線與方向保持原有身份；資料快照不保證當下有服務。`,
+        `Offline route and stop data updated ${mtrBusSource.updatedOn}. The official CSV supplies each route variant and direction. A listed route does not guarantee service at the time of travel.`),
+      text('預報由港鐵官方服務提供。首站顯示預計開出時間；時間表預報會另作標示。KongDaily 為獨立應用程式，署名不代表港鐵或政府認可。',
+        'The official MTR feed supplies estimates. First stops show estimated departures; scheduled estimates are labelled. KongDaily is independent; attribution does not imply endorsement by MTR or the Government.'),
+    ],
+    links: [source(mtrBusSource.dataset, '港鐵巴士路線及站點 · DATA.GOV.HK', 'MTR Bus routes and stops · DATA.GOV.HK'),
+      source('https://data.gov.hk/en-data/dataset/mtr-mtr_bus-mtr-bus-eta-data', '港鐵巴士預報 · DATA.GOV.HK', 'MTR Bus estimates · DATA.GOV.HK')],
+  },
   {
     id: 'bus',
     title: text('巴士路線、站點及到站時間', 'Bus routes, stops and arrivals'),

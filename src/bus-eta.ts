@@ -4,6 +4,7 @@ import type { RouteStopIdentity } from '@/bus-stops';
 import type { Messages } from '@/i18n';
 import { isUniqueCitybusVisit, jointEtaDestinationMatches, jointEtaTargets } from '@/bus-service-mapping';
 import type { BusSource } from '@/bus-routes';
+import { mtrBusEtaEndpoint, parseMtrBusEta, readMtrBusSchedule } from '@/mtr-bus-eta';
 
 export type EtaTarget = RouteStopIdentity & { stopId: string; stopSeq: number; repeatedStop?: boolean };
 export type EtaLocale = 'zh-HK' | 'en';
@@ -18,6 +19,7 @@ export type EtaEntry = {
   company?: 'KMB' | 'LWB' | 'CTB';
   serviceTarget?: EtaTarget;
   showDestination?: boolean;
+  mtrBus?: { kind: 'arrival' | 'departure'; scheduled: boolean; lineRef: string; busId?: string };
   nlb?: { variant?: string; departed?: boolean; noGPS?: 0 | 1; wheelChair?: boolean };
 };
 
@@ -29,6 +31,7 @@ export type EtaSnapshot = {
   receivedAt: number;
   message?: string;
   operatorErrors?: { source: BusSource; kind: BusFeedError['kind']; status?: number }[];
+  refreshAfter?: number;
 };
 
 export const etaMaxAge = 120_000;
@@ -46,12 +49,17 @@ export function readEtaTarget(params: Record<string, string | string[] | undefin
     return { ...stop, source, routeId: nlbRouteId, repeatedStop: params.repeatedStop === '1' };
   }
   if (direction !== 'outbound' && direction !== 'inbound') return;
+  if (source === 'mtrBus' && typeof params.mtrReferenceId === 'string' && /^[A-Z0-9-]+$/.test(params.mtrReferenceId)
+    && typeof params.mtrLineRef === 'string' && /^[A-Z0-9_]+$/.test(params.mtrLineRef) && /^[A-Za-z0-9_-]+$/.test(stopId)) {
+    return { ...stop, source, direction, referenceId: params.mtrReferenceId, lineRef: params.mtrLineRef, repeatedStop: params.repeatedStop === '1' };
+  }
   if (source === 'citybus' && /^\d{6}$/.test(stopId)) return { ...stop, source, direction };
   if (source === 'kmbLwb' && /^[A-F0-9]{16}$/i.test(stopId) && typeof serviceType === 'string'
     && /^\d+$/.test(serviceType)) return { ...stop, source, direction, serviceType };
 }
 
 export function etaUrl(target: EtaTarget, locale: EtaLocale) {
+  if (target.source === 'mtrBus') return mtrBusEtaEndpoint;
   const stop = encodeURIComponent(target.stopId);
   const number = encodeURIComponent(target.number);
   if (target.source === 'kmbLwb') {
@@ -177,6 +185,7 @@ function parseDirectionalEta(target: Exclude<EtaTarget, { source: 'nlb' }>, data
 }
 
 export function parseEta(target: EtaTarget, value: unknown, receivedAt = Date.now()): EtaSnapshot {
+  if (target.source === 'mtrBus') return parseMtrBusEta(target, value, receivedAt);
   const payload = record(value);
   if (target.source === 'nlb') {
     const { entries, message } = parseNlbEta(payload);
@@ -227,6 +236,10 @@ export function mergeJointEta(target: EtaTarget, results: OperatorEtaResult[], r
 
 /** Fetch only the selected real boarding choice and explicitly reviewed partner visits. */
 export async function fetchEta(target: EtaTarget, url: string, signal: AbortSignal) {
+  if (target.source === 'mtrBus') {
+    // locale is supplied separately by the hook/station job; old callers default to Traditional Chinese.
+    return fetchMtrBusEta(target, 'zh-HK', signal);
+  }
   const targets = jointEtaTargets(target);
   if (targets.length === 1) return parseEta(target, await requestEtaJson(target.source, url, signal));
   const results = await Promise.all(targets.map(async (member): Promise<OperatorEtaResult> => {
@@ -238,6 +251,11 @@ export async function fetchEta(target: EtaTarget, url: string, signal: AbortSign
     }
   }));
   return mergeJointEta(target, results);
+}
+
+export async function fetchMtrBusEta(target: Extract<EtaTarget, { source: 'mtrBus' }>, locale: EtaLocale, signal: AbortSignal) {
+  const reading = await readMtrBusSchedule(target.number, locale, signal);
+  return { ...parseMtrBusEta(target, reading.payload, reading.receivedAt), refreshAfter: reading.refreshAfter };
 }
 
 export function etaIsStale(snapshot: EtaSnapshot, now: number, generatedAt = snapshot.generatedAt) {
@@ -284,8 +302,14 @@ export function etaOperatorName(entry: EtaEntry | undefined, copy?: Messages['bu
     : copy?.operatorSources[entry.operator] ?? entry.operator : '';
 }
 
+export function etaCompactTag(entry: EtaEntry | undefined, copy: Messages['busEta']) {
+  return [etaOperatorName(entry, copy), entry?.mtrBus?.scheduled && copy.scheduledShort].filter(Boolean).join(' · ');
+}
+
 export function etaEntryNotes(entry: EtaEntry, locale: EtaLocale, copy?: Messages['busEta']) {
   return [etaOperatorName(entry, copy),
+    entry.mtrBus?.kind === 'departure' && copy?.mtrDeparture,
+    entry.mtrBus?.scheduled && copy?.mtrScheduled,
     entry.showDestination && entry.destination && routePlaceName(entry.destination, locale),
     entry.remark && routePlaceName(entry.remark, locale), entry.nlb?.variant].filter(Boolean).join(' · ');
 }

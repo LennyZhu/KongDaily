@@ -71,6 +71,8 @@ const kmbRecord = (route, service_type = 1, bound = 'O') => ({
 });
 const citybusRecord = (route) => ({ co: 'CTB', route, orig_tc: '北角', dest_tc: '中環', orig_en: 'North Point', dest_en: 'Central' });
 const feeds = {
+  // This fixture isolates the existing three providers; MTR patterns have dedicated coverage.
+  mtrBus: { routes: [], fetchedAt: now, persisted: true },
   kmbLwb: { routes: parseBusCatalogue('kmbLwb', { data: [
     kmbRecord('268X', 3), kmbRecord('1', 1, 'I'), kmbRecord('268X'), kmbRecord('12'),
   ] }), fetchedAt: now, persisted: true },
@@ -142,13 +144,15 @@ async function verify() {
   const busStops = await first;
   const stopInitMs = performance.now() - stopStarted;
   assert.equal(busStops.status, 'ready');
-  assert.equal(busStops.index.length, 7841);
+  assert.equal(busStops.index.length, 8516);
   const seed = require('../assets/data/nearby-stops.json');
   const seedIds = Object.entries(seed.stops).flatMap(([source, stops]) => stops.map(([id, zh, en]) =>
-    [source, id, zh, en])).sort();
+    [source, id, zh, en]));
+  seedIds.push(...load('mtr-bus-static').mtrBusStops.map(({ id, name }) => ['mtrBus', id, name.zh, name.en]));
+  seedIds.sort();
   assert.deepEqual(busStops.index.map(({ result }) => [result.source, result.stopId, result.name.zh, result.name.en]).sort(), seedIds);
-  assert.equal(new Set(busStops.index.map(({ result }) => result.key)).size, 7841);
-  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 15);
+  assert.equal(new Set(busStops.index.map(({ result }) => result.key)).size, 8516);
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 16);
 
   const stops = (input) => searchBusStops(prepareGlobalSearchQuery(input), busStops);
   const ferry = stops('CENTRAL (MACAO FERRY)').results[0];

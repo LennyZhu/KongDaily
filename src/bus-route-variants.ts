@@ -2,6 +2,7 @@ import { compareBusRoutes, routePlaceName, type BusRoute, type RouteName } from 
 import { routeOptionKey, routeSequenceChoices, routeStopKey, type RouteSequenceChoice, type RouteStop, type RouteStopIdentity } from '@/bus-stops';
 import type { Messages } from '@/i18n';
 import { busSearchRoutes } from '@/bus-service-mapping';
+import { mtrBusPatterns } from '@/mtr-bus-static';
 
 export type VariantEvidence = { destination: RouteName; stops: RouteStop[] };
 export type BusVariantEvidence = ReadonlyMap<string, VariantEvidence>;
@@ -50,8 +51,13 @@ let evidencePromise: Promise<BusVariantEvidence> | undefined;
 export function readBusVariantEvidence() {
   return evidencePromise ??= Promise.all([
     import('../assets/data/nearby-stop-routes.json'), import('../assets/data/nearby-stops.json'),
-  ]).then(([index, names]) => buildBusVariantEvidence(index.default as unknown as RouteIndex,
-    names.default as unknown as StopIndex)).catch(error => {
+  ]).then(([index, names]) => {
+    const result = new Map(buildBusVariantEvidence(index.default as unknown as RouteIndex, names.default as unknown as StopIndex));
+    for (const pattern of mtrBusPatterns) result.set(routeStopKey({ source: 'mtrBus', number: pattern.number,
+      direction: pattern.direction as 'outbound' | 'inbound', referenceId: pattern.referenceId, lineRef: pattern.lineRef }),
+    { destination: pattern.destination, stops: pattern.stops });
+    return result;
+  }).catch(error => {
     evidencePromise = undefined;
     throw error;
   });
@@ -67,7 +73,7 @@ export function variantEvidenceFor(route: BusRoute, evidence?: BusVariantEvidenc
 
 function optionCode(route: BusRoute) {
   // An identity-derived label remains stable when another service is added, removed or searched.
-  let value = Number(route.source === 'nlb' ? route.routeId : route.serviceType);
+  let value = Number(route.source === 'nlb' ? route.routeId : route.source === 'mtrBus' ? undefined : route.serviceType);
   if (!Number.isSafeInteger(value) || value < 1) {
     let hash = 0;
     for (const char of route.id) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
@@ -92,7 +98,7 @@ export function describeBusVariants(routes: BusRoute[], evidence: BusVariantEvid
     const origin = toPlace(route.origin);
     const destination = toPlace(route.destination);
     const parts: string[] = [];
-    if (route.source === 'nlb') {
+    if (route.source === 'nlb' || route.source === 'mtrBus') {
       // The operator's published route name takes priority over a derived description.
       parts.push(toPlace(route.routeName));
     } else {

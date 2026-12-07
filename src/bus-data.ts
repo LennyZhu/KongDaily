@@ -1,10 +1,12 @@
 import { BusCatalogueError, busSources, normalizeBusQuery, parseBusCatalogue, type BusRoute, type BusSource } from '@/bus-routes';
 import { getDatabase } from '@/database';
+import { mtrBusRoutes, mtrBusSource } from '@/mtr-bus-static';
 
 const routeUrls: Record<BusSource, string> = {
   kmbLwb: 'https://data.etabus.gov.hk/v1/transport/kmb/route/',
   citybus: 'https://rt.data.gov.hk/v2/transport/citybus/route/CTB',
   nlb: 'https://rt.data.gov.hk/v2/transport/nlb/route.php?action=list',
+  mtrBus: 'https://opendata.mtr.com.hk/data/mtr_bus_routes.csv',
 };
 const maxCacheAge = 24 * 60 * 60 * 1_000;
 const requestTimeout = 20_000;
@@ -52,11 +54,12 @@ export async function readBusFeeds(): Promise<BusFeeds> {
     rows = await database.getAllAsync<CachedFeed>('SELECT source, fetched_at, payload FROM bus_route_cache');
   } catch (error) {
     for (const source of busSources) logFeed(source, 'cache-read', { outcome: 'error', errorType: errorType(error) });
-    return {};
+    return { mtrBus: { routes: mtrBusRoutes, fetchedAt: mtrBusSource.capturedAt, persisted: true } };
   }
-  const feeds: BusFeeds = {};
+  const feeds: BusFeeds = { mtrBus: { routes: mtrBusRoutes, fetchedAt: mtrBusSource.capturedAt, persisted: true } };
 
   for (const source of busSources) {
+    if (source === 'mtrBus') continue;
     const row = rows.find((entry) => entry.source === source);
     if (!row) {
       logFeed(source, 'cache-read', { outcome: 'miss' });
@@ -82,6 +85,7 @@ const downloadedFeeds: BusFeeds = {};
 
 export async function findBusRouteFamily(id: string, refreshMissing = false) {
   const source: BusSource | undefined = id.startsWith('CTB:') ? 'citybus'
+    : id.startsWith('MTR-BUS:') ? 'mtrBus'
     : id.startsWith('NLB:') ? 'nlb'
     : id.startsWith('KMB-LWB:') ? 'kmbLwb' : undefined;
   if (!source) return;
@@ -97,6 +101,7 @@ export async function findBusRouteFamily(id: string, refreshMissing = false) {
 }
 
 export function refreshBusFeed(source: BusSource) {
+  if (source === 'mtrBus') return Promise.resolve({ routes: mtrBusRoutes, fetchedAt: mtrBusSource.capturedAt, persisted: true });
   const pending = pendingFeeds.get(source);
   if (pending) return pending;
 
@@ -108,7 +113,8 @@ export function refreshBusFeed(source: BusSource) {
   return request;
 }
 
-export async function requestBusJson(source: BusSource, url: string, signal?: AbortSignal): Promise<unknown> {
+export async function requestBusJson(source: BusSource, url: string, signal?: AbortSignal,
+  options?: Pick<RequestInit, 'method' | 'headers' | 'body'>): Promise<unknown> {
   const startedAt = Date.now();
   const controller = new AbortController();
   if (signal?.aborted) throw new BusFeedError('network');
@@ -132,7 +138,7 @@ export async function requestBusJson(source: BusSource, url: string, signal?: Ab
   });
 
   async function readBody() {
-    const response = await fetch(url, { signal: controller.signal });
+    const response = await fetch(url, { ...options, signal: controller.signal });
     if (controller.signal.aborted) throw new BusFeedError('network');
     status = response.status;
     logFeed(source, 'http', { outcome: response.ok ? 'ok' : 'error', status, elapsedMs: Date.now() - startedAt });

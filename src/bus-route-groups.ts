@@ -57,6 +57,8 @@ function verifiedDestination(route: BusRoute) {
 
 /** Display identity only. Callers must retain their own exact route/stop identity. */
 export function busRouteDisplayIdentity(route: BusRoute) {
+  if (route.source === 'mtrBus') return { key: `mtr_bus_group:${JSON.stringify([route.number, route.direction, route.terminalId])}`,
+    terminalName: undefined, joint: false };
   const joint = jointRouteEvidence(route);
   if (joint) return { key: `joint_bus_group:${joint.number}:${joint.kmbBound}`, terminalName: undefined, joint: true };
   const evidence = verifiedDestination(route);
@@ -119,6 +121,7 @@ export function busSearchRouteLabels(route: BusRoute, group: BusRouteGroup, loca
   const origin = routePlaceName(display?.origin ?? route.origin, locale);
   if (route.source === 'citybus') return { heading: display ? towards(destination) : [origin, destination].filter(Boolean).join(' – ') };
   if (route.source === 'nlb') return { heading: routePlaceName(route.routeName, locale) };
+  if (route.source === 'mtrBus' && route.circular) return { heading: routePlaceName(route.routeName, locale) };
   const terminal = group.terminalName && routePlaceName(group.terminalName, locale);
   const matchedOrigin = origin !== routePlaceName(group.defaultRoute.origin, locale) ? origin : undefined;
   return {

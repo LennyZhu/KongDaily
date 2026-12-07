@@ -222,6 +222,7 @@ const [citybusNo, , , dest_tc, dest_en] = reverse.citybus.routes[ctbIndex];
 const [, orig_tc, orig_en] = fixtureOrigin('citybus', ctbIndex);
 const nlb = reverse.nlb.routes.find(([id, , variant]) => id === 'B2' && variant === '37');
 const liveFeeds = {
+  mtrBus: { routes: [], fetchedAt: Date.now(), persisted: true },
   kmbLwb: { routes: parseBusCatalogue('kmbLwb', { data: kmbRoutes }), fetchedAt: Date.now(), persisted: true },
   citybus: { routes: parseBusCatalogue('citybus', { data: [{ co: 'CTB', route: citybusNo, dest_tc, dest_en, orig_tc, orig_en }] }),
     fetchedAt: Date.now(), persisted: true },
@@ -616,7 +617,7 @@ async function verify() {
 
   reset();
   cached = {};
-  operatorFailures = new Set(['kmbLwb', 'citybus', 'nlb']);
+  operatorFailures = new Set(['kmbLwb', 'citybus', 'nlb', 'mtrBus']);
   stopsTask = undefined;
   screen = render();
   input(screen).onChangeText('香港公園');
@@ -624,16 +625,16 @@ async function verify() {
   assert(hasCopy(list(screen).ListHeaderComponent, labels().search.routeFailed));
   assert(displayed(screen, 'facility').some(({ facility }) => facility.name.en === 'Hong Kong Park'));
   assert(displayed(screen, 'explore_place').some(({ place }) => place.id === 'hong-kong-park'));
-  assert.equal(requests.length, 3);
+  assert.equal(requests.length, 4);
   input(screen).onChangeText('香港');
   screen = await complete();
-  assert.equal(requests.length, 3, 'Changing keywords does not retry remote feeds');
+  assert.equal(requests.length, 4, 'Changing keywords does not retry remote feeds');
   assert(displayed(screen, 'bus_stop').length > 0);
   assert(!hasCopy(empty(screen), labels().search.empty));
   operatorFailures.delete('kmbLwb');
   tapText(list(screen).ListHeaderComponent, labels().bus.retry);
   screen = await flush();
-  assert.equal(requests.length, 6, 'Explicit retry delegates to the existing hook');
+  assert.equal(requests.length, 8, 'Explicit retry delegates to the existing hook');
   assert(hasCopy(list(screen).ListHeaderComponent, labels().search.routePartial));
   assert(displayed(screen, 'bus_route').length > 0);
   assert(displayed(screen, 'bus_stop').length > 0);
@@ -725,7 +726,7 @@ async function verify() {
     tapText(screen, labels().search.clear); screen = render();
     assert.equal(nodes(empty(screen), true).filter(({ type }) => type === 'Pressable').length, 4);
   }
-  reset(); cached = {}; operatorFailures = new Set(['kmbLwb', 'citybus', 'nlb']); stopsTask = undefined; stopsFail = true;
+  reset(); cached = {}; operatorFailures = new Set(['kmbLwb', 'citybus', 'nlb', 'mtrBus']); stopsTask = undefined; stopsFail = true;
   screen = render(); input(screen).onChangeText('610'); screen = await complete();
   assert(displayed(screen, 'light_rail_route').some(({ key }) => key === 'light_rail_route:610'));
   assert(hasCopy(list(screen).ListHeaderComponent, labels().search.routeFailed));

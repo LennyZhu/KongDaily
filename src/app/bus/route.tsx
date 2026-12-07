@@ -26,6 +26,7 @@ import { useLanguage } from '@/language';
 import { useRouteStopRecommendation } from '@/route-stop-recommendation';
 import { colors, homeLayout, radius, space, touchTarget } from '@/theme';
 import { jointRouteEvidence } from '@/bus-service-mapping';
+import { mtrBusDeparture } from '@/mtr-bus-eta';
 
 type RouteFamily = NonNullable<Awaited<ReturnType<typeof findBusRouteFamily>>>;
 type SequenceEntry = RouteSequenceChoice & { key: string; state?: SequenceState };
@@ -106,8 +107,10 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
   const [selection, setSelection] = useState<RouteSelection>(() => {
     const target = readEtaTarget({
       ...boarding, source: base.source, number: base.number,
-      direction: base.source === 'kmbLwb' ? base.direction : boarding.direction,
+      direction: base.source === 'kmbLwb' || base.source === 'mtrBus' ? base.direction : boarding.direction,
       serviceType: base.serviceType, nlbRouteId: base.source === 'nlb' ? base.routeId : undefined,
+      mtrReferenceId: base.source === 'mtrBus' ? base.referenceId : undefined,
+      mtrLineRef: base.source === 'mtrBus' ? base.lineRef : undefined,
     });
     if (target) {
       return {
@@ -315,6 +318,8 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
             )}
             {nlbRoute?.special && <AppText variant="caption" tone="muted">{bus.specialRoute}</AppText>}
             {nlbRoute?.overnight && <AppText variant="caption" tone="muted">{bus.overnightRoute}</AppText>}
+            {current?.catalogueRoute?.source === 'mtrBus' && current.catalogueRoute.circular
+              && <AppText variant="caption" tone="muted">{routePlaceName(current.catalogueRoute.routeName, locale)}</AppText>}
           </View>
           {timetable && (
             <Pressable accessibilityRole="link"
@@ -558,7 +563,7 @@ function SelectedStopCard({ visit, name, direction, cooldowns }: {
       )}
       <View style={styles.etaRow}>
         <View style={styles.etaPreview} accessibilityLiveRegion="polite">
-          <AppText variant="caption" tone="muted">{eta.nextArrival}</AppText>
+          <AppText variant="caption" tone="muted">{mtrBusDeparture(target) ? eta.nextDeparture : eta.nextArrival}</AppText>
           {!next ? <AppText variant="detail" tone="muted">{status}</AppText>
             : next.minutes === 0 ? <AppText variant="title" tone="primary">{eta.due}</AppText> : (
               <AppText variant="detail" tone="primary">
@@ -566,6 +571,8 @@ function SelectedStopCard({ visit, name, direction, cooldowns }: {
               </AppText>
             )}
           {!!etaOperatorName(next, eta) && <AppText variant="caption" tone="muted">{etaOperatorName(next, eta)}</AppText>}
+          {next?.mtrBus && (next.mtrBus.scheduled || next.mtrBus.kind === 'departure')
+            && <AppText variant="caption" tone="muted">{next.mtrBus.scheduled ? eta.mtrScheduled : eta.mtrDeparture}</AppText>}
         </View>
         <Pressable accessibilityRole="button" onPress={() => router.push(busStopEtaHref(visit))}
           style={({ pressed }) => [styles.etaLink, pressed && styles.pressed]}>

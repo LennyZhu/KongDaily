@@ -7,6 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { findBusRouteFamily } from '@/bus-data';
 import { useBusEta } from '@/bus-eta-hooks';
 import { describeEta, readEtaTarget, type EtaTarget } from '@/bus-eta';
+import { etaEntryNotes } from '@/bus-eta';
+import { mtrBusDeparture } from '@/mtr-bus-eta';
 import { busStopEtaHref, describeBusVisit } from '@/bus-favorites';
 import { readBusRouteGeometry } from '@/bus-route-geometry';
 import { buildBusMapStops, isBusMapCoordinate, readBusMapChoice, type BusMapVisit } from '@/bus-route-map';
@@ -260,10 +262,11 @@ function MapStopArrival({ initialTarget, cooldowns, onOpen }: {
     <>
       <View style={styles.arrivalRow}>
         <View style={styles.arrival} accessible accessibilityLiveRegion="polite">
-          <AppText variant="caption" tone="muted">{eta.nextArrival}</AppText>
+          <AppText variant="caption" tone="muted">{mtrBusDeparture(target) ? eta.nextDeparture : eta.nextArrival}</AppText>
           <AppText variant={next && !unavailable ? 'title' : 'detail'} tone={next && !unavailable ? 'primary' : 'muted'}>
             {value}
           </AppText>
+          {next && (next.mtrBus || next.operator) && <AppText variant="caption" tone="muted">{etaEntryNotes(next, locale, eta)}</AppText>}
         </View>
         <Pressable accessibilityRole="button" onPress={onOpen}
           style={({ pressed }) => [styles.arrivalAction, pressed && styles.pressed]}>

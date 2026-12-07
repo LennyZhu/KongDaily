@@ -73,6 +73,17 @@ test('Actual Home card trees pass installed RN Yoga geometry at narrow/large/loc
       scenarios.push({ name: `${locale}/${viewport}/${scale}/bus-joint`, viewport, scale, mode: 'bus', locale,
         records: geometry(h.render('bus', favorites.bus), scale, typography) });
       h.state.bus = originalBus;
+      for (const kind of ['departure', 'arrival']) {
+        const first = h.load('mtr-bus-static').mtrBusPatterns.find(p => p.referenceId === 'K65' && p.direction === 'outbound');
+        const stop = first.stops[kind === 'departure' ? 0 : 1];
+        const target = { source: 'mtrBus', number: 'K65', referenceId: first.referenceId, lineRef: first.lineRef,
+          direction: first.direction, stopId: stop.id, stopSeq: stop.seq };
+        h.state.bus = { ...originalBus, snapshot: { ...originalBus.snapshot, target,
+          entries: originalBus.snapshot.entries.map((entry, i) => ({ ...entry, mtrBus: { kind, scheduled: i === 0, lineRef: first.lineRef } })) } };
+        scenarios.push({ name: `${locale}/${viewport}/${scale}/mtr-bus-${kind}`, viewport, scale, mode: 'bus', locale,
+          records: geometry(h.render('bus', { ...favorites.bus, target, station: stop.name, destination: first.destination }), scale, typography) });
+      }
+      h.state.bus = originalBus;
       // The second ETA must fit the same card without moving the boarding platform to the right.
       const originalMtr = h.state.mtr;
       h.state.mtr = { ...originalMtr, payload: { ...originalMtr.payload,

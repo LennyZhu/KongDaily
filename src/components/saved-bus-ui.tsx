@@ -3,7 +3,8 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useBusEta } from '@/bus-eta-hooks';
-import { describeEta, etaEntryNotes, etaOperatorName } from '@/bus-eta';
+import { describeEta, etaEntryNotes, etaCompactTag } from '@/bus-eta';
+import { mtrBusDeparture } from '@/mtr-bus-eta';
 import { favoriteEtaHref, type BusFavorite } from '@/bus-favorites';
 import { routePlaceName } from '@/bus-routes';
 import { AppText, Icon, type IconName } from '@/components/ui';
@@ -48,6 +49,7 @@ export function FavoriteBusRow({ favorite, destination, trailing, children, comp
         <View style={[styles.copy, compact && styles.compactCopy]}>
           <AppText variant="homeCardTitle">{compact ? `${target.number} · ${stop}` : stop}</AppText>
           <AppText variant="detail">{to ? copy.busDetail.towards(to) : direction}</AppText>
+          {mtrBusDeparture(target) && <AppText variant="brandSubtitle" tone="muted">{copy.busEta.mtrDeparture}</AppText>}
           {showServiceInfo && <AppText variant="brandSubtitle" tone="muted">
             {operator} · {copy.busDetail.stopOrder(target.stopSeq)}
             {target.source === 'kmbLwb' && target.serviceType !== '1' ? ` · ${copy.bus.service(target.serviceType)}` : ''}
@@ -90,10 +92,10 @@ export function HomeFavoriteBus({ favorite, unavailable, registerRefresh }: {
       <FavoriteBusRow favorite={favorite} showServiceInfo={false} destination={to} trailing={next && (
         <View style={styles.arrivals}>
           <AppText variant="title" tone="primary" style={styles.countdown}>
-            {`${countdown(next.minutes)}${etaOperatorName(next, eta) ? ` · ${etaOperatorName(next, eta)}` : ''}`}
+            {`${countdown(next.minutes)}${etaCompactTag(next, eta) ? ` · ${etaCompactTag(next, eta)}` : ''}`}
           </AppText>
           {later && <AppText variant="brandSubtitle" tone="muted" style={styles.countdown}>
-            {`${countdown(later.minutes)}${etaOperatorName(later, eta) ? ` · ${etaOperatorName(later, eta)}` : ''}`}
+            {`${countdown(later.minutes)}${etaCompactTag(later, eta) ? ` · ${etaCompactTag(later, eta)}` : ''}`}
           </AppText>}
         </View>
       )}>

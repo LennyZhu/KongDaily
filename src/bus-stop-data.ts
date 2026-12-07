@@ -2,6 +2,7 @@ import { BusFeedError, requestBusJson } from '@/bus-data';
 import type { BusSource } from '@/bus-routes';
 import { parseBusStop, parseRouteStops, routeStopKey, type BusStop, type RouteStop, type RouteStopIdentity, type StopNameSource } from '@/bus-stops';
 import { getDatabase } from '@/database';
+import { mtrBusPattern, mtrBusSource, mtrBusStop } from '@/mtr-bus-static';
 
 const day = 24 * 60 * 60 * 1_000;
 export const routeStopMaxAge = day;
@@ -49,6 +50,10 @@ async function requestStopData(source: BusSource, url: string) {
 }
 
 export async function readRouteStops(identity: RouteStopIdentity): Promise<CachedRouteStops | undefined> {
+  if (identity.source === 'mtrBus') {
+    const pattern = mtrBusPattern(identity);
+    return pattern ? { stops: pattern.stops, fetchedAt: mtrBusSource.capturedAt } : undefined;
+  }
   try {
     const database = await getDatabase();
     const row = await database.getFirstAsync<CacheRow>(
@@ -66,6 +71,10 @@ const pendingSequences = new Map<string, Promise<CachedRouteStops>>();
 const pendingStops = new Map<string, Promise<CachedBusStop>>();
 
 export function refreshRouteStops(identity: RouteStopIdentity) {
+  if (identity.source === 'mtrBus') return readRouteStops(identity).then(value => {
+    if (!value) throw new BusFeedError('invalid');
+    return value;
+  });
   const key = routeStopKey(identity);
   const pending = pendingSequences.get(key);
   if (pending) return pending;
@@ -106,6 +115,13 @@ async function downloadRouteStops(identity: RouteStopIdentity, key: string): Pro
 
 export async function readBusStops(source: StopNameSource, ids: string[]) {
   const stops: Record<string, CachedBusStop> = {};
+  if (source === 'mtrBus') {
+    for (const id of ids) {
+      const stop = mtrBusStop(id);
+      if (stop) stops[id] = { stop, fetchedAt: mtrBusSource.capturedAt };
+    }
+    return stops;
+  }
   if (ids.length === 0) return stops;
   try {
     const database = await getDatabase();
@@ -127,6 +143,10 @@ export async function readBusStops(source: StopNameSource, ids: string[]) {
 }
 
 export function refreshBusStop(source: StopNameSource, id: string) {
+  if (source === 'mtrBus') {
+    const stop = mtrBusStop(id);
+    return stop ? Promise.resolve({ stop, fetchedAt: mtrBusSource.capturedAt }) : Promise.reject(new BusFeedError('invalid'));
+  }
   const key = JSON.stringify([source, id]);
   const pending = pendingStops.get(key);
   if (pending) return pending;

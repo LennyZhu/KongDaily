@@ -4,6 +4,7 @@ import { requestBusJson } from '@/bus-data';
 import { busSources, type BusSource, type RouteName } from '@/bus-routes';
 import { getDatabase } from '@/database';
 import type { NearbyLocationTrace } from '@/nearby-location-diagnostics';
+import { mtrBusSource, mtrBusStops } from '@/mtr-bus-static';
 
 export type Coordinates = { latitude: number; longitude: number };
 export type StopRow = Coordinates & {
@@ -25,6 +26,7 @@ const sources: Record<BusSource, string> = {
   kmbLwb: kmbStopUrl,
   citybus: 'https://rt.data.gov.hk/v2/transport/citybus/route-stop/CTB · https://rt.data.gov.hk/v2/transport/citybus/stop',
   nlb: 'https://rt.data.gov.hk/v2/transport/nlb/stop.php?action=list',
+  mtrBus: 'https://opendata.mtr.com.hk/data/mtr_bus_stops.csv',
 };
 const earthRadius = 6_371_008.8;
 const radians = Math.PI / 180;
@@ -97,14 +99,21 @@ export function prepareNearbyBusIndex(trace?: NearbyLocationTrace) {
     importPromise = (async () => {
       const db = await getDatabase();
       const { default: seed } = await import('../assets/data/nearby-stops.json');
+      const seeds: Record<BusSource, { capturedAt: number; stops: readonly (readonly (string | number)[])[] }> = {
+        kmbLwb: { capturedAt: seed.capturedAt, stops: seed.stops.kmbLwb },
+        citybus: { capturedAt: seed.capturedAt, stops: seed.stops.citybus },
+        nlb: { capturedAt: seed.capturedAt, stops: seed.stops.nlb },
+        mtrBus: { capturedAt: mtrBusSource.capturedAt, stops: mtrBusStops.map(stop => [stop.id, stop.name.zh, stop.name.en,
+          stop.coordinate.latitude, stop.coordinate.longitude, '', '']) },
+      };
       const cached = await readSources(db);
-      if (busSources.every((source) => cached.some((row) => row.source === source && row.fetched_at >= seed.capturedAt))) return cached;
+      if (busSources.every((source) => cached.some((row) => row.source === source && row.fetched_at >= seeds[source].capturedAt))) return cached;
 
       await db.withExclusiveTransactionAsync(async (transaction) => {
         const rows = await readSources(transaction);
         for (const source of busSources) {
-          if (!rows.some((row) => row.source === source && row.fetched_at >= seed.capturedAt)) {
-            await replaceStops(transaction, source, seed.stops[source], seed.capturedAt);
+          if (!rows.some((row) => row.source === source && row.fetched_at >= seeds[source].capturedAt)) {
+            await replaceStops(transaction, source, seeds[source].stops, seeds[source].capturedAt);
           }
         }
       });

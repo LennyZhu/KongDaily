@@ -2,6 +2,8 @@ import { BusFeedError } from '@/bus-data';
 import { etaUrl, mergeJointEta, parseEta, readEtaTarget, requestEtaJson, type EtaEntry, type EtaLocale, type EtaSnapshot, type EtaTarget,
   type OperatorEtaResult } from '@/bus-eta';
 import { jointEtaTargets } from '@/bus-service-mapping';
+import { mtrBusPatterns, mtrBusSource } from '@/mtr-bus-static';
+import { fetchMtrBusEta } from '@/bus-eta';
 import type { BusSource, RouteName } from '@/bus-routes';
 import { routeStopKey, stopVisitKey } from '@/bus-stops';
 import type { NearbyBusStop } from '@/nearby-bus-data';
@@ -28,8 +30,17 @@ export type StationRoute = {
 const order = new Intl.Collator('en', { numeric: true });
 
 function loadStopRouteIndex() {
-  return import('../assets/data/nearby-stop-routes.json').then(({ default: raw }) => raw as unknown as StopRouteIndex);
+  return preparedIndex ??= import('../assets/data/nearby-stop-routes.json').then(({ default: raw }) => {
+    const routes: RouteRecord[] = [], stops: Record<string, [number, number][]> = {};
+    mtrBusPatterns.forEach((pattern, index) => {
+      routes.push([pattern.number, pattern.direction === 'outbound' ? 'O' : 'I', JSON.stringify([pattern.referenceId, pattern.lineRef]),
+        pattern.destination.zh, pattern.destination.en, pattern.terminalId, pattern.origin.zh, pattern.origin.en]);
+      for (const stop of pattern.stops) (stops[stop.id] ??= []).push([index, stop.seq]);
+    });
+    return { capturedAt: raw.capturedAt, sources: { ...raw.sources, mtrBus: { routes, stops } } } as unknown as StopRouteIndex;
+  }).catch(error => { preparedIndex = undefined; throw error; });
 }
+let preparedIndex: Promise<StopRouteIndex> | undefined;
 
 function routesAtStop(table: SourceIndex, source: BusSource, stopId: string) {
   const visits = Object.hasOwn(table.stops, stopId) ? table.stops[stopId] : [];
@@ -38,11 +49,13 @@ function routesAtStop(table: SourceIndex, source: BusSource, stopId: string) {
 
   return visits.flatMap(([route, seq]): { route: StationRoute; index: number }[] => {
     const [number, bound, variant, zh, en, terminal, originZh = '', originEn = ''] = table.routes[route];
+    const mtr = source === 'mtrBus' ? JSON.parse(variant) as [string, string] : undefined;
     const target = readEtaTarget({
       source, number, stopId, stopSeq: String(seq),
       direction: bound === 'I' ? 'inbound' : bound === 'O' ? 'outbound' : undefined,
       serviceType: source === 'kmbLwb' ? variant : undefined,
       nlbRouteId: source === 'nlb' ? variant : undefined,
+      mtrReferenceId: mtr?.[0], mtrLineRef: mtr?.[1],
       repeatedStop: (repeated.get(route) ?? 0) > 1 ? '1' : '0',
     });
     if (!target) return [];
@@ -66,7 +79,7 @@ export async function readStationRoutes(source: BusSource, stopId: string) {
         b.target.source === 'kmbLwb' ? b.target.serviceType : '')
       || a.target.stopSeq - b.target.stopSeq);
 
-  return { routes, capturedAt: index.capturedAt };
+  return { routes, capturedAt: source === 'mtrBus' ? mtrBusSource.capturedAt : index.capturedAt };
 }
 
 export type NearbyRoute = { route: StationRoute; stop: NearbyBusStop };
@@ -137,6 +150,7 @@ export function prepareNearbyRouteIndex(trace?: NearbyLocationTrace) {
 
 export function nearbyRouteHref(target: EtaTarget) {
   const routeId = target.source === 'nlb' ? `NLB:${target.routeId}`
+    : target.source === 'mtrBus' ? `MTR-BUS:${target.referenceId}:${target.direction === 'outbound' ? 'O' : 'I'}`
     : target.source === 'citybus' ? `CTB:${target.number}`
     : `KMB-LWB:${target.number}:${target.direction === 'outbound' ? 'O' : 'I'}:${target.serviceType}`;
   return { pathname: '/bus/route' as const, params: {
@@ -145,19 +159,19 @@ export function nearbyRouteHref(target: EtaTarget) {
   } };
 }
 
-export type StationEtaJob = { url: string; source: BusSource; routes: StationRoute[] };
+export type StationEtaJob = { url: string; source: BusSource; routes: StationRoute[]; locale?: EtaLocale };
 export type StationEtaRecord = { snapshot?: EtaSnapshot; error?: BusFeedError; sharedThrough?: number };
 
 export function stationEtaJobs(routes: StationRoute[], locale: EtaLocale) {
   const jobs = new Map<string, StationEtaJob>();
   for (const route of routes) {
     const { target } = route;
-    const url = target.source === 'kmbLwb'
+    const url = target.source === 'mtrBus' ? JSON.stringify(['mtrBus', target.number, locale]) : target.source === 'kmbLwb'
       ? `https://data.etabus.gov.hk/v1/transport/kmb/stop-eta/${encodeURIComponent(target.stopId)}`
       : etaUrl(target, locale);
     const job = jobs.get(url);
     if (job) job.routes.push(route);
-    else jobs.set(url, { url, source: target.source, routes: [route] });
+    else jobs.set(url, { url, source: target.source, routes: [route], locale });
   }
   return [...jobs.values()];
 }
@@ -198,6 +212,11 @@ export function parseStationEta(job: StationEtaJob, payload: unknown, receivedAt
 }
 
 export async function fetchStationEta(job: StationEtaJob, signal: AbortSignal, visible?: ReadonlySet<string>): Promise<Record<string, StationEtaRecord>> {
+  if (job.source === 'mtrBus') return Object.fromEntries(await Promise.all(job.routes.map(async ({ id, target }): Promise<[string, StationEtaRecord]> => {
+    if (target.source !== 'mtrBus') return [id, { error: new BusFeedError('invalid') }];
+    try { return [id, { snapshot: await fetchMtrBusEta(target, job.locale ?? 'zh-HK', signal) }]; }
+    catch (error) { return [id, { error: stationEtaError(error) }]; }
+  })));
   // Keep the existing shared primary request. Partner requests are bounded to visible, reviewed visits.
   const requests = new Map<string, Promise<unknown>>();
   const request = (source: BusSource, url: string) => {

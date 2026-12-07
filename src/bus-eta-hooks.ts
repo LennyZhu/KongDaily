@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { BusFeedError } from '@/bus-data';
-import { etaUrl, fallbackNlbEtaText, fetchEta, type EtaLocale, type EtaSnapshot, type EtaTarget } from '@/bus-eta';
+import { etaUrl, fallbackNlbEtaText, fetchEta, fetchMtrBusEta, type EtaLocale, type EtaSnapshot, type EtaTarget } from '@/bus-eta';
 
 export const etaPollInterval = 60_000;
 export const etaManualInterval = 10_000;
@@ -20,7 +20,8 @@ export function useBusEta(target: EtaTarget, locale: EtaLocale, enabled = true, 
   const nextPoll = useRef(0);
   const nextManual = useRef(0);
   const rateLimitedUntil = useRef(0);
-  const url = etaUrl(target, locale);
+  const requestUrl = etaUrl(target, locale);
+  const url = target.source === 'mtrBus' ? JSON.stringify([requestUrl, locale, target]) : requestUrl;
 
   const refresh = useCallback((manual = false) => {
     const startedAt = Date.now();
@@ -43,9 +44,10 @@ export function useBusEta(target: EtaTarget, locale: EtaLocale, enabled = true, 
     setRefreshAfter(nextManual.current);
     setNow(startedAt);
     setLoading(true);
-    const done = fetchEta(target, url, controller.signal).then(
+    const done = (target.source === 'mtrBus' ? fetchMtrBusEta(target, locale, controller.signal) : fetchEta(target, requestUrl, controller.signal)).then(
       (snapshot) => {
         if (controller.signal.aborted) return;
+        nextPoll.current = Math.max(nextPoll.current, snapshot.refreshAfter ?? 0);
         setResult((previous) => ({
           url, snapshot: previous && previous.url !== url ? fallbackNlbEtaText(snapshot, previous.snapshot) : snapshot,
         }));
@@ -69,7 +71,7 @@ export function useBusEta(target: EtaTarget, locale: EtaLocale, enabled = true, 
     });
     inFlight.current = { controller, done };
     return done;
-  }, [cooldowns, target, url]);
+  }, [cooldowns, target, url, requestUrl, locale]);
   const refreshManually = useCallback(() => refresh(true), [refresh]);
 
   useFocusEffect(useCallback(() => {

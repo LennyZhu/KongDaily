@@ -219,7 +219,8 @@ function mount(t, {
         if (sql === 'SELECT source, fetched_at FROM nearby_bus_sources') {
           sourceReads++;
           const fetched_at = require('../assets/data/nearby-stops.json').capturedAt;
-          return ['kmbLwb', 'citybus', 'nlb'].map(source => ({ source, fetched_at }));
+          return [...['kmbLwb', 'citybus', 'nlb'].map(source => ({ source, fetched_at })),
+            { source: 'mtrBus', fetched_at: require('../assets/data/mtr-bus-static.json').source.capturedAt }];
         }
         if (sql.includes('latitude BETWEEN')) queries.push(params);
         if (holdNearby && sql.includes('latitude BETWEEN')) await new Promise((resolve) => pendingNearby.push(resolve));
@@ -355,7 +356,7 @@ function mount(t, {
       { routeId: 33, routeNo: 'B2P', routeName_c: '天水圍 (天慈邨)>深圳灣口岸', routeName_e: 'Tin Shui Wai (Tin Tsz Estate)>Shenzhen Bay Port' },
     ] }),
   };
-  const cachedCatalogue = Object.fromEntries(Object.entries(catalogueRoutes).map(([source, routes]) => [
+  const cachedCatalogue = Object.fromEntries(Object.entries({ ...catalogueRoutes, mtrBus: [] }).map(([source, routes]) => [
     source, { routes, fetchedAt: Date.now(), persisted: true },
   ]));
   const pendingCatalogue = delayCatalogue && new Promise((resolve) => { finishCatalogue = resolve; });
@@ -4296,7 +4297,7 @@ test('FB-04 concurrent and warm real repository index preparation reads the sour
   const b = prepareNearbyBusIndex();
   assert.equal(a, b);
   const sourceRows = await a;
-  assert.equal(sourceRows.length, 3);
+  assert.equal(sourceRows.length, 4);
   assert.equal(await prepareNearbyBusIndex(), sourceRows);
   assert.equal(page.sourceReads(), 1);
 });

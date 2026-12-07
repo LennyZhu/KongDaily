@@ -116,7 +116,7 @@ function checkRailwayCredits(sections, language) {
     'light-rail-realtime': ['mtr-lrnt_data-light-rail-nexttrain-data', lightRail.nextTrains.dataset],
   };
   const byId = new Map(sections.map((section) => [section.id, section]));
-  assert.deepEqual([...byId.keys()], ['bus', 'green-minibus', ...Object.keys(railwayResources), 'tram', 'weather', 'facilities', 'geometry', 'explore', 'terms',
+  assert.deepEqual([...byId.keys()], ['mtr-bus', 'bus', 'green-minibus', ...Object.keys(railwayResources), 'tram', 'weather', 'facilities', 'geometry', 'explore', 'terms',
     ...Object.keys(photoCredits), 'other-photos', 'opencc-search', 'hkkf-preview']);
   assert.deepEqual(byId.get('tram').links.map(({ url }) => url), [
     require('../assets/data/tram-static.json').source.dataset,
@@ -128,6 +128,14 @@ function checkRailwayCredits(sections, language) {
   }
   const attribution = language === 'en' ? /MTR Corporation Limited.*provides.*owns its intellectual property rights.*DATA\.GOV\.HK.*HKSAR Government/
     : /香港鐵路有限公司提供.*知識產權屬香港鐵路有限公司.*香港特別行政區政府.*DATA\.GOV\.HK/;
+  const mtrBus = byId.get('mtr-bus');
+  assert.match(mtrBus.paragraphs[0], attribution);
+  assert.deepEqual(mtrBus.links.map(({ url }) => url), [
+    require('../assets/data/mtr-bus-static.json').source.dataset,
+    'https://data.gov.hk/en-data/dataset/mtr-mtr_bus-mtr-bus-eta-data',
+  ]);
+  assert.match(mtrBus.paragraphs[1], /2026-09-28/);
+  assert.match(mtrBus.paragraphs[2], language === 'en' ? /departures.*scheduled estimates/i : /首站.*開出.*時間表預報/);
   for (const [id, [resource, label]] of Object.entries(railwayResources)) {
     const section = byId.get(id);
     assert.ok(section.title.match(language === 'en' ? /^(Offline|Real-time) (MTR|Light Rail)/ : /^(港鐵|輕鐵)(離線|即時)/));

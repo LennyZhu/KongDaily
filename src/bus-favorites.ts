@@ -28,6 +28,8 @@ type FavoriteRow = {
   direction: string | null;
   service_type: string | null;
   nlb_route_id: string | null;
+  mtr_reference_id?: string | null;
+  mtr_line_ref?: string | null;
   stop_id: string;
   stop_seq: number;
   repeated_stop: 0 | 1;
@@ -56,6 +58,8 @@ function etaParams(target: EtaTarget) {
       ? { nlbRouteId: target.routeId, repeatedStop: target.repeatedStop ? '1' : '0' }
       : { direction: target.direction }),
     ...(target.source === 'kmbLwb' && { serviceType: target.serviceType }),
+    ...(target.source === 'mtrBus' && { mtrReferenceId: target.referenceId, mtrLineRef: target.lineRef,
+      repeatedStop: target.repeatedStop ? '1' : '0' }),
   };
 }
 
@@ -85,7 +89,7 @@ export function describeBusVisit(
       ...identity,
       stopId: stop.id,
       stopSeq: stop.seq,
-      repeatedStop: identity.source === 'nlb' && sequence.some((visit) => visit.id === stop.id && visit.seq !== stop.seq),
+      repeatedStop: (identity.source === 'nlb' || identity.source === 'mtrBus') && sequence.some((visit) => visit.id === stop.id && visit.seq !== stop.seq),
     },
     station: station ?? { zh: '', en: '' },
     destination: destination ?? { zh: '', en: '' },
@@ -106,6 +110,7 @@ async function readRows(database: SQLiteDatabase): Promise<BusFavorite[]> {
       direction: row.direction ?? undefined,
       serviceType: row.service_type ?? undefined,
       nlbRouteId: row.nlb_route_id ?? undefined,
+      mtrReferenceId: row.mtr_reference_id ?? undefined, mtrLineRef: row.mtr_line_ref ?? undefined,
       stopId: row.stop_id,
       stopSeq: String(row.stop_seq),
       repeatedStop: String(row.repeated_stop),
@@ -136,12 +141,13 @@ async function applyFavoriteChange(database: SQLiteDatabase, change: FavoriteCha
     await database.runAsync(
       `INSERT INTO bus_favorites (
         id, source, route_number, direction, service_type, nlb_route_id, stop_id, stop_seq, repeated_stop,
-        station_zh, station_en, destination_zh, destination_en, destination_stop_id, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
+        station_zh, station_en, destination_zh, destination_en, destination_stop_id, created_at, updated_at, mtr_reference_id, mtr_line_ref
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`,
       busFavoriteId(target), target.source, target.number, target.source === 'nlb' ? null : target.direction,
       target.source === 'kmbLwb' ? target.serviceType : null, target.source === 'nlb' ? target.routeId : null,
       target.stopId, target.stopSeq, target.repeatedStop ? 1 : 0,
       station.zh, station.en, destination.zh, destination.en, destinationStopId ?? null, now, now,
+      target.source === 'mtrBus' ? target.referenceId : null, target.source === 'mtrBus' ? target.lineRef : null,
     );
   }
 }
@@ -176,6 +182,8 @@ export async function unavailableFavoriteIds(favorites: readonly BusFavorite[]) 
     const routeFound = feed?.routes.some((route) => {
       if (route.number !== target.number || route.source !== target.source) return false;
       if (route.source === 'nlb' && target.source === 'nlb') return route.routeId === target.routeId;
+      if (route.source === 'mtrBus' && target.source === 'mtrBus') return route.referenceId === target.referenceId
+        && route.lineRef === target.lineRef && route.direction === target.direction;
       if (route.source === 'kmbLwb' && target.source === 'kmbLwb') {
         return route.direction === target.direction && route.serviceType === target.serviceType;
       }

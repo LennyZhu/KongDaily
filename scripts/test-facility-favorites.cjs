@@ -132,7 +132,11 @@ function loadApp(file, { failAfterV8 = false, failAfterV9 = false, failAfterV10 
 }
 
 function legacyColumns(rows) {
-  return rows.map((row) => { const { direction_id, ferry_id, tram_id, ...old } = row; return Object.assign(Object.create(null), old); });
+  return rows.map((row) => {
+    if ('mtr_reference_id' in row) { assert.equal(row.mtr_reference_id, null); assert.equal(row.mtr_line_ref, null); }
+    const { direction_id, ferry_id, tram_id, mtr_reference_id, mtr_line_ref, ...old } = row;
+    return Object.assign(Object.create(null), old);
+  });
 }
 
 function version(db) {
@@ -181,6 +185,29 @@ function inspectV7Data(file) {
   } finally {
     db.close();
   }
+}
+
+// v16 deliberately rebuilds only source-constrained tables. Keep the historical
+// rollback comparison exact and compare every legacy value after a successful upgrade.
+function assertV7DataPreserved(file, before) {
+  const after = inspectV7Data(file);
+  const rebuilt = new Set(['bus_route_cache', 'bus_stop_cache', 'nearby_bus_sources', 'nearby_bus_stops', 'bus_favorites']);
+  assert.deepEqual(after[0].map(({ name }) => name), before[0].map(({ name }) => name));
+  for (let index = 0; index < after[0].length; index++) {
+    const table = after[0][index];
+    if (rebuilt.has(table.name)) {
+      assert.match(table.sql, /'mtrBus'/);
+      table.sql = before[0][index].sql;
+    }
+  }
+  for (const rows of after[1]) for (const row of rows) {
+    if ('mtr_reference_id' in row) {
+      assert.equal(row.mtr_reference_id, null);
+      assert.equal(row.mtr_line_ref, null);
+      delete row.mtr_reference_id; delete row.mtr_line_ref;
+    }
+  }
+  assert.deepEqual(after, before);
 }
 
 function toiletRegistryTests() {
@@ -247,7 +274,7 @@ async function test() {
   const fresh = join(scratch, 'fresh.db');
   const freshApp = loadApp(fresh);
   const freshDb = await freshApp.load('database').getDatabase();
-  assert.equal((await freshDb.getFirstAsync('PRAGMA user_version')).user_version, 15);
+  assert.equal((await freshDb.getFirstAsync('PRAGMA user_version')).user_version, 16);
   assert.equal(await freshApp.load('database').readLanguage(), 'system');
   freshApp.close();
 
@@ -277,9 +304,9 @@ async function test() {
   assert.equal(rolledBack.prepare("SELECT 1 FROM sqlite_schema WHERE name='facility_favorites'").get(), undefined);
   rolledBack.close();
   assert.deepEqual(inspectV7Data(file), before);
-  assert.equal((await (await db.getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 15);
+  assert.equal((await (await db.getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 16);
   assert.equal(await db.readLanguage(), 'en');
-  assert.deepEqual(inspectV7Data(file), before);
+  assertV7DataPreserved(file, before);
 
   const { nearbyFacilities, facilityId } = app.load('facilities');
   const identities = app.load('facility-identity');
@@ -337,7 +364,7 @@ async function test() {
   const afcdSaved = await favorites.addFacilityFavorite(afcd);
   assert.equal(afcdSaved.status, 'available');
   sql.close();
-  assert.deepEqual(inspectV7Data(file), before);
+  assertV7DataPreserved(file, before);
 
   const buses = app.load('bus-favorites');
   const homePins = app.load('home-transport-pins');
@@ -1150,7 +1177,7 @@ async function testRailwayFavorites() {
   assert.deepEqual(inspectV7Data(file), oldData);
   await migration.load('database').getDatabase();
   migration.close();
-  assert.deepEqual(inspectV7Data(file), oldData);
+  assertV7DataPreserved(file, oldData);
 
   let locale = 'zh-HK';
   let params = {};
@@ -1225,7 +1252,7 @@ async function testRailwayFavorites() {
   const hasText = (tree, value) => tree.some(({ props }) => props?.children === value || props?.title === value);
   try {
     const db = await app.load('database').getDatabase();
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 15);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 16);
     assert.deepEqual(await db.getAllAsync('SELECT * FROM facility_favorites'), originalFacilities);
     const oldBus = await app.load('bus-favorites').readBusFavorites();
     assert.equal(oldBus[0].id, 'legacy-bus');
@@ -1867,7 +1894,7 @@ async function testRailwayFavorites() {
     const restored = loadApp(backup);
     assert.deepEqual(await restored.load('railway-favorites').listRailwayFavorites(), restartItems);
     restored.close();
-    assert.deepEqual(inspectV7Data(file), oldData);
+    assertV7DataPreserved(file, oldData);
   } finally { app.close(); }
   console.log('PASS: SQLite v8→v9 rollback / old-data preservation, railway pair identities, loops, deduplication, write/read failures, restart / backup copy, bilingual Saved filters, Home bus pins and detail context');
 }
@@ -1906,7 +1933,7 @@ async function testHomePinMigration() {
     const store = migrated.load('home-transport-pins');
     assert.deepEqual(await store.readHomePins(), order);
     const db = new DatabaseSync(file);
-    assert.equal(version(db), 15);
+    assert.equal(version(db), 16);
     assert.deepEqual(['bus_favorites', 'railway_favorites'].map((table) => legacyColumns(db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all())), before);
     db.close();
     if (count === 1) {
@@ -1990,7 +2017,7 @@ async function testMinibusV11Migration() {
       assert.deepEqual(await store.readHomePins(), valid);
       const database = await app.load('database').getDatabase();
       const check = new DatabaseSync(file);
-      assert.equal(version(check), 15);
+      assert.equal(version(check), 16);
       assert.deepEqual(readOriginal(check), original);
       check.close();
       assert.deepEqual((await database.getAllAsync('SELECT position FROM home_transport_pins ORDER BY position')).map(({ position }) => position), [1, 2]);
@@ -2132,7 +2159,7 @@ async function testPublishedV8Upgrade() {
       assert.equal((await app.load('bus-favorites').readBusFavorites()).length, 3);
       assert.deepEqual(await app.load('gmb-favorites').listGmbFavorites(), []);
       const after = new DatabaseSync(file);
-      assert.equal(version(after), 15);
+      assert.equal(version(after), 16);
       assert.deepEqual(select(after), before);
       assert.equal(after.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
       after.close();
@@ -2178,7 +2205,7 @@ async function testV12FourPins() {
   const upgraded = loadApp(file);
   const database = await upgraded.load('database').getDatabase();
   const check = new DatabaseSync(file);
-  assert.equal(version(check), 15);
+  assert.equal(version(check), 16);
   assert.deepEqual(contents(check), before);
   check.close();
   const store = upgraded.load('home-transport-pins');
@@ -2431,7 +2458,7 @@ async function testV13RailDirections() {
     const pins = app.load('home-transport-pins');
     const hooks = app.load('railway-favorite-hooks');
     const legacy = await repo.listRailwayFavorites();
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 15);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 16);
     assert.equal(legacy.length, 4);
     assert.ok(legacy.every((favorite) => !favorite.directionId));
     assert.deepEqual((await db.getAllAsync('SELECT direction_id FROM railway_favorites')).map((row) => row.direction_id), Array(4).fill('legacy'));
@@ -2496,7 +2523,7 @@ async function testV13RailDirections() {
       await reopened.setRailwayFavorite(up, false);
       assert.ok((await reopened.listRailwayFavorites()).some((favorite) => reopened.railwayFavoriteId(favorite) === reopened.railwayFavoriteId(down)));
       assert.ok(!(await restarted.load('home-transport-pins').readHomePins()).some((pin) => pins.homePinKey(pin) === pins.homePinKey(up)));
-      assert.equal((await (await restarted.load('database').getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 15);
+      assert.equal((await (await restarted.load('database').getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 16);
     } finally { restarted.close(); }
     console.log('PASS: exact v12→v13, atomic rollback, explicit directions, legacy compatibility/conversion/duplicate merge, pin slots/order, single-direction removal and restart');
   } finally { app.close(); }
@@ -2526,7 +2553,9 @@ async function testFerryPreferencesV14() {
   `);
   const oldTables = ['user_settings', 'bus_favorites', 'railway_favorites', 'gmb_favorites', 'home_transport_pins'];
   const oldData = (db) => oldTables.map((table) => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()
-    .map(({ ferry_id, tram_id, ...row }) => row));
+    .map(({ ferry_id, tram_id, mtr_reference_id = null, mtr_line_ref = null, ...row }) => {
+      assert.equal(mtr_reference_id, null); assert.equal(mtr_line_ref, null); return row;
+    }));
   const before = oldData(seed);
   seed.close();
   const broken = loadApp(file, { failAfterV14: true });
@@ -2545,7 +2574,7 @@ async function testFerryPreferencesV14() {
   } });
   const db = await app.load('database').getDatabase();
   const upgraded = new DatabaseSync(file);
-  assert.equal(version(upgraded), 15);
+  assert.equal(version(upgraded), 16);
   assert.deepEqual(oldData(upgraded), before);
   upgraded.close();
   const pins = app.load('home-transport-pins');
@@ -2665,7 +2694,10 @@ async function testTramPreferencesV15() {
     INSERT INTO home_transport_pins (position,mode,ferry_id) VALUES (3,'ferry','hkkf:route:3:outbound');
   `);
   const legacy = db => ['user_settings', 'bus_favorites', 'railway_favorites', 'gmb_favorites', 'ferry_favorites', 'home_transport_pins']
-    .map(table => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all().map(({ tram_id, ...row }) => row));
+    .map(table => db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all()
+      .map(({ tram_id, mtr_reference_id = null, mtr_line_ref = null, ...row }) => {
+        assert.equal(mtr_reference_id, null); assert.equal(mtr_line_ref, null); return row;
+      }));
   const before = legacy(seed);
   seed.close();
 
@@ -2686,7 +2718,7 @@ async function testTramPreferencesV15() {
   } });
   const db = await app.load('database').getDatabase();
   const upgraded = new DatabaseSync(file);
-  assert.equal(version(upgraded), 15);
+  assert.equal(version(upgraded), 16);
   assert.deepEqual(legacy(upgraded), before);
   upgraded.close();
   const pins = app.load('home-transport-pins');

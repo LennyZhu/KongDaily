@@ -27,6 +27,9 @@ function isCatalogueIdentity(route: BusRoute) {
       return route.direction === 'listed' && id === `CTB:${number}`;
     case 'nlb':
       return typeof route.routeId === 'string' && /^\d+$/.test(route.routeId) && id === `NLB:${route.routeId}`;
+    case 'mtrBus':
+      return /^[A-Z0-9-]+$/.test(route.referenceId) && /^[A-Z0-9_]+$/.test(route.lineRef)
+        && id === `MTR-BUS:${route.referenceId}:${route.direction === 'outbound' ? 'O' : 'I'}`;
   }
 }
 

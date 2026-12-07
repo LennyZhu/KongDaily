@@ -1,5 +1,6 @@
 import type { BusDirection, BusRoute, BusSource, RouteName } from '@/bus-routes';
 import { rememberBusSequence } from '@/bus-service-mapping';
+import { mtrBusPattern } from '@/mtr-bus-static';
 import { isNearHongKong, type Coordinates } from '@/nearby-bus-data';
 
 export type TravelDirection = Exclude<BusDirection, 'listed'>;
@@ -7,6 +8,7 @@ export type StopNameSource = Exclude<BusSource, 'nlb'>;
 export type RouteStopIdentity = { number: string } & (
   { source: 'kmbLwb'; direction: TravelDirection; serviceType: string }
   | { source: 'citybus'; direction: TravelDirection }
+  | { source: 'mtrBus'; direction: TravelDirection; referenceId: string; lineRef: string }
   | { source: 'nlb'; routeId: string }
 );
 export type RouteStop = {
@@ -20,12 +22,16 @@ export type BusStop = { id: string; name: RouteName; coordinate?: Coordinates };
 export type RouteSequenceChoice = { identity: RouteStopIdentity; catalogueRoute?: BusRoute };
 
 export function routeOptionKey(route: BusRoute) {
-  return route.source === 'nlb' ? route.routeId : route.serviceType;
+  return route.source === 'nlb' ? route.routeId : route.source === 'mtrBus' ? route.referenceId : route.serviceType;
 }
 
 export function routeSequenceChoices(routes: BusRoute[], option?: string): RouteSequenceChoice[] {
   const first = routes[0];
   if (!first) return [];
+  if (first.source === 'mtrBus') return routes.filter((route): route is Extract<BusRoute, { source: 'mtrBus' }> =>
+    route.source === 'mtrBus' && route.referenceId === option)
+    .map(route => ({ identity: { source: 'mtrBus', number: route.number, direction: route.direction,
+      referenceId: route.referenceId, lineRef: route.lineRef }, catalogueRoute: route }));
   if (first.source === 'nlb') {
     const route = routes.find((entry) => entry.source === 'nlb' && entry.routeId === option);
     return route?.source === 'nlb' ? [{
@@ -50,6 +56,7 @@ export function routeSequenceChoices(routes: BusRoute[], option?: string): Route
 
 export function routeStopKey(identity: RouteStopIdentity) {
   if (identity.source === 'nlb') return JSON.stringify([identity.source, identity.routeId]);
+  if (identity.source === 'mtrBus') return JSON.stringify([identity.source, identity.number, identity.direction, identity.referenceId, identity.lineRef]);
   return JSON.stringify([
     identity.source, identity.number, identity.direction,
     identity.source === 'kmbLwb' ? identity.serviceType : null,
@@ -66,7 +73,7 @@ function record(value: unknown): Record<string, unknown> | undefined {
 }
 
 function validStopId(source: StopNameSource, value: unknown): value is string {
-  return typeof value === 'string' && (source === 'citybus' ? /^\d{6}$/ : /^[A-F0-9]{16}$/i).test(value);
+  return typeof value === 'string' && (source === 'mtrBus' ? /^[A-Za-z0-9_-]+$/ : source === 'citybus' ? /^\d{6}$/ : /^[A-F0-9]{16}$/i).test(value);
 }
 
 function readStopCoordinate(latitude: unknown, longitude: unknown) {
@@ -78,6 +85,13 @@ function readStopCoordinate(latitude: unknown, longitude: unknown) {
 
 export function parseRouteStops(identity: RouteStopIdentity, payload: unknown): RouteStop[] {
   const envelope = record(payload);
+  if (identity.source === 'mtrBus') {
+    const pattern = mtrBusPattern(identity), stops = envelope?.stops;
+    if (!pattern || !Array.isArray(stops) || stops.length !== pattern.stops.length || stops.some((value, i) => {
+      const stop = record(value); return stop?.id !== pattern.stops[i].id || stop.seq !== pattern.stops[i].seq;
+    })) throw new Error('Invalid MTR Bus offline sequence');
+    return pattern.stops;
+  }
   if (identity.source === 'nlb') {
     const stops = envelope?.stops;
     if (!Array.isArray(stops)) throw new Error('Invalid NLB stop list');

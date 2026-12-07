@@ -5,7 +5,8 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, View, type FlatList
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { BusFeedError } from '@/bus-data';
-import { describeEta, etaEntryNotes, etaIsStale, etaOperatorName } from '@/bus-eta';
+import { describeEta, etaEntryNotes, etaIsStale, etaCompactTag } from '@/bus-eta';
+import { mtrBusDeparture } from '@/mtr-bus-eta';
 import { isJointBusTarget } from '@/bus-service-mapping';
 import { busStopEtaHref } from '@/bus-favorites';
 import { busSources, routePlaceName, type BusSource, type RouteName } from '@/bus-routes';
@@ -179,15 +180,16 @@ function RouteArrivals({ route, stationName, record, fallbackError, now }: {
         <View style={styles.copy}>
           <AppText variant="section">{target.number}</AppText>
           <AppText variant="detail">{direction}</AppText>
+          {mtrBusDeparture(target) && <AppText variant="brandSubtitle" tone="muted">{eta.mtrDeparture}</AppText>}
           {!!publishedOrigin && <AppText variant="brandSubtitle" tone="muted">{copy.busStation.startsFrom(publishedOrigin)}</AppText>}
         </View>
         {next && (
           <View style={styles.arrivals}>
             <AppText variant="title" tone="primary" style={styles.countdown}>
-              {`${countdown(next.minutes)}${etaOperatorName(next, eta) ? ` · ${etaOperatorName(next, eta)}` : ''}`}
+              {`${countdown(next.minutes)}${etaCompactTag(next, eta) ? ` · ${etaCompactTag(next, eta)}` : ''}`}
             </AppText>
             {later && <AppText variant="brandSubtitle" tone="muted" style={styles.countdown}>
-              {`${countdown(later.minutes)}${etaOperatorName(later, eta) ? ` · ${etaOperatorName(later, eta)}` : ''}`}
+              {`${countdown(later.minutes)}${etaCompactTag(later, eta) ? ` · ${etaCompactTag(later, eta)}` : ''}`}
             </AppText>}
           </View>
         )}

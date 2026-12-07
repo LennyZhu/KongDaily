@@ -16,6 +16,7 @@ import { AppText, EmptyState, Icon, Screen } from '@/components/ui';
 import { useLanguage } from '@/language';
 import { colors, homeColors, radius, space, touchTarget } from '@/theme';
 import { jointEtaTargets } from '@/bus-service-mapping';
+import { mtrBusDeparture } from '@/mtr-bus-eta';
 
 const hongKong = 'Asia/Hong_Kong';
 
@@ -146,7 +147,7 @@ function EtaDetails({ initialTarget, station, destination, destinationStopId }: 
         <View style={styles.heroHeader}>
           <View style={[styles.inline, styles.copy]}>
             <Icon name="bus" color={colors.onPrimary} size={22} />
-            <AppText variant="title" tone="onPrimary" accessibilityRole="header" style={styles.flex}>{eta.arrivals}</AppText>
+            <AppText variant="title" tone="onPrimary" accessibilityRole="header" style={styles.flex}>{mtrBusDeparture(target) ? eta.departures : eta.arrivals}</AppText>
           </View>
           <Pressable onPress={refresh} disabled={!canRefresh} accessibilityRole="button"
             accessibilityLabel={eta.refresh} accessibilityState={{ disabled: !canRefresh, busy: loading }}

@@ -1,6 +1,6 @@
 import { indexSearchFields, rankSearchFields, searchQuery, type SearchFields } from '@/search-normalization';
 
-export const busSources = ['kmbLwb', 'citybus', 'nlb'] as const;
+export const busSources = ['kmbLwb', 'citybus', 'nlb', 'mtrBus'] as const;
 export type BusSource = (typeof busSources)[number];
 export type BusDirection = 'outbound' | 'inbound' | 'listed';
 
@@ -15,6 +15,8 @@ export type BusRoute = {
   { source: 'kmbLwb'; direction: Exclude<BusDirection, 'listed'>; serviceType: string }
   | { source: 'citybus'; direction: 'listed'; serviceType?: never;
       display?: { direction: 'outbound' | 'inbound'; origin: RouteName; destination: RouteName } }
+  | { source: 'mtrBus'; direction: 'outbound' | 'inbound'; serviceType?: never;
+      referenceId: string; lineRef: string; routeName: RouteName; circular: boolean; terminalId: string }
   | {
       source: 'nlb';
       serviceType?: never;
@@ -48,6 +50,19 @@ function splitNlbRouteName(name: string) {
 function parseRoute(source: BusSource, value: unknown): BusRoute | undefined {
   const row = asRecord(value);
   if (!row) return;
+
+  if (source === 'mtrBus') {
+    const number = normalizeBusQuery(textField(row.number)), referenceId = textField(row.referenceId), lineRef = textField(row.lineRef);
+    const origin = asRecord(row.origin), destination = asRecord(row.destination), routeName = asRecord(row.routeName);
+    if (!/^[A-Z0-9]+$/.test(number) || !/^[A-Z0-9-]+$/.test(referenceId) || !/^[A-Z0-9_]+$/.test(lineRef)
+      || (row.direction !== 'outbound' && row.direction !== 'inbound') || !origin || !destination || !routeName
+      || typeof row.circular !== 'boolean' || typeof row.terminalId !== 'string' || row.serviceType !== undefined) return;
+    const name = (value: Record<string, unknown>) => ({ zh: textField(value.zh), en: textField(value.en) });
+    const id = `MTR-BUS:${referenceId}:${row.direction === 'outbound' ? 'O' : 'I'}`;
+    if (row.id !== undefined && row.id !== id) return;
+    return { id, source, number, referenceId, lineRef, direction: row.direction,
+      origin: name(origin), destination: name(destination), routeName: name(routeName), circular: row.circular, terminalId: row.terminalId };
+  }
 
   if (source === 'nlb') {
     const routeId = typeof row.routeId === 'number' && Number.isSafeInteger(row.routeId)
@@ -129,6 +144,7 @@ const sourceTerms: Record<BusSource, string[]> = {
   kmbLwb: ['九巴', '九龍巴士', '龍運', 'KMB', 'LWB', 'LONG WIN'],
   citybus: ['城巴', 'CITYBUS', 'CTB'],
   nlb: ['新大嶼山巴士', '新大屿山巴士', '嶼巴', 'NLB', 'NEW LANTAO BUS'],
+  mtrBus: ['港鐵巴士', '港铁巴士', '港鐵接駁巴士', '港铁接驳巴士', 'MTR BUS', 'MTR FEEDER BUS'],
 };
 
 const routeOrder = new Intl.Collator('en', { numeric: true });
@@ -136,7 +152,7 @@ const routeOrder = new Intl.Collator('en', { numeric: true });
 export function busRouteSearchNames(route: BusRoute) {
   return [
     route.origin.zh, route.origin.en, route.destination.zh, route.destination.en, ...sourceTerms[route.source],
-    ...(route.source === 'nlb' ? [route.routeName.zh, route.routeName.en] : []),
+    ...(route.source === 'nlb' || route.source === 'mtrBus' ? [route.routeName.zh, route.routeName.en] : []),
     ...(route.source === 'citybus' && route.display ? [route.display.origin.zh, route.display.origin.en,
       route.display.destination.zh, route.display.destination.en] : []),
   ];
@@ -146,6 +162,7 @@ export function compareBusRoutes(a: BusRoute, b: BusRoute) {
   return routeOrder.compare(a.number, b.number)
     || busSources.indexOf(a.source) - busSources.indexOf(b.source)
     || routeOrder.compare(a.serviceType ?? '', b.serviceType ?? '')
+    || Number(b.source === 'mtrBus' && b.referenceId === b.number) - Number(a.source === 'mtrBus' && a.referenceId === a.number)
     || a.id.localeCompare(b.id)
     || (a.source === 'citybus' && a.display ? a.display.direction : '').localeCompare(b.source === 'citybus' && b.display ? b.display.direction : '');
 }

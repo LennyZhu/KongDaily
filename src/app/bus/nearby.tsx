@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, FlatList, Keyboard, Linking, Pressable, StyleSheet, View, type FlatListProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { describeEta, etaEntryNotes, etaIsStale, etaOperatorName } from '@/bus-eta';
+import { describeEta, etaEntryNotes, etaIsStale, etaCompactTag } from '@/bus-eta';
+import { mtrBusDeparture } from '@/mtr-bus-eta';
 import { isJointBusTarget } from '@/bus-service-mapping';
 import { limitedServiceTimetable } from '@/bus-limited-service';
 import { groupNearbyBusRoutes, groupStationRoutes, type NearbyBusRouteGroup } from '@/nearby-bus-groups';
@@ -1107,6 +1108,7 @@ function RouteCard({ recommendation, distance, record, fallbackError, now, onPre
         </View>
         <View style={styles.copy}>
           <AppText variant="homeCardTitle">{direction}</AppText>
+          {mtrBusDeparture(target) && <AppText variant="brandSubtitle" tone="muted">{eta.mtrDeparture}</AppText>}
           <AppText variant="brandSubtitle" tone="muted">
             {modeLabel && `${modeLabel} · `}
             {isJointBusTarget(target) ? copy.bus.jointOperation : copy.bus.sources[target.source]}
@@ -1119,10 +1121,10 @@ function RouteCard({ recommendation, distance, record, fallbackError, now, onPre
           {next ? (
             <>
               <AppText variant="title" tone="primary" style={styles.arrivalText}>
-                {`${countdown(next.minutes)}${etaOperatorName(next, eta) ? ` · ${etaOperatorName(next, eta)}` : ''}`}
+                {`${countdown(next.minutes)}${etaCompactTag(next, eta) ? ` · ${etaCompactTag(next, eta)}` : ''}`}
               </AppText>
               {later && <AppText variant="brandSubtitle" tone="muted" style={styles.arrivalText}>
-                {`${countdown(later.minutes)}${etaOperatorName(later, eta) ? ` · ${etaOperatorName(later, eta)}` : ''}`}
+                {`${countdown(later.minutes)}${etaCompactTag(later, eta) ? ` · ${etaCompactTag(later, eta)}` : ''}`}
               </AppText>}
             </>
           ) : <AppText variant="caption" tone="muted" style={styles.arrivalText}>{status}</AppText>}

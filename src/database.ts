@@ -1,8 +1,9 @@
 import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
 import { type LanguagePreference } from '@/i18n';
+import { migrateMtrBusSchema } from '@/database-mtr-bus-migration';
 
-const schemaVersion = 15;
+const schemaVersion = 16;
 let databasePromise: Promise<SQLiteDatabase> | undefined;
 
 async function openAppDatabase() {
@@ -651,6 +652,7 @@ async function openAppDatabase() {
           PRAGMA user_version = 15;
         `);
       }
+      if (version.user_version < 16) await migrateMtrBusSchema(transaction);
     });
     return database;
   } catch (error) {

@@ -69,7 +69,7 @@ export function isUniqueCitybusVisit(target: EtaTarget) {
 }
 
 function jointVisit(target: EtaTarget) {
-  if (target.source === 'nlb') return;
+  if (target.source === 'nlb' || target.source === 'mtrBus') return;
   for (const row of evidence.joint) {
     if (target.number !== row.number || bound(target.direction) !== (target.source === 'citybus' ? row.citybusBound : row.kmbBound)) continue;
     const visit = row.stops.find(stop => target.source === 'citybus'

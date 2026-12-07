@@ -3,6 +3,7 @@ import type { BusRoute, RouteName } from '@/bus-routes';
 import type { NearbyRoute, StationRoute } from '@/nearby-stop-routes';
 import { routeStopKey } from '@/bus-stops';
 import { jointBoardingKey } from '@/bus-service-mapping';
+import { mtrBusPattern } from '@/mtr-bus-static';
 
 export type StationRouteGroup = {
   key: string;
@@ -29,6 +30,10 @@ function boardingIdentity(route: StationRoute) {
       origin: route.origin ?? { zh: '', en: '' }, destination,
     };
     display = busRouteDisplayIdentity(raw);
+  }
+  if (target.source === 'mtrBus') {
+    const pattern = mtrBusPattern(target);
+    if (pattern) display = busRouteDisplayIdentity({ ...pattern, source: 'mtrBus', direction: target.direction });
   }
   // A repeated visit may have a different onward journey. Retain each exact visit until verified.
   const occurrence = route.repeatedVisit !== false || target.repeatedStop ? route.id : null;
