@@ -33,7 +33,7 @@ const blocked = { granted: false, canAskAgain: false };
 function mount(t, {
   failExternalLink = false,
   permission = granted, servicesEnabled = true, appState = 'active', locale = 'zh-HK', transport = false,
-  lastKnownPosition = null, initialRadius = 500, intent, delayCatalogue = false, offlineCatalogue = false, extraKmbRoutes = [],
+  lastKnownPosition = null, initialRadius = 400, intent, delayCatalogue = false, offlineCatalogue = false, extraKmbRoutes = [],
   failBusNearby = false, nearbyEtaRecord, mtrDetail, lightRailDetail, gmbDetail,
   ferryPreview = false, development = ferryPreview, ferryDetail, ferryNow = Date.parse('2026-11-23T00:01:00+08:00'), ferryResponse, tramDetail, tramEnabled = false, tramEtaEnabled = false, tramEtaResponse, tramEtaNow = Date.parse('2026-12-01T15:12:20.994Z'), unavailableTram = false, tramStatuses, tramNoBoarding = false, failTramNearby = false, tramSaved = new Map(),
 } = {}) {
@@ -450,10 +450,10 @@ function mount(t, {
           mtrServicesTree = mtrServices && mtrServices.type(mtrServices.props);
         }
         effects.forEach((run) => run());
-        // Legacy scenarios explicitly select their 500m fixture after a reference exists.
-        if (!fixtureRadiusSelected && tree && initialRadius !== 300) {
+        // Legacy scenarios explicitly select their 400m fixture after a reference exists.
+        if (!fixtureRadiusSelected && tree && initialRadius !== 200) {
           const format = (r) => r < 1000 ? labels.metres(r) : labels.kilometres(r / 1000);
-          const controlLabel = transport ? copy.transport.straightLineRadius(format(300)) : labels.radius(format(300));
+          const controlLabel = transport ? copy.transport.straightLineRadius(format(200)) : labels.radius(format(200));
           const control = visibleElements().find(({ type, props }) => type === 'Pressable'
             && (props.accessibilityLabel === controlLabel || elements(props.children).some(({ props }) => props.children === controlLabel)));
           if (control) { fixtureRadiusSelected = true; control.props.onPress(); }
@@ -638,21 +638,21 @@ function mount(t, {
 }
 
 for (const locale of ['zh-HK', 'en']) {
-  test(`300m default aggregates every open mode and preserves an explicitly selected radius (${locale})`, async (t) => {
-    const page = mount(t, { transport: true, initialRadius: 300, locale });
+  test(`200m default aggregates every open mode and preserves an explicitly selected radius (${locale})`, async (t) => {
+    const page = mount(t, { transport: true, initialRadius: 200, locale });
     const { labels, transportCopy: copy } = page;
     await page.settle();
     const point = page.geo().getLightRailStopPositions('430')[0].coordinate;
     page.fix(0, point);
     await page.settle();
-    assert.ok(page.findAction(copy.straightLineRadius(labels.metres(300))));
+    assert.ok(page.findAction(copy.straightLineRadius(labels.metres(200))));
     const distance = (row) => row.kind === 'nearby-railway' ? row.location.distance
       : 'route' in row ? row.stop.distance : 'stops' in row ? row.stops[0].distance : row.distance;
-    for (const radius of [300, 500, 1000, 2000]) {
-      if (radius > 300) {
-        const previous = radius === 500 ? labels.metres(300) : radius === 1000 ? labels.metres(500) : labels.kilometres(1);
+    for (const radius of [200, 400, 800, 1500]) {
+      if (radius > 200) {
+        const previous = radius === 400 ? labels.metres(200) : radius === 800 ? labels.metres(400) : labels.metres(800);
         page.press(copy.straightLineRadius(previous)); await page.settle();
-        for (const label of [labels.metres(300), labels.metres(500), labels.kilometres(1), labels.kilometres(2)]) assert.ok(page.findAction(label));
+        for (const label of [labels.metres(200), labels.metres(400), labels.metres(800), labels.kilometres(1.5)]) assert.ok(page.findAction(label));
         page.press(radius < 1000 ? labels.metres(radius) : labels.kilometres(radius / 1000)); await page.settle();
       }
       for (const [view, action] of [['routes', labels.byRoute], ['stops', labels.byStop]]) {
@@ -672,14 +672,14 @@ for (const locale of ['zh-HK', 'en']) {
     }
     page.press(copy.changeReference); await page.settle();
     page.press(labels.landmarks.yuenLong); await page.settle();
-    assert.ok(page.findAction(copy.straightLineRadius(labels.kilometres(2))));
+    assert.ok(page.findAction(copy.straightLineRadius(labels.kilometres(1.5))));
     page.focus(false); page.focus(true); await page.settle();
-    assert.ok(page.findAction(copy.straightLineRadius(labels.kilometres(2))));
+    assert.ok(page.findAction(copy.straightLineRadius(labels.kilometres(1.5))));
   });
 }
 
 test('Home add intent travels from nearby results into each open transport detail', async (t) => {
-  const page = mount(t, { transport: true, initialRadius: 300, intent: 'add-home-transit' });
+  const page = mount(t, { transport: true, initialRadius: 200, intent: 'add-home-transit' });
   await page.settle();
   page.fix(0, page.landmarks.yuenLong); await page.settle();
   for (const mode of ['bus', 'mtr', 'lightRail', 'minibus']) {
@@ -691,11 +691,11 @@ test('Home add intent travels from nearby results into each open transport detai
   }
 });
 
-test('300m empty nearby results offer each larger radius once without changing the reference', async (t) => {
-  const page = mount(t, { transport: true, initialRadius: 300 });
+test('200m empty nearby results offer each larger radius once without changing the reference', async (t) => {
+  const page = mount(t, { transport: true, initialRadius: 200 });
   await page.settle();
   page.fix(0, { latitude: 22.15, longitude: 114.30 }); await page.settle();
-  for (const radius of [500, 1000, 2000]) {
+  for (const radius of [400, 800, 1500]) {
     assert.equal(page.rows().length, 0);
     page.press(page.labels.expand(radius < 1000 ? page.labels.metres(radius) : page.labels.kilometres(radius / 1000)));
     await page.settle();
@@ -706,7 +706,7 @@ test('300m empty nearby results offer each larger radius once without changing t
 });
 
 test('bus 300m filtering uses exact straight-line distances on either side of the boundary', async (t) => {
-  const { readNearbyBusStops } = mount(t, { initialRadius: 300 }).nearbyBus();
+  const { readNearbyBusStops } = mount(t, { initialRadius: 200 }).nearbyBus();
   const point = { latitude: 22.31, longitude: 114.17 };
   const latitude = (meters) => point.latitude + meters / 6_371_008.8 * 180 / Math.PI;
   try {
@@ -754,9 +754,9 @@ test('authorized focus uses real stop and route data, preserves mode and radius,
   assert.equal(page.queries.length, 2);
   assert.equal(page.requests.length, 1);
 
-  page.press(labels.radius(labels.metres(500)));
+  page.press(labels.radius(labels.metres(400)));
   await page.settle();
-  page.press(labels.kilometres(1));
+  page.press(labels.metres(800));
   await page.settle();
   page.focus(false);
   page.focus(true);
@@ -765,7 +765,7 @@ test('authorized focus uses real stop and route data, preserves mode and radius,
   assert.equal(page.rows().length, 0);
   page.fix(1, landmarks.shaTin);
   await page.settle();
-  assert.ok(page.shows(labels.radius(labels.kilometres(1))));
+  assert.ok(page.shows(labels.radius(labels.metres(800))));
   assert.ok(page.rows().length > 0 && page.rows().every((row) => 'stops' in row));
   const [from, to] = page.queries.at(-1);
   assert.ok(Math.abs((from + to) / 2 - landmarks.shaTin.latitude) < 1e-9);
@@ -1029,7 +1029,7 @@ for (const locale of ['zh-HK', 'en']) {
     assert.equal(listMode.props.style[1].backgroundColor, page.theme.floatingTab.background);
     assert.ok(!page.shows(labels.reference) && !page.shows(labels.currentLocation));
     assert.ok(page.shows(locale === 'en' ? 'Finding nearby transport…' : '正在尋找附近交通…'));
-    assert.ok(!page.shows(labels.noRoutes(labels.metres(500))) && !page.locateButton());
+    assert.ok(!page.shows(labels.noRoutes(labels.metres(400))) && !page.locateButton());
     const landmark = page.findAction(copy.chooseLandmark);
     assert.equal(landmark.props.style({ pressed: false })[0][0].minHeight, 44);
 
@@ -1059,10 +1059,10 @@ for (const locale of ['zh-HK', 'en']) {
     assert.equal(page.findAction(copy.distanceInfo).props.accessibilityState.expanded, true);
     assert.ok(page.shows(labels.distanceNote) && page.shows(labels.routeCoverage));
 
-    const range500 = locale === 'en' ? 'Straight-line 500 m' : '直線 500 米';
-    const range1000 = locale === 'en' ? 'Straight-line 1 km' : '直線 1 公里';
+    const range500 = locale === 'en' ? 'Straight-line 400 m' : '直線 400 米';
+    const range1000 = locale === 'en' ? 'Straight-line 800 m' : '直線 800 米';
     const radius = page.findAction(range500);
-    assert.equal(radius.props.children[0].props.children, labels.metres(500));
+    assert.equal(radius.props.children[0].props.children, labels.metres(400));
     assert.equal(radius.props.children[1].props.name, 'chevron.down');
     assert.equal(radius.props.style[0].minHeight, 44);
     assert.equal(radius.props.style[1].minWidth, 44);
@@ -1070,10 +1070,10 @@ for (const locale of ['zh-HK', 'en']) {
     page.press(range500);
     await page.settle();
     assert.ok(page.shows(copy.straightLineDistance));
-    for (const label of [labels.metres(500), labels.kilometres(1), labels.kilometres(2)]) {
+    for (const label of [labels.metres(400), labels.metres(800), labels.kilometres(1.5)]) {
       assert.ok(page.findAction(label));
     }
-    page.press(labels.kilometres(1));
+    page.press(labels.metres(800));
     await page.settle();
     assert.ok(page.findAction(range1000));
     assert.ok(!page.shows(range500));
@@ -1090,7 +1090,7 @@ for (const locale of ['zh-HK', 'en']) {
     await page.settle();
     page.press(copy.modes.mtr);
     await page.settle();
-    assert.ok(page.shows(labels.kilometres(1)) && page.shows(copy.railDistanceNote));
+    assert.ok(page.shows(labels.metres(800)) && page.shows(copy.railDistanceNote));
     assert.ok(page.findAction(copy.distanceInfo));
     assert.equal(page.requests.length, 1);
     page.press(copy.modes.all);
@@ -1132,9 +1132,9 @@ test('inline search reuses catalogue identities, ranks results, and restores the
   await page.settle();
   page.press(labels.byStop);
   await page.settle();
-  page.press(copy.straightLineRadius(labels.metres(500)));
+  page.press(copy.straightLineRadius(labels.metres(400)));
   await page.settle();
-  page.press(labels.kilometres(1));
+  page.press(labels.metres(800));
   await page.settle();
   const nearby = page.rows();
   assert.ok(nearby.length > 1 && nearby.some((row) => 'stops' in row) && nearby.some((row) => row.kind === 'nearby-railway'));
@@ -1209,7 +1209,7 @@ test('inline search reuses catalogue identities, ranks results, and restores the
   assert.notEqual(page.list().key, searchList);
   assert.deepEqual(page.rows(), nearby);
   assert.ok(page.findAction(labels.byStop).props.accessibilityState.selected);
-  assert.ok(page.findAction(copy.straightLineRadius(labels.kilometres(1))));
+  assert.ok(page.findAction(copy.straightLineRadius(labels.metres(800))));
   page.searchInput().onChangeText('26');
   await page.settle();
   const beforeCancel = page.dismissals();
@@ -1286,7 +1286,7 @@ test('English nearby headings and controls share a flexible toolbar across all s
     assert.equal(title.props.variant, 'homeHeading');
     assert.equal(title.props.numberOfLines, undefined);
     assert.equal(title.props.maxFontSizeMultiplier, undefined);
-    assert.equal(distance.props.children[0].props.children, '500 m');
+    assert.equal(distance.props.children[0].props.children, '400 m');
     assert.equal(info.props.accessibilityLabel, copy.distanceInfo);
     assert.equal(more.props.accessibilityLabel, mode === 'ferry' ? page.ferryNearbyCopy().moreOptions : copy.changeReference);
   }
@@ -1360,7 +1360,7 @@ test('transport recovers from disabled services and labels last results after an
   assert.equal(page.requests.length, 2);
   assert.ok(!page.shows(copy.locating));
   assert.ok(page.rows().length > 0, 'The previous nearby data stays visible during passive GPS refresh');
-  assert.ok(!page.shows(labels.noRoutes(labels.metres(500))));
+  assert.ok(!page.shows(labels.noRoutes(labels.metres(400))));
   page.requests[1].reject(new Error('Native location failed'));
   await page.settle();
   assert.ok(page.shows(copy.lastLocationFailed));
@@ -1392,9 +1392,9 @@ for (const mode of ['routes', 'stops']) {
       page.press(labels.byStop);
       await page.settle();
     }
-    page.press(copy.straightLineRadius(labels.metres(500)));
+    page.press(copy.straightLineRadius(labels.metres(400)));
     await page.settle();
-    page.press(labels.kilometres(1));
+    page.press(labels.metres(800));
     await page.settle();
 
     const rows = page.rows();
@@ -1431,7 +1431,7 @@ for (const mode of ['routes', 'stops']) {
     assert.deepEqual(scrolls, []);
     assert.ok(page.findAction(copy.modes.bus).props.accessibilityState.selected);
     assert.ok(page.findAction(mode === 'routes' ? labels.byRoute : labels.byStop).props.accessibilityState.selected);
-    assert.ok(page.findAction(copy.straightLineRadius(labels.kilometres(1))));
+    assert.ok(page.findAction(copy.straightLineRadius(labels.metres(800))));
     page.press(mode === 'routes' ? labels.byStop : labels.byRoute);
     await page.settle();
     assert.notEqual(page.list().key, listKey, 'An explicit display-mode change uses a new list scope');
@@ -1446,9 +1446,9 @@ test('a changed GPS ranking keeps a visible station nearby with one layout fallb
   await page.settle();
   page.press(labels.byStop);
   await page.settle();
-  page.press(copy.straightLineRadius(labels.metres(500)));
+  page.press(copy.straightLineRadius(labels.metres(400)));
   await page.settle();
-  page.press(labels.kilometres(1));
+  page.press(labels.metres(800));
   await page.settle();
   const listKey = page.list().key;
   const scrolls = page.attachList({ failIndex: true });
@@ -1563,9 +1563,9 @@ for (const [railMode, busMode] of [['mtr', 'bus'], ['lightRail', 'all']]) {
     await page.settle();
     page.fix(0, landmarks.central);
     await page.settle();
-    page.press(copy.straightLineRadius(labels.metres(500)));
+    page.press(copy.straightLineRadius(labels.metres(400)));
     await page.settle();
-    page.press(labels.kilometres(1));
+    page.press(labels.metres(800));
     await page.settle();
     const nearby = page.rows();
     assert.ok(nearby.length > 0);
@@ -1611,7 +1611,7 @@ for (const [railMode, busMode] of [['mtr', 'bus'], ['lightRail', 'all']]) {
     await page.settle();
     assert.equal(page.requests.length, 3);
     assert.deepEqual(new Set(page.rows().map(page.list().props.keyExtractor)), new Set((busMode === 'bus' ? nearby.filter((row) => 'route' in row) : nearby).map(page.list().props.keyExtractor)));
-    assert.ok(page.findAction(copy.straightLineRadius(labels.kilometres(1))));
+    assert.ok(page.findAction(copy.straightLineRadius(labels.metres(800))));
     page.fix(2, landmarks.central);
     await page.settle();
     assert.deepEqual(new Set(page.rows().map(page.list().props.keyExtractor)), new Set((busMode === 'bus' ? nearby.filter((row) => 'route' in row) : nearby).map(page.list().props.keyExtractor)));
@@ -2105,7 +2105,7 @@ for (const locale of ['zh-HK', 'en']) {
       assert.ok(page.shows(copy.nearbyRoutes));
       assert.throws(() => page.findAction(copy.viewAll), /Missing action/);
       assert.throws(() => page.findAction(copy.viewNearby), /Missing action/);
-      assert.deepEqual(page.rows(), page.nearbyRail().nearbyRailwayRows(point, 500, 'routes', railMode));
+      assert.deepEqual(page.rows(), page.nearbyRail().nearbyRailwayRows(point, 400, 'routes', railMode));
       assert(page.rows().length > 0 && page.rows().every(({ location }) => location.distance <= 500));
       assert.equal(new Set(page.rows().map(({ entry }) => entry.id)).size, page.rows().length);
       assert.deepEqual(page.etaRoutes(), [], 'No batch rail forecasts are requested');
@@ -2117,11 +2117,11 @@ for (const locale of ['zh-HK', 'en']) {
         ? { pathname: '/mtr/[kind]', params: { kind: 'line', code: first.entry.id } }
         : { pathname: '/light-rail/[kind]', params: { kind: 'route', id: first.entry.id } });
 
-      for (const radius of [500, 1000, 2000]) {
-        if (radius !== 500) {
-          page.press(copy.straightLineRadius(radius === 1000 ? labels.metres(500) : labels.kilometres(1)));
+      for (const radius of [400, 800, 1500]) {
+        if (radius !== 400) {
+          page.press(copy.straightLineRadius(radius === 800 ? labels.metres(400) : labels.metres(800)));
           await page.settle();
-          page.press(labels.kilometres(radius / 1000));
+          page.press(radius < 1000 ? labels.metres(radius) : labels.kilometres(radius / 1000));
           await page.settle();
         }
         assert.deepEqual(page.rows(), page.nearbyRail().nearbyRailwayRows(point, radius, 'routes', railMode));
@@ -2135,7 +2135,7 @@ for (const locale of ['zh-HK', 'en']) {
       }
       page.press(labels.byStop);
       await page.settle();
-      assert.deepEqual(page.rows(), page.nearbyRail().nearbyRailwayRows(point, 2000, 'stops', railMode));
+      assert.deepEqual(page.rows(), page.nearbyRail().nearbyRailwayRows(point, 1500, 'stops', railMode));
       assert.equal(new Set(page.rows().map(({ entry }) => entry.id)).size, page.rows().length);
       const station = page.rows()[0];
       assert(page.rowElements(0).some(({ props }) => props.children === station.boarding.zh));
@@ -2157,11 +2157,11 @@ test('All merges four actual transport types with one point/radius, stable IDs a
   await page.settle();
   const minibuses = (rows) => rows.filter(({ kind }) => kind === 'nearby-gmb-route' || kind === 'nearby-gmb-stop');
   const byId = (rows) => new Map(rows.map((row) => [row.id, row]));
-  let distanceLabel = labels.metres(500);
-  for (const radius of [500, 1000, 2000]) {
-    if (radius > 500) {
+  let distanceLabel = labels.metres(400);
+  for (const radius of [400, 800, 1500]) {
+    if (radius > 400) {
       page.press(copy.straightLineRadius(distanceLabel)); await page.settle();
-      distanceLabel = labels.kilometres(radius / 1000);
+      distanceLabel = radius < 1000 ? labels.metres(radius) : labels.kilometres(radius / 1000);
       page.press(distanceLabel); await page.settle();
     }
     for (const [view, switchLabel] of [['routes', labels.byRoute], ['stops', labels.byStop]]) {
@@ -2185,12 +2185,12 @@ test('All merges four actual transport types with one point/radius, stable IDs a
 
       const firstMinibus = minibuses(rows)[0];
       const minibusIndex = rows.indexOf(firstMinibus);
-      if (radius === 500 && view === 'routes') {
+      if (radius === 400 && view === 'routes') {
         page.openResult(minibusIndex);
         const { routeId, routeSeq } = firstMinibus.visit;
         assert.deepEqual(page.routes.at(-1), { pathname: '/minibus/[id]', params: { id: String(routeId), routeSeq: String(routeSeq) } });
       }
-      if (radius === 500 && view === 'stops') {
+      if (radius === 400 && view === 'stops') {
         page.openResult(minibusIndex); await page.settle();
         const visit = firstMinibus.stop.visits.find(({ boarding }) => boarding);
         page.rowElements(minibusIndex).find(({ props }) => props.accessibilityState?.disabled === false).props.onPress();
@@ -2222,24 +2222,24 @@ test('rail zero results and denied location remain distinct; manual landmarks an
   await page.settle();
   page.press(labels.landmarks.central);
   await page.settle();
-  assert.equal(page.unavailableTitle(), copy.noNearbyRoutes(labels.metres(500)));
-  assert(page.findAction(copy.straightLineRadius(labels.metres(500))));
-  assert(page.findAction(labels.expand(labels.kilometres(1))));
-  page.press(labels.expand(labels.kilometres(1)));
+  assert.equal(page.unavailableTitle(), copy.noNearbyRoutes(labels.metres(400)));
+  assert(page.findAction(copy.straightLineRadius(labels.metres(400))));
+  assert(page.findAction(labels.expand(labels.metres(800))));
+  page.press(labels.expand(labels.metres(800)));
   await page.settle();
-  assert.equal(page.unavailableTitle(), copy.noNearbyRoutes(labels.kilometres(1)));
-  assert(page.findAction(labels.expand(labels.kilometres(2))));
+  assert.equal(page.unavailableTitle(), copy.noNearbyRoutes(labels.metres(800)));
+  assert(page.findAction(labels.expand(labels.kilometres(1.5))));
   page.searchInput().onChangeText('250');
   await page.settle();
   assert.equal(page.rows()[0].id, '250', 'Search includes a station far outside the current radius');
   page.press(page.busCopy.clearInput);
   await page.settle();
-  assert.equal(page.unavailableTitle(), copy.noNearbyRoutes(labels.kilometres(1)));
+  assert.equal(page.unavailableTitle(), copy.noNearbyRoutes(labels.metres(800)));
   page.press(copy.changeReference);
   await page.settle();
   page.press(labels.landmarks.yuenLong);
   await page.settle();
-  assert.deepEqual(page.rows(), page.nearbyRail().nearbyRailwayRows(landmarks.yuenLong, 500, 'routes', 'lightRail'));
+  assert.deepEqual(page.rows(), page.nearbyRail().nearbyRailwayRows(landmarks.yuenLong, 400, 'routes', 'lightRail'));
   assert(page.rows().length > 0);
   page.appState('background'); page.appState('active');
   await page.settle();
@@ -2255,8 +2255,8 @@ for (const railMode of ['mtr', 'lightRail']) {
     const point = railMode === 'mtr' ? page.landmarks.central : page.landmarks.yuenLong;
     page.fix(0, point); await page.settle();
     page.press(copy.modes[railMode]); await page.settle();
-    page.press(copy.straightLineRadius(labels.metres(500))); await page.settle();
-    page.press(labels.kilometres(2)); await page.settle();
+    page.press(copy.straightLineRadius(labels.metres(400))); await page.settle();
+    page.press(labels.kilometres(1.5)); await page.settle();
     page.press(labels.byStop); await page.settle();
     const before = page.rows(); const key = page.list().key;
     const scrolls = page.attachList();
@@ -2308,7 +2308,7 @@ test('All retains a shared reference during delayed bus refresh and cannot overw
   page.fix(1, page.landmarks.yuenLong); await page.settle();
   assert.equal(page.rows(), old, 'All sources retain the same old point until the next bus query completes');
   page.press(page.transportCopy.modes.minibus); await page.settle();
-  assert.deepEqual(page.rows(), page.nearbyGmb().nearbyGmbRows(page.landmarks.yuenLong, 500, 'routes'));
+  assert.deepEqual(page.rows(), page.nearbyGmb().nearbyGmbRows(page.landmarks.yuenLong, 400, 'routes'));
   page.press(page.transportCopy.modes.lightRail); await page.settle();
   const rail = page.rows();
   assert(rail.length > 0);
@@ -2317,7 +2317,7 @@ test('All retains a shared reference during delayed bus refresh and cannot overw
   assert(rail.every(({ location }) => location.station.mode === 'lightRail'));
   page.press(page.transportCopy.modes.all); await page.settle();
   assert.deepEqual(new Map(page.rows().filter(({ kind }) => kind === 'nearby-gmb-route').map((row) => [row.id, row])),
-    new Map(page.nearbyGmb().nearbyGmbRows(page.landmarks.yuenLong, 500, 'routes').map((row) => [row.id, row])));
+    new Map(page.nearbyGmb().nearbyGmbRows(page.landmarks.yuenLong, 400, 'routes').map((row) => [row.id, row])));
   assert.ok(page.rows().some((row) => 'route' in row));
 });
 
@@ -2332,9 +2332,9 @@ test('All keeps offline rail and minibus routes and stops when the bus provider 
     const rows = page.rows();
     assert.ok(page.shows(labels.indexError));
     assert.ok(rows.every((row) => 'kind' in row));
-    assert.deepEqual(rows.filter(({ kind }) => kind === 'nearby-railway'), page.nearbyRail().nearbyRailwayRows(landmarks.yuenLong, 500, view));
+    assert.deepEqual(rows.filter(({ kind }) => kind === 'nearby-railway'), page.nearbyRail().nearbyRailwayRows(landmarks.yuenLong, 400, view));
     const minibusRows = rows.filter(({ kind }) => kind === 'nearby-gmb-route' || kind === 'nearby-gmb-stop');
-    const expected = page.nearbyGmb().nearbyGmbRows(landmarks.yuenLong, 500, view);
+    const expected = page.nearbyGmb().nearbyGmbRows(landmarks.yuenLong, 400, view);
     assert.ok(expected.length > 0);
     assert.deepEqual(new Map(minibusRows.map((row) => [row.id, row])), new Map(expected.map((row) => [row.id, row])));
   }
@@ -2485,9 +2485,9 @@ test('official minibus snapshot covers the three regions and retains distinct va
   assert.deepEqual(circular.map(({ stopSeq, boarding }) => [stopSeq, boarding]), [[1, true], [11, false]]);
   assert.ok(station.visits.some(({ routeId }) => routeId === 2006475));
   assert.ok(searchGmbStopNames('香港站小巴總站').some(({ id }) => id === '20014492'));
-  const stopResults = nearbyGmbRows(station.coordinate, 500, 'stops');
+  const stopResults = nearbyGmbRows(station.coordinate, 400, 'stops');
   assert.equal(stopResults.filter(({ id }) => id === '20014492').length, 1);
-  const routeResults = nearbyGmbRows(station.coordinate, 500, 'routes');
+  const routeResults = nearbyGmbRows(station.coordinate, 400, 'routes');
   assert.equal(routeResults.find(({ id }) => id === '2006474:1').visit.stopSeq, 1);
   assert.equal(routeResults.find(({ id }) => id === '2006475:1').visit.stopSeq, 1);
 });
@@ -2531,7 +2531,7 @@ for (const locale of ['zh-HK', 'en']) {
     page.fix(0, point);
     await page.settle();
     assert.equal(page.requests.length, 1);
-    assert.deepEqual(page.rows(), page.nearbyGmb().nearbyGmbRows(point, 500, 'routes'));
+    assert.deepEqual(page.rows(), page.nearbyGmb().nearbyGmbRows(point, 400, 'routes'));
     assert.ok(page.rows().length > 0);
     const visit = page.rows()[0].visit;
     page.openResult(0);
@@ -2539,11 +2539,11 @@ for (const locale of ['zh-HK', 'en']) {
     page.press(page.labels.byStop);
     await page.settle();
     assert.ok(page.shows(page.transportCopy.nearbyStops));
-    page.press(page.transportCopy.straightLineRadius(page.labels.metres(500)));
+    page.press(page.transportCopy.straightLineRadius(page.labels.metres(400)));
     await page.settle();
-    page.press(page.labels.kilometres(2));
+    page.press(page.labels.kilometres(1.5));
     await page.settle();
-    assert.deepEqual(page.rows(), page.nearbyGmb().nearbyGmbRows(point, 2000, 'stops'));
+    assert.deepEqual(page.rows(), page.nearbyGmb().nearbyGmbRows(point, 1500, 'stops'));
     const index = page.rows().findIndex(({ id }) => id === '20014492');
     page.openResult(index);
     await page.settle();
@@ -2559,7 +2559,7 @@ for (const locale of ['zh-HK', 'en']) {
     assert.ok(page.rows().some(({ id, distance }) => id === '20014492' && distance === undefined));
     page.press(page.busCopy.clearInput);
     await page.settle();
-    assert.deepEqual(page.rows(), page.nearbyGmb().nearbyGmbRows(point, 2000, 'stops'));
+    assert.deepEqual(page.rows(), page.nearbyGmb().nearbyGmbRows(point, 1500, 'stops'));
     assert.deepEqual(page.gmbPaths, [], 'Nearby and stop-name search are offline with no ETA fan-out');
   });
 }
@@ -2577,7 +2577,7 @@ test('minibus distinguishes failed location from empty results and permits a man
   await page.settle();
   page.press(page.labels.landmarks.central);
   await page.settle();
-  assert.deepEqual(page.rows(), page.nearbyGmb().nearbyGmbRows(page.landmarks.central, 500, 'routes'));
+  assert.deepEqual(page.rows(), page.nearbyGmb().nearbyGmbRows(page.landmarks.central, 400, 'routes'));
   assert.ok(page.rows().length > 0);
   assert.equal(page.calls.prompt, 0);
 });
@@ -2618,9 +2618,9 @@ for (const locale of ['zh-HK', 'en']) {
     page.press(page.labels.landmarks.central);
     await page.settle();
     assert.equal(page.rows().length, 3);
-    page.press(page.transportCopy.straightLineRadius(page.labels.metres(500)));
+    page.press(page.transportCopy.straightLineRadius(page.labels.metres(400)));
     await page.settle();
-    page.press(page.labels.kilometres(2));
+    page.press(page.labels.kilometres(1.5));
     await page.settle();
     const search = locale === 'en' ? 'Central Pier 6' : '中環６號碼頭';
     page.searchInput().onChangeText(search);
@@ -2650,7 +2650,7 @@ for (const locale of ['zh-HK', 'en']) {
     page.press(page.busCopy.clearInput);
     await page.settle();
     assert.ok(page.shows(copy.nearbyPiers));
-    assert.ok(page.shows(page.labels.kilometres(2)));
+    assert.ok(page.shows(page.labels.kilometres(1.5)));
     assert.deepEqual(new Set(page.rows().map(({ id }) => id)), new Set(['hkkf:pier:1', 'hkkf:pier:2']));
     assert.ok(page.rows().every(({ distance }) => Number.isFinite(distance)));
     assert.equal(page.requests.length, 0);
@@ -2689,13 +2689,13 @@ test('Ferry nearby distinguishes a failed fix from an empty radius and supports 
   page.failFix(page.requests.length - 1);
   await page.settle();
   assert.ok(page.findAction(page.labels.useLocation));
-  assert.ok(!page.shows(copy.noNearbyRoutes(page.labels.metres(500))));
+  assert.ok(!page.shows(copy.noNearbyRoutes(page.labels.metres(400))));
   page.press(page.labels.useLocation);
   await page.settle();
   page.fix(page.requests.length - 1, { latitude: 22.292, longitude: 114.161 });
   await page.settle();
-  assert.ok(page.shows(copy.noNearbyRoutes(page.labels.metres(500))));
-  page.press(page.labels.expand(page.labels.kilometres(1)));
+  assert.ok(page.shows(copy.noNearbyRoutes(page.labels.metres(400))));
+  page.press(page.labels.expand(page.labels.metres(800)));
   await page.settle();
   assert.equal(page.rows().length, 3);
 });
@@ -2724,7 +2724,7 @@ test('Ferry nearby radius boundaries and deduplication use metres and official i
   const { hkkfNearbyPiers, nearbyHkkfRows } = mount(t).nearbyFerry();
   const center = { latitude: 22.28, longitude: 114.16 };
   const pointAt = (metres) => ({ ...center, latitude: center.latitude + (metres / 6371008.8) * 180 / Math.PI });
-  for (const radius of [500, 1000, 2000]) {
+  for (const radius of [400, 800, 1500]) {
     const [first, second] = hkkfNearbyPiers;
     const inside = { ...first, point: pointAt(radius - 0.001), sailings: [...first.sailings, first.sailings[0]] };
     const outside = { ...second, point: pointAt(radius + 0.001) };
@@ -2912,17 +2912,17 @@ for (const locale of ['zh-HK', 'en']) {
     page.press(page.labels.landmarks.central);
     await page.settle();
     assert.ok(page.shows(page.tramCopy.nearbyRoutes));
-    assert.ok(page.shows(page.tramCopy.noNearbyRoutes(page.labels.metres(500))));
-    page.press(page.labels.expand(page.labels.kilometres(1)));
+    assert.ok(page.shows(page.tramCopy.noNearbyRoutes(page.labels.metres(400))));
+    page.press(page.labels.expand(page.labels.metres(800)));
     await page.settle();
     assert.ok(page.rows().length > 0);
     page.press(page.labels.byStop);
     await page.settle();
     const within1000 = page.rows().map(({ key }) => key);
     assert.ok(within1000.length > 0);
-    page.press(page.transportCopy.straightLineRadius(page.labels.kilometres(1)));
+    page.press(page.transportCopy.straightLineRadius(page.labels.metres(800)));
     await page.settle();
-    page.press(page.labels.kilometres(2));
+    page.press(page.labels.kilometres(1.5));
     await page.settle();
     assert.ok(within1000.every((key) => page.rows().some((row) => row.key === key)));
     const rows = page.rows();
@@ -2944,7 +2944,7 @@ for (const locale of ['zh-HK', 'en']) {
     await page.settle();
     assert.deepEqual(page.rows(), rows);
     assert.ok(page.shows(page.labels.landmarkReference(page.labels.landmarks.central)));
-    assert.ok(page.shows(page.labels.kilometres(2)));
+    assert.ok(page.shows(page.labels.kilometres(1.5)));
     assert.equal(actions()[0].props.accessibilityState.expanded, true);
 
     const query = locale === 'en' ? 'Western Market Terminus' : '上環街市(西港城)總站';
@@ -2981,7 +2981,7 @@ test('Tram GPS failure offers recovery and a GPS fix at Happy Valley highlights 
   page.failFix(page.requests.length - 1);
   await page.settle();
   assert.ok(page.shows(page.labels.issues.failed));
-  assert.ok(!page.shows(page.tramCopy.noNearbyRoutes(page.labels.metres(500))));
+  assert.ok(!page.shows(page.tramCopy.noNearbyRoutes(page.labels.metres(400))));
   page.press(page.labels.useLocation);
   await page.settle();
   page.fix(page.requests.length - 1, { latitude: 22.269822, longitude: 114.184151 });
@@ -3116,11 +3116,11 @@ for (const locale of ['zh-HK', 'en']) {
 }
 
 for (const locale of ['zh-HK', 'en']) test(`HKKF preview All includes the same pier departures and ETA stays separate (${locale})`, async t => {
- const page = mount(t, {transport:true, ferryPreview:true, initialRadius:300, locale});
+ const page = mount(t, {transport:true, ferryPreview:true, initialRadius:200, locale});
  await page.settle(); const point={latitude:22.284587,longitude:114.037164}; page.fix(0,point); await page.settle();
  for (const [view, label] of [['routes',page.labels.byRoute],['stops',page.labels.byStop]]) {
   page.press(page.transportCopy.modes.all); await page.settle(); page.press(label); await page.settle();
-  assert.deepEqual(page.rows().filter(r=>/ferry/.test(r.kind??'')).map(r=>r.id), page.nearbyFerry().nearbyHkkfRows(point,300,view).map(r=>r.id));
+  assert.deepEqual(page.rows().filter(r=>/ferry/.test(r.kind??'')).map(r=>r.id), page.nearbyFerry().nearbyHkkfRows(point,200,view).map(r=>r.id));
  }
  const detail=mount(t,{ferryPreview:true,locale,ferryDetail:{id:'3',operatorId:'hkkf',direction:'outbound'},ferryNow:Date.parse('2026-11-22T23:00:12+08:00')});
  await detail.settle(); assert.ok(detail.shows(detail.ferryCopy.arrivals)); assert.ok(detail.shows(detail.ferryCopy.scheduled)); assert.ok(detail.shows(detail.ferryCopy.arrivalNote));
@@ -3130,7 +3130,7 @@ for (const [status,label] of [[429,'etaLimited'],[500,'etaFailed']]) test(`Ferry
  const page=mount(t,{ferryPreview:true,locale:'en',ferryDetail:{id:'3',operatorId:'hkkf'},ferryResponse:path=>path.startsWith('eta/')?new Response('',{status}):undefined});
  await page.settle(); assert.ok(page.shows(page.ferryCopy[label])); assert.ok(page.shows(page.ferryCopy.scheduled));
 });
-for(const radius of [500,1000,2000]) test(`HKKF All and dedicated nearby agree at ${radius}m`,async t=>{
+for(const radius of [400,800,1500]) test(`HKKF All and dedicated nearby agree at ${radius}m`,async t=>{
  const page=mount(t,{transport:true,ferryPreview:true,locale:'en',initialRadius:radius}); await page.settle();
  const point={latitude:22.288007,longitude:114.158389}; page.fix(0,point); await page.settle();
  for(const [view,label] of [['routes',page.labels.byRoute],['stops',page.labels.byStop]]) {
@@ -3141,7 +3141,7 @@ for(const radius of [500,1000,2000]) test(`HKKF All and dedicated nearby agree a
  }
 });
 test('HKKF offline All survives a failed bus nearby provider',async t=>{
- const page=mount(t,{transport:true,ferryPreview:true,failBusNearby:true,initialRadius:300}); await page.settle();
+ const page=mount(t,{transport:true,ferryPreview:true,failBusNearby:true,initialRadius:200}); await page.settle();
  page.fix(0,{latitude:22.284587,longitude:114.037164}); await page.settle();
  assert.ok(page.rows().some(r=>r.kind==='nearby-ferry-route'));
 });
@@ -3248,7 +3248,7 @@ test('Ferry rejects unverified route direction parameters even when preview is e
 });
 
 test('Ferry Nearby forwards explicit Home add intent and its boarding direction together', async (t) => {
-  const page = mount(t, { transport: true, ferryPreview: true, initialRadius: 300, intent: 'add-home-transit' });
+  const page = mount(t, { transport: true, ferryPreview: true, initialRadius: 200, intent: 'add-home-transit' });
   await page.settle();
   page.press(page.transportCopy.modes.ferry);
   await page.settle();
@@ -3507,7 +3507,7 @@ for (const locale of ['zh-HK','en']) {
       assert.equal(page.rows().length,6);
       if(state==='pending'){page.fix(0,page.landmarks.central);await page.settle();assert.equal(page.rows().length,6);}
       assert.ok(!page.shows(page.tramCopy.browseNearby));
-      for(const radius of [300,500,1000,2000]) {
+      for(const radius of [200,400,800,1500]) {
         const label=page.transportCopy.straightLineRadius(radius<1000?page.labels.metres(radius):page.labels.kilometres(radius/1000));
         assert.ok(!page.visibleElements().some(({props})=>props.accessibilityLabel===label));
       }
@@ -3530,8 +3530,8 @@ for (const locale of ['zh-HK','en']) {
     page.press(page.tramCopy.moreOptions);await page.settle();
     // Existing location choices remain in the same menu.
     page.press(page.labels.landmarks.central);await page.settle();
-    page.press(page.transportCopy.straightLineRadius(page.labels.metres(500)));await page.settle();
-    page.press(page.labels.kilometres(2));await page.settle();
+    page.press(page.transportCopy.straightLineRadius(page.labels.metres(400)));await page.settle();
+    page.press(page.labels.kilometres(1.5));await page.settle();
     page.press(page.labels.byStop);await page.settle();
     const keys=page.rows().map(r=>r.key);
     assert.ok(keys.length);
@@ -3541,7 +3541,7 @@ for (const locale of ['zh-HK','en']) {
     page.press(page.tramCopy.moreOptions);await page.settle();page.press(page.tramCopy.browseNearby);await page.settle();
     assert.deepEqual(page.rows().map(r=>r.key),keys);
     assert.ok(page.findAction(page.labels.byStop).props.accessibilityState.selected);
-    assert.ok(page.findAction(page.transportCopy.straightLineRadius(page.labels.kilometres(2))));
+    assert.ok(page.findAction(page.transportCopy.straightLineRadius(page.labels.kilometres(1.5))));
     assert.ok(page.shows(page.labels.landmarkReference(page.labels.landmarks.central)));
     assert.equal(page.requests.length,0);
     page.press(page.transportCopy.modes.bus);await page.settle();
@@ -3600,8 +3600,8 @@ for(const locale of ['zh-HK','en']){
     await page.settle();page.press(page.transportCopy.modes.ferry);await page.settle();
     const ferry=page.ferryNearbyCopy();
     page.press(ferry.moreOptions);await page.settle();page.press(page.labels.landmarks.central);await page.settle();
-    page.press(page.transportCopy.straightLineRadius(page.labels.metres(500)));await page.settle();
-    page.press(page.labels.kilometres(2));await page.settle();page.press(ferry.byPier);await page.settle();
+    page.press(page.transportCopy.straightLineRadius(page.labels.metres(400)));await page.settle();
+    page.press(page.labels.kilometres(1.5));await page.settle();page.press(ferry.byPier);await page.settle();
     const nearby=page.rows().map(r=>r.id);
     page.press(page.transportCopy.modes.tram);await page.settle();
     page.press(page.tramCopy.moreOptions);await page.settle();page.press(page.tramCopy.browseCatalogue);await page.settle();
@@ -3617,7 +3617,7 @@ for(const locale of ['zh-HK','en']){
     page.focus(false);page.focus(true);await page.settle();assert.equal(page.rows().length,6);
     page.press(ferry.moreOptions);await page.settle();page.press(ferry.browseNearby);await page.settle();
     assert.deepEqual(page.rows().map(r=>r.id),nearby);
-    assert.ok(page.findAction(page.transportCopy.straightLineRadius(page.labels.kilometres(2))));
+    assert.ok(page.findAction(page.transportCopy.straightLineRadius(page.labels.kilometres(1.5))));
     assert.ok(page.shows(page.labels.landmarkReference(page.labels.landmarks.central)));
     assert.ok(page.findAction(ferry.byPier).props.accessibilityState.selected);
     assert.equal(page.requests.length,0);assert.deepEqual(page.ferryPaths,[]);
@@ -3634,7 +3634,7 @@ const allTransitType = row => row.kind?.startsWith('nearby-tram-') ? 'tram'
 test('Production static All merges the full eligible six-provider union across real HK locations and four radii',async(t)=>{
   const seen=new Set();let tramFirst=false,otherFirst=false;
   const snapshot=require('../assets/data/tram-static.json');
-  for(const radius of [300,500,1000,2000]) for(const center of [snapshot.stops.find(s=>s.stopId===99304),
+  for(const radius of [200,400,800,1500]) for(const center of [snapshot.stops.find(s=>s.stopId===99304),
     {latitude:22.286329259,longitude:114.16138727},{latitude:22.43364495,longitude:113.99736184}]) {
     const page=mount(t,{transport:true,tramEnabled:null,ferryPreview:true,initialRadius:radius});
     await page.settle();page.fix(0,center);await page.settle();
@@ -3669,7 +3669,7 @@ test('Production static All merges the full eligible six-provider union across r
 });
 
 test('All tram cards navigate with exact direction/visit, separate stop IDs and preserve closure rules',async(t)=>{
-  const page=mount(t,{transport:true,tramEnabled:true,ferryPreview:true,initialRadius:2000});
+  const page=mount(t,{transport:true,tramEnabled:true,ferryPreview:true,initialRadius:1500});
   await page.settle();const stop=require('../assets/data/tram-static.json').stops.find(s=>s.stopId===99304);
   page.fix(0,stop);await page.settle();
   const index=page.rows().findIndex(r=>r.kind==='nearby-tram-route'&&r.station.stop.stopId===99304);
@@ -3688,7 +3688,7 @@ test('All tram cards navigate with exact direction/visit, separate stop IDs and 
 
 test('All isolates a recoverable tram provider failure and production gate never queries tram',async(t)=>{
   for(const enabled of [false,true]){
-    const page=mount(t,{transport:true,ferryPreview:true,tramEnabled:enabled,failTramNearby:true,initialRadius:2000});
+    const page=mount(t,{transport:true,ferryPreview:true,tramEnabled:enabled,failTramNearby:true,initialRadius:1500});
     await page.settle();page.fix(0,page.landmarks.central);await page.settle();
     assert.ok(page.rows().length>0);assert.ok(!page.rows().some(r=>r.kind?.startsWith('nearby-tram-')));
     assert.equal(page.shows(page.tramCopy.unavailable),enabled);
@@ -3703,7 +3703,7 @@ test('All isolates a recoverable tram provider failure and production gate never
 });
 
 for(const locale of ['zh-HK','en'])test(`Catalogues with active search return to real All nearby results (${locale})`,async(t)=>{
-  const page=mount(t,{transport:true,tramEnabled:true,ferryPreview:true,permission:blocked,locale,initialRadius:2000});
+  const page=mount(t,{transport:true,tramEnabled:true,ferryPreview:true,permission:blocked,locale,initialRadius:1500});
   await page.settle();page.press(page.transportCopy.chooseLandmark);await page.settle();
   page.press(page.labels.landmarks.central);await page.settle();
   for(const mode of ['tram','ferry']){
@@ -3722,7 +3722,7 @@ for(const locale of ['zh-HK','en'])test(`Catalogues with active search return to
 });
 
 test('All tram uses the shared passive reference and ignores late bus results after a manual landmark change',async(t)=>{
-  const page=mount(t,{transport:true,tramEnabled:true,ferryPreview:true,initialRadius:2000});
+  const page=mount(t,{transport:true,tramEnabled:true,ferryPreview:true,initialRadius:1500});
   await page.settle();page.fix(0,page.landmarks.central);await page.settle();
   const before=page.rows();assert.ok(before.some(r=>r.kind==='nearby-tram-route'));
   page.holdNearby();page.expirePosition(); // Exceed the verified 10-second cache window before testing a fresh GPS response.
@@ -3735,7 +3735,7 @@ test('All tram uses the shared passive reference and ignores late bus results af
   assert.ok(page.rows().length>0);assert.ok(!page.rows().some(r=>r.kind?.startsWith('nearby-tram-')));
   assert.ok(page.rows().every(r=>allTransitDistance(r)<=2000));
   assert.equal(page.requests.length,2);
-  const failed=mount(t,{transport:true,tramEnabled:true,ferryPreview:true,failBusNearby:true,initialRadius:2000});
+  const failed=mount(t,{transport:true,tramEnabled:true,ferryPreview:true,failBusNearby:true,initialRadius:1500});
   await failed.settle();failed.fix(0,require('../assets/data/tram-static.json').stops.find(s=>s.stopId===99304));await failed.settle();
   assert.ok(failed.rows().some(r=>r.kind==='nearby-tram-route'));
   assert.ok(failed.rows().every(r=>!('route' in r)));
@@ -3984,7 +3984,7 @@ test('ETA3 reviewed platform previews preserve distinct westbound through and ea
 test('Restored Shek Tong Tsui serves both nearby modes, All and the offline catalogue', async t => {
   const { stops } = require('../assets/data/tram-static.json');
   const stop = stops.find(stop => stop.stopId === 99313);
-  const page = mount(t, { transport: true, tramEnabled: true, tramEtaEnabled: true, initialRadius: 300 });
+  const page = mount(t, { transport: true, tramEnabled: true, tramEtaEnabled: true, initialRadius: 200 });
   await page.settle();
   page.fix(0, stop);
   await page.settle();
@@ -4040,7 +4040,7 @@ test('Restored WST requests planned departures only on official boarding visits'
 test('Nearby tram and All present one on-demand list note and suppress routine card labels', async t => {
   const stop = require('../assets/data/tram-static.json').stops.find(stop => stop.stopId === 99313);
   for (const locale of ['zh-HK', 'en']) {
-    const page = mount(t, { transport: true, tramEnabled: true, locale, initialRadius: 500 });
+    const page = mount(t, { transport: true, tramEnabled: true, locale, initialRadius: 400 });
     await page.settle();
     page.fix(0, stop);
     await page.settle();
@@ -4082,7 +4082,7 @@ test('Nearby tram and All present one on-demand list note and suppress routine c
 
 test('Nearby tram and All keep the disruption warning on affected routes', async t => {
   const stop = require('../assets/data/tram-static.json').stops.find(stop => stop.stopId === 99313);
-  const page = mount(t, { transport: true, tramEnabled: true, tramStatuses: [historicalWstClosure], initialRadius: 500 });
+  const page = mount(t, { transport: true, tramEnabled: true, tramStatuses: [historicalWstClosure], initialRadius: 400 });
   await page.settle();
   page.fix(0, stop);
   await page.settle();
@@ -4198,7 +4198,7 @@ test('default tram detail queries once without preview flags and the offline cat
 
 for (const interval of [0, 10000, 30000, 60000]) {
   test(`FB-04 warm remount at ${interval / 1000}s reuses the list without same-point SQL`, async t => {
-    const page = mount(t, { transport: true, tramEnabled: true, ferryPreview: true, development: false, initialRadius: 300 });
+    const page = mount(t, { transport: true, tramEnabled: true, ferryPreview: true, development: false, initialRadius: 200 });
     await page.settle();
     assert.equal(page.rows().length, 0);
     assert.equal(page.requests.length, 1);
@@ -4232,8 +4232,8 @@ test('FB-04 room to browse filters and manual locations while an old GPS query r
   page.remount(); await page.settle();
   page.press(page.transportCopy.modes.lightRail); await page.settle();
   page.press(page.labels.byStop); await page.settle();
-  page.press(page.transportCopy.straightLineRadius(page.labels.metres(500))); await page.settle();
-  page.press(page.labels.kilometres(2)); await page.settle();
+  page.press(page.transportCopy.straightLineRadius(page.labels.metres(400))); await page.settle();
+  page.press(page.labels.kilometres(1.5)); await page.settle();
   assert.equal(page.requests.length, 2);
   page.press(page.transportCopy.changeReference); await page.settle();
   page.press(page.labels.landmarks.yuenLong); await page.settle();
@@ -4246,7 +4246,7 @@ test('FB-04 room to browse filters and manual locations while an old GPS query r
   assert.equal(page.requests.length, 2);
   assert.ok(page.findAction(page.transportCopy.modes.lightRail).props.accessibilityState.selected);
   assert.ok(page.findAction(page.labels.byStop).props.accessibilityState.selected);
-  assert.ok(page.findAction(page.transportCopy.straightLineRadius(page.labels.kilometres(2))));
+  assert.ok(page.findAction(page.transportCopy.straightLineRadius(page.labels.kilometres(1.5))));
   assert.ok(page.shows(page.labels.landmarkReference(page.labels.landmarks.yuenLong)));
 });
 
@@ -4268,7 +4268,7 @@ for (const invalidation of ['permission', 'services', 'expiry']) {
 }
 
 test('FB-04 slow bus read publishes independent offline results, shares stop reads and completes the sorted union', async t => {
-  const page = mount(t, { transport: true, tramEnabled: true, ferryPreview: true, development: false, initialRadius: 300 });
+  const page = mount(t, { transport: true, tramEnabled: true, ferryPreview: true, development: false, initialRadius: 200 });
   page.holdNearby();
   await page.settle(); page.fix(0, page.landmarks.central); await page.settle();
   assert.ok(page.rows().length > 0);
@@ -4342,7 +4342,7 @@ for (const locale of ['zh-HK', 'en']) {
 for (const locale of ['zh-HK', 'en']) {
   test(`FB-06C nearby All and Bus keep A34 exact boarding targets, selected ETA scope and cached groups (${locale})`, async t => {
     const siuHong = stops.kmbLwb.find(([id]) => id === '229128E5EA86F3A2');
-    const page = mount(t, { transport: true, locale, initialRadius: 300,
+    const page = mount(t, { transport: true, locale, initialRadius: 200,
       nearbyEtaRecord: route => ({ snapshot: { target: route.target, match: 'matched', receivedAt: 0,
         generatedAt: 0, entries: [{ arrivalAt: 120000, generatedAt: 0, etaSequence: 1 }] } }) });
     await page.settle();
@@ -4398,7 +4398,7 @@ for (const locale of ['zh-HK', 'en']) {
 }
 
 test('FB-06C expanded physical-station summary groups variants and preserves stop-detail navigation', async t => {
-  const page = mount(t, { transport: true, initialRadius: 1000 });
+  const page = mount(t, { transport: true, initialRadius: 800 });
   await page.settle();
   page.fix(0, page.landmarks.hungShuiKiu); await page.settle();
   page.press(page.labels.byStop); await page.settle();
@@ -4421,4 +4421,40 @@ test('FB-06C expanded physical-station summary groups variants and preserves sto
     source: station.source, stopId: station.stop_id, distance: String(station.distance),
   } });
   assert.deepEqual(page.etaRoutes(), []);
+});
+
+for (const locale of ['zh-HK', 'en']) test(`FB-09 custom draft/apply/cancel, all six modes and warm radius reuse (${locale})`, async t => {
+  const page = mount(t, { transport: true, initialRadius: 200, locale, tramEnabled: true, ferryPreview: true, development: false });
+  await page.settle(); page.fix(0, page.landmarks.central); await page.settle();
+  const {labels, transportCopy:copy}=page;
+  const slider=()=>page.visibleElements().find(n=>n.type?.name==='NearbyDistanceSlider');
+  const open=async radius=>{page.press(copy.straightLineRadius(radius<1000?labels.metres(radius):labels.kilometres(radius/1000)));await page.settle();page.press(labels.customDistance);await page.settle();};
+  const reads=page.queries.length,gps=page.requests.length;
+  await open(200); slider().props.onChange(3000); await page.settle();
+  assert.equal(page.queries.length,reads,'Dragging never runs nearby SQL');
+  assert.equal(page.requests.length,gps,'Dragging never locates');
+  page.press(labels.cancelDistance);await page.settle();
+  assert(page.findAction(copy.straightLineRadius(labels.metres(200))));
+  await open(200);assert.equal(slider().props.value,3000);
+  page.press(labels.applyDistance);await page.settle();
+  assert.equal(page.queries.length,reads+1,'Apply reads the new radius once');
+  assert.equal(page.requests.length,gps);
+  for(const action of [labels.byRoute,labels.byStop]) {
+    page.press(copy.modes.all);await page.settle();
+    page.press(action);await page.settle();
+    for(const mode of ['all','bus','mtr','lightRail','minibus','tram','ferry']) {
+      page.press(copy.modes[mode]);await page.settle();
+      assert(page.rows().every(row=>allTransitDistance(row)<=3000));
+      assert(page.rows().every((row,i,a)=>!i||allTransitDistance(a[i-1])<=allTransitDistance(row)));
+    }
+  }
+  page.press(copy.modes.all);await page.settle();
+  await open(3000);slider().props.onChange(0);await page.settle();page.press(labels.applyDistance);await page.settle();
+  assert(page.rows().every(row=>allTransitDistance(row)===0),'Zero never expands the radius');
+  page.remount();await page.settle();assert(page.findAction(copy.straightLineRadius(labels.metres(0))));
+  await open(0);assert.equal(slider().props.value,0);page.press(labels.cancelDistance);await page.settle();
+  const before=page.queries.length;
+  page.press(copy.straightLineRadius(labels.metres(0)));await page.settle();page.press(labels.metres(200));await page.settle();
+  assert.equal(page.queries.length,before,'A warm previously visited radius reuses its bus query');
+  assert.equal(page.requests.length,gps);
 });

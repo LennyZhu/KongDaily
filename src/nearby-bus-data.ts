@@ -1,3 +1,4 @@
+import { validNearbyDistance } from '@/nearby-distance';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { requestBusJson } from '@/bus-data';
@@ -17,7 +18,7 @@ export type StopRow = Coordinates & {
 };
 
 export type NearbyBusStop = StopRow & { distance: number };
-export type BusSearchRadius = 300 | 500 | 1000 | 2000;
+export type BusSearchRadius = number;
 type StopSeed = [id: string, zh: string, en: string, lat: number, lon: number, streetZh: string, streetEn: string];
 type SourceRow = { source: BusSource; fetched_at: number };
 
@@ -167,7 +168,7 @@ export function distanceBetween(from: Coordinates, to: Coordinates) {
 }
 
 export async function readNearbyBusStops(center: Coordinates, radius: BusSearchRadius): Promise<NearbyBusStop[]> {
-  if (!isNearHongKong(center)) return [];
+  if (!isNearHongKong(center) || !validNearbyDistance(radius)) return [];
   const db = await getDatabase();
   const angle = radius / earthRadius;
   const latitudeDelta = angle / radians;

@@ -1,3 +1,4 @@
+import { validNearbyDistance } from '@/nearby-distance';
 import snapshot from '../assets/data/railway-station-geo.json';
 
 import { distanceBetween, isNearHongKong, type BusSearchRadius, type Coordinates } from '@/nearby-bus-data';
@@ -98,7 +99,7 @@ export function findNearbyRailwayStations(
   center: Coordinates, radius: BusSearchRadius, mode?: RailwayGeoMode,
   stations: readonly RailwayStationGeo[] = railwayStationGeographies,
 ): NearbyRailwayStation[] {
-  if (!usablePoint(center) || (radius !== 300 && radius !== 500 && radius !== 1000 && radius !== 2000)) return [];
+  if (!usablePoint(center) || !validNearbyDistance(radius)) return [];
   return stations.flatMap((station) => {
     if (mode && station.mode !== mode) return [];
     const nearest = nearestRailwayPosition(center, station);

@@ -1,3 +1,5 @@
+import { NearbyDistanceSlider } from '@/components/nearby-distance-slider';
+import { nearbyDefaultDistance, nearbyDistancePresets } from '@/nearby-distance';
 import { useHomeTransitRouter } from '@/home-transit-intent';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -66,7 +68,7 @@ const emptyRoutes: NearbyBusRouteGroup[] = [];
 const emptyTransitRows: TransitSnapshot['rows'] = [];
 const emptyStops: NearbyBusStop[] = [];
 const viewability = { itemVisiblePercentThreshold: 35, minimumViewTime: 250 };
-const radii = [300, 500, 1000, 2000] as const;
+const radii = nearbyDistancePresets;
 // Keep the 4B3 UI and coordinate snapshot out of the production dependency graph.
 const ferryNearby: typeof import('@/hkkf-nearby-preview') | undefined =
   hkkfPreviewEnabled ? require('@/hkkf-nearby-preview') : undefined;
@@ -127,7 +129,9 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   const [expandedFerryPier, setExpandedFerryPier] = useState<{ scope: string; id: string }>();
   const [expandedGmbStop, setExpandedGmbStop] = useState<{ scope: string; id: string }>();
   const [expandedStopGroups, setExpandedStopGroups] = useState<Set<string>>(() => new Set());
-  const [radiusMeters, setRadiusMeters] = useState<BusSearchRadius>(previousBrowse?.radius ?? 300);
+  const [radiusMeters, setRadiusMeters] = useState<BusSearchRadius>(previousBrowse?.radius ?? nearbyDefaultDistance);
+  const [customRadius, setCustomRadius] = useState(previousBrowse?.customRadius ?? nearbyDefaultDistance);
+  const [pickingCustomRadius, setPickingCustomRadius] = useState(false);
   const [pickingRadius, setPickingRadius] = useState(false);
   const [showDistanceInfo, setShowDistanceInfo] = useState(false);
   const [picking, setPicking] = useState(false);
@@ -268,9 +272,9 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
 
   useEffect(() => {
     if (!rememberBrowse) return;
-    rememberNearbyBrowseState({ reference: storedReference, radius: radiusMeters, mode: selectedTransportMode,
+    rememberNearbyBrowseState({ reference: storedReference, radius: radiusMeters, customRadius, mode: selectedTransportMode,
       views: { all: mode, bus: mode, mtr: mtrView, lightRail: lightRailView, minibus: minibusView, tram: tramView, ferry: ferryView } });
-  }, [rememberBrowse, storedReference, radiusMeters, selectedTransportMode, mode, mtrView, lightRailView, minibusView, tramView, ferryView]);
+  }, [rememberBrowse, storedReference, radiusMeters, customRadius, selectedTransportMode, mode, mtrView, lightRailView, minibusView, tramView, ferryView]);
 
   useEffect(() => {
     if (!transport || !nearbyActive || !needsNearbyLocation || !showBuses) return;
@@ -467,6 +471,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
 
   function updateRadius(value: BusSearchRadius) {
     setPickingRadius(false);
+    setPickingCustomRadius(false);
     if (value === radiusMeters) return;
     setVisible([]);
     setRadiusMeters(value);
@@ -500,7 +505,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
     });
   }
 
-  const expandedRadius = radii[radii.indexOf(radiusMeters) + 1];
+  const expandedRadius = radii.find(value => value > radiusMeters);
   const referenceName = cachedPosition ? copy.transport.lastLocation : reference?.kind === 'landmark' ? labels.landmarkReference(labels.landmarks[reference.landmark])
     : reference ? (reference.approximate ? copy.location.approximate : labels.currentLocation) : labels.noReference;
   const range = formatDistance(radiusMeters);
@@ -856,11 +861,31 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
                 {radii.map((value) => (
                   <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: value === radiusMeters }}
                     onPress={() => updateRadius(value)}
-                    style={({ pressed }) => [styles.segmentOption, value === radiusMeters && styles.segmentSelected, pressed && styles.pressed]}>
-                    <AppText variant="caption" tone={value === radiusMeters ? 'onPrimary' : 'primary'}>{formatDistance(value)}</AppText>
+                    style={({ pressed }) => [styles.segmentOption, styles.radiusOption, value === radiusMeters && styles.segmentSelected, pressed && styles.pressed]}>
+                    <AppText variant="caption" style={styles.radiusLabel} tone={value === radiusMeters ? 'onPrimary' : 'primary'}>{formatDistance(value)}</AppText>
                   </Pressable>
                 ))}
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: pickingCustomRadius }}
+                  onPress={() => setPickingCustomRadius(true)}
+                  style={({ pressed }) => [styles.segmentOption, styles.radiusOption, pressed && styles.pressed]}>
+                  <AppText variant="caption" style={styles.radiusLabel} tone="primary">{labels.customDistance}</AppText>
+                </Pressable>
               </View>
+              {pickingCustomRadius && <View style={styles.radiusMenu}>
+                <AppText variant="detail">{labels.customDistance} · {formatDistance(customRadius)}</AppText>
+                <NearbyDistanceSlider value={customRadius} onChange={setCustomRadius}
+                  label={labels.distanceSlider} valueText={formatDistance(customRadius)} />
+                <View style={styles.radiusOptions}>
+                  <Pressable accessibilityRole="button" onPress={() => { setPickingCustomRadius(false); setPickingRadius(false); }}
+                    style={({ pressed }) => [styles.segmentOption, styles.radiusOption, pressed && styles.pressed]}>
+                    <AppText variant="detail" style={styles.radiusLabel} tone="primary">{labels.cancelDistance}</AppText>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" onPress={() => updateRadius(customRadius)}
+                    style={({ pressed }) => [styles.segmentOption, styles.radiusOption, styles.segmentSelected, pressed && styles.pressed]}>
+                    <AppText variant="detail" style={styles.radiusLabel} tone="onPrimary">{labels.applyDistance}</AppText>
+                  </Pressable>
+                </View>
+              </View>}
             </View>
           )}
           {showingNearby && transport && (
@@ -1211,7 +1236,9 @@ const styles = StyleSheet.create({
   headingActions: { marginStart: 'auto', maxWidth: '100%', flexDirection: 'row', flexWrap: 'wrap',
     alignItems: 'center', justifyContent: 'flex-end', columnGap: space.xs },
   radiusMenu: { gap: space.xs },
-  radiusOptions: { flexWrap: 'wrap' },
+  radiusOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  radiusOption: { flexBasis: 80, flexGrow: 1, flexShrink: 0, maxWidth: '100%' },
+  radiusLabel: { flexShrink: 1, textAlign: 'center' },
   infoButton: { minHeight: touchTarget, minWidth: touchTarget, alignItems: 'center', justifyContent: 'center' },
   segment: { flexDirection: 'row', gap: space.xs, borderRadius: radius.pill, padding: space.xs, backgroundColor: colors.tint },
   segmentOption: {

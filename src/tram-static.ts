@@ -1,3 +1,4 @@
+import { validNearbyDistance } from '@/nearby-distance';
 import staticData from '../assets/data/tram-static.json';
 import statusData from '../assets/data/tram-service-status.json';
 
@@ -197,7 +198,7 @@ export function createTramServiceIndex(overrides: readonly TramStatusOverride[])
   }
 
   function findNearbyTramStops(center: Coordinates, radius: BusSearchRadius): readonly NearbyTramStop[] {
-    if (!isNearHongKong(center) || ![300, 500, 1000, 2000].includes(radius)) return empty;
+    if (!isNearHongKong(center) || !validNearbyDistance(radius)) return empty;
 
     const nearby = stops.flatMap((stop): NearbyTramStop[] => {
       const serviceStatus = statuses.get(stop.stopId) ?? unknownStatus;

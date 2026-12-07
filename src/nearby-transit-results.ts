@@ -27,7 +27,7 @@ export type TransitSnapshot = {
   versions: Partial<Record<Provider, unknown>>;
   providers: ProviderRows; failed: Provider[]; pending: number; rows: TransitRow[];
 };
-type BrowseState = { reference?: Reference; radius: BusSearchRadius; mode: TransportMode; views: Record<TransportMode, Mode> };
+type BrowseState = { reference?: Reference; radius: BusSearchRadius; customRadius?: number; mode: TransportMode; views: Record<TransportMode, Mode> };
 let browseState: BrowseState | undefined;
 export function readNearbyBrowseState() { return browseState; }
 export function rememberNearbyBrowseState(state: BrowseState) { browseState = state; }

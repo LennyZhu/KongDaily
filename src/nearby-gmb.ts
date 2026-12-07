@@ -1,3 +1,4 @@
+import { validNearbyDistance } from '@/nearby-distance';
 import { normalizeBusQuery } from '@/bus-routes';
 import type { GmbRegion, GmbRouteSeq, GmbText, GmbVisit, GmbVisitKey } from '@/gmb-data';
 import { distanceBetween, isNearHongKong, type BusSearchRadius, type Coordinates } from '@/nearby-bus-data';
@@ -81,7 +82,7 @@ export function gmbNearbySnapshotDate() {
 export function nearbyGmbRows(
   center: Coordinates, radius: BusSearchRadius, view: 'routes' | 'stops', stops?: readonly GmbNearbyStop[],
 ): GmbNearbyResultRow[] {
-  if (!isNearHongKong(center) || ![300, 500, 1000, 2000].includes(radius)) return [];
+  if (!isNearHongKong(center) || !validNearbyDistance(radius)) return [];
   const nearby = (stops ?? index().stops).flatMap((stop) => {
     const distance = distanceBetween(center, stop.coordinate);
     return distance <= radius && stop.visits.some(({ boarding }) => boarding) ? [{ stop, distance }] : [];
