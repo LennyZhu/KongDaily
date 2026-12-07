@@ -51,7 +51,7 @@ test('Both policies disclose actual HKKF requests and local storage while preser
   }
 });
 
-test('Both website locales show 1.3.0 as public and 1.4.0 as coming soon, with a matching policy draft', () => {
+test('Both website locales show the public 1.4.0 release and matching policy', () => {
   const dir = mkdtempSync(join(tmpdir(), 'rel01-policy-'));
   try {
     buildSite(dir);
@@ -68,8 +68,9 @@ test('Both website locales show 1.3.0 as public and 1.4.0 as coming soon, with a
       }
       assert.match(privacy, /api\.hktramways\.com/);
       assert.match(privacy, locale === 'en' ? /30 recent search terms/ : /最多 30 筆/);
-      assert.ok(home.includes(locale === 'en' ? '1.3.0 is available' : '1.3.0 已上線'));
-      assert.ok(home.includes(locale === 'en' ? '1.4.0 · Coming soon' : '1.4.0 · 即將推出'));
+      assert.ok(home.includes('2026-12-05'));
+      assert.doesNotMatch(home, /Coming soon|即將推出/);
+      assert.ok(home.includes(locale === 'en' ? '1.4.0 is available' : '1.4.0 已上線'));
       assert.ok(home.includes('https://apps.apple.com/hk/app/kongdaily/id6837312302'));
       assert.doesNotMatch(home, /<script\b|<form\b/);
     }

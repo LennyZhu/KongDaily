@@ -35,11 +35,11 @@
       "languagesLabel": "語言",
       "home": {
         "title": "關於 KongDaily",
-        "intro": "KongDaily 是由個人開發者以 Lenny Studio 品牌提供的獨立 App。1.3.0 已於 2026-12-01 正式上架，提供香港巴士、港鐵、輕鐵、專線小巴及港九小輪五種公共交通查詢，以及天氣、附近設施及探索資訊。",
+        "intro": "KongDaily 是由個人開發者以 Lenny Studio 品牌提供的獨立 App。1.4.0 已於 2026-12-05 正式上架，提供香港巴士、港鐵、輕鐵、綠色專線小巴、香港電車及港九小輪指定航線六種公共交通查詢，以及天氣、附近設施及探索資訊。",
         "sections": [
           {
             "id": "release-130",
-            "title": "KongDaily 1.3.0 已上線 · 港九小輪",
+            "title": "港九小輪指定航線",
             "paragraphs": [
               "新增港九小輪四條航線的航線及碼頭查詢、附近出發方向、計劃開航時間表及船舶抵達預報。計劃開航與船舶抵達分開顯示；抵達時間不代表可登船或實際開航時間。"
             ],
@@ -52,18 +52,18 @@
           },
           {
             "id": "release-140",
-            "title": "KongDaily 1.4.0 · 即將推出",
+            "title": "KongDaily 1.4.0 已上線",
             "paragraphs": [
-              "附近交通將支援六種交通：巴士、港鐵、輕鐵、綠色專線小巴、香港電車及港九小輪指定航線。電車可查詢路線及站點，在支援的站牌查看即時預報，並可收藏及加入首頁。首頁仍共用最多四個交通置頂位置。",
+              "附近交通支援六種交通：巴士、港鐵、輕鐵、綠色專線小巴、香港電車及港九小輪指定航線。電車可查詢路線及站點，在支援的站牌查看即時預報，並可收藏及加入首頁。首頁仍共用最多四個交通置頂位置。",
               "首頁港鐵及輕鐵卡片可顯示同方向的首兩班預報。輕鐵如有營辦商提供的編組資料，會以圖示標示單卡或雙卡列車。",
-              "全域搜尋將提供搜尋記錄。香港天氣加入分區氣溫，並將紫外線指數放在頂部觀測卡片。附近設施改善首次定位提示與位置重用；附近交通可重用近期結果，並逐步顯示已載入的內容。"
+              "全域搜尋提供搜尋記錄。香港天氣加入分區氣溫，並將紫外線指數放在頂部觀測卡片。附近設施改善首次定位提示與位置重用；附近交通可重用近期結果，並逐步顯示已載入的內容。"
             ]
           },
           {
             "id": "home-transport",
             "title": "四項常用交通與方向收藏",
             "paragraphs": [
-              "巴士、港鐵、輕鐵及港九小輪常用服務可共用最多四個首頁置頂位置。港鐵、輕鐵及渡輪可收藏所選乘車方向。從首頁新增常用交通，收藏後有名額便可直接置頂。專線小巴提供路線、站點及到站預報查詢。"
+              "巴士、港鐵、輕鐵、專線小巴、電車及港九小輪常用服務共用最多四個首頁置頂位置。港鐵、輕鐵及渡輪可收藏所選乘車方向。從首頁新增常用交通，收藏後有名額便可直接置頂。專線小巴亦支援收藏及首頁置頂。"
             ]
           },
           {
@@ -209,11 +209,11 @@
       "languagesLabel": "Language",
       "home": {
         "title": "About KongDaily",
-        "intro": "KongDaily is an independent app from an individual developer under the Lenny Studio brand. Version 1.3.0 was released on 2026-12-01, with five Hong Kong transport types: buses, MTR, Light Rail, green minibuses and HKKF ferries, alongside weather, nearby facilities and Explore guides.",
+        "intro": "KongDaily is an independent app from an individual developer under the Lenny Studio brand. Version 1.4.0 was released on 2026-12-05, with six Hong Kong transport types: buses, MTR, Light Rail, green minibuses, Hong Kong trams and selected HKKF ferry routes, alongside weather, nearby facilities and Explore guides.",
         "sections": [
           {
             "id": "release-130",
-            "title": "KongDaily 1.3.0 is available · HKKF ferries",
+            "title": "Selected HKKF ferry routes",
             "paragraphs": [
               "Find four HKKF ferry routes, piers and nearby departures, with scheduled departure timetables and estimated vessel arrivals in separate sections. Vessel arrival times are not boarding times or actual departure times."
             ],
@@ -226,18 +226,18 @@
           },
           {
             "id": "release-140",
-            "title": "KongDaily 1.4.0 · Coming soon",
+            "title": "KongDaily 1.4.0 is available",
             "paragraphs": [
-              "Nearby Transport will cover six modes: buses, MTR, Light Rail, green minibuses, Hong Kong trams and selected HKKF ferry routes. Browse tram routes and stops, check live predictions at supported tram stops, and save or pin a tram stop. Home still has four shared transport pins.",
+              "Nearby Transport covers six modes: buses, MTR, Light Rail, green minibuses, Hong Kong trams and selected HKKF ferry routes. Browse tram routes and stops, check live predictions at supported tram stops, and save or pin a tram stop. Home still has four shared transport pins.",
               "Home cards for MTR and Light Rail can show the next two trains in the saved direction. Light Rail cards use icons for one-car and two-car trains when the operator supplies that information.",
-              "Global search will offer recent searches. Hong Kong weather adds regional temperatures and shows the UV Index in the main observations card. Nearby Facilities improves first-use location feedback and can reuse a recent location. Nearby Transport can reuse recent results and show results as they load."
+              "Global search offers recent searches. Hong Kong weather adds regional temperatures and shows the UV Index in the main observations card. Nearby Facilities improves first-use location feedback and can reuse a recent location. Nearby Transport can reuse recent results and show results as they load."
             ]
           },
           {
             "id": "home-transport",
             "title": "Four Home pins and direction favourites",
             "paragraphs": [
-              "Saved bus, MTR, Light Rail and HKKF services share up to four Home pins. Save a selected MTR, Light Rail or ferry direction. Services saved through Home’s Add frequent transport flow are also pinned when space is available. Green minibuses offer route, stop and arrival prediction queries."
+              "Saved bus, MTR, Light Rail, green minibus, tram and HKKF services share up to four Home pins. Save a selected MTR, Light Rail or ferry direction. Services saved through Home’s Add frequent transport flow are also pinned when space is available. Green minibuses also support favourites and Home pins."
             ]
           },
           {
