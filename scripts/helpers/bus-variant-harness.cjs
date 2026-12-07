@@ -51,7 +51,8 @@ function harness(locale = 'zh-HK', actualSequences = false) {
       favoriteTargets.push(visit.target);return {saved:visit.target.serviceType==='4',loading:false,onPress(){}};
     }},
     '@/route-stop-recommendation':{useRouteStopRecommendation:()=>({})},
-    '@/bus-data':{BusFeedError:class extends Error {constructor(kind,status){super(kind);this.kind=kind;this.status=status;}},
+    '@/bus-data':{get BusFeedError(){return load('bus-data').BusFeedError;},
+      isBusFeedFresh:(...args)=>load('bus-data').isBusFeedFresh(...args),
       requestBusJson(source,url,signal) {const d=deferred();requests.push({source,url,signal,...d});return d.promise;}},
     '@/bus-stop-data':{
       routeStopMaxAge:86400000,isStopDataFresh:()=>false,
@@ -118,7 +119,8 @@ function harness(locale = 'zh-HK', actualSequences = false) {
     if(dirty){dirty=false;render();}return tree;
   }
   function mount(id,boarding={},fromSearch=true) {
-    props={family:{selected:routes.find(r=>r.id===id),routes:routes.filter(r=>r.number===id.split(':')[1])},boarding,fromSearch};
+    const selected=routes.find(r=>r.id===id);
+    props={family:{selected,routes:routes.filter(r=>r.number===selected?.number && r.source===selected?.source)},boarding,fromSearch};
     assert(props.family.selected);render();return flush();
   }
   function scan(n) {return Array.isArray(n)?n.flatMap(scan):n?.props?[n,...scan(n.props.children)]:[];}

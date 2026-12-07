@@ -27,7 +27,7 @@ function resultCopy(result: GlobalSearchResult, { copy, locale }: ReturnType<typ
     case 'bus_route': {
       const { route, group } = result;
       const { heading, terminal, matchedOrigin } = busSearchRouteLabels(route, group, locale, copy.bus.searchTowards);
-      const operator = copy.bus.sources[route.source];
+      const operator = group.joint ? copy.bus.jointOperation : copy.bus.sources[route.source];
       return {
         title: route.number, detail: [copy.transport.modes.bus, operator, heading],
         note: [terminal, matchedOrigin && `${copy.bus.origin} · ${matchedOrigin}`,

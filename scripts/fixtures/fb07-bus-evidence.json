@@ -1,0 +1,1846 @@
+{
+  "note": "Actual official responses retained for FB-07; no live ETA is inferred at test execution time.",
+  "captured": "2026-12-07 20:02–20:04 Asia/Hong_Kong",
+  "responses": {
+    "ctb-14-I-first-eta": {
+      "type": "ETA",
+      "version": "2.0",
+      "generated_timestamp": "2026-12-07T20:02:50+08:00",
+      "data": [
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 1,
+          "stop": "002400",
+          "dest_tc": "西灣河(嘉亨灣)",
+          "dest_en": "Sai Wan Ho (Grand Promenade)",
+          "eta": "2026-12-07T20:20:00+08:00",
+          "rmk_tc": "",
+          "eta_seq": 1,
+          "dest_sc": "[西灣河(嘉亨灣)]",
+          "rmk_en": "",
+          "rmk_sc": "",
+          "data_timestamp": "2026-12-07T20:02:03+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 1,
+          "stop": "002400",
+          "dest_tc": "西灣河(嘉亨灣)",
+          "dest_en": "Sai Wan Ho (Grand Promenade)",
+          "eta": "2026-12-07T20:40:00+08:00",
+          "rmk_tc": "",
+          "eta_seq": 2,
+          "dest_sc": "[西灣河(嘉亨灣)]",
+          "rmk_en": "",
+          "rmk_sc": "",
+          "data_timestamp": "2026-12-07T20:02:03+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 24,
+          "stop": "002400",
+          "dest_tc": "赤柱炮台閘口",
+          "dest_en": "Stanley Fort Gate",
+          "eta": "2026-12-07T20:12:32+08:00",
+          "rmk_tc": "",
+          "eta_seq": 1,
+          "dest_sc": "[赤柱炮台閘口]",
+          "rmk_en": "",
+          "rmk_sc": "",
+          "data_timestamp": "2026-12-07T20:02:03+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 24,
+          "stop": "002400",
+          "dest_tc": "赤柱炮台閘口",
+          "dest_en": "Stanley Fort Gate",
+          "eta": "2026-12-07T20:32:03+08:00",
+          "rmk_tc": "",
+          "eta_seq": 2,
+          "dest_sc": "[赤柱炮台閘口]",
+          "rmk_en": "",
+          "rmk_sc": "",
+          "data_timestamp": "2026-12-07T20:02:03+08:00"
+        }
+      ]
+    },
+    "ctb-14-I-nearend-eta": {
+      "type": "ETA",
+      "version": "2.0",
+      "generated_timestamp": "2026-12-07T20:02:51+08:00",
+      "data": [
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 23,
+          "stop": "001303",
+          "dest_tc": "西灣河(嘉亨灣)",
+          "dest_en": "Sai Wan Ho (Grand Promenade)",
+          "eta": "2026-12-07T20:15:30+08:00",
+          "rmk_tc": "",
+          "eta_seq": 1,
+          "dest_sc": "[西灣河(嘉亨灣)]",
+          "rmk_en": "",
+          "rmk_sc": "",
+          "data_timestamp": "2026-12-07T20:02:03+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 23,
+          "stop": "001303",
+          "dest_tc": "西灣河(嘉亨灣)",
+          "dest_en": "Sai Wan Ho (Grand Promenade)",
+          "eta": "2026-12-07T20:28:45+08:00",
+          "rmk_tc": "",
+          "eta_seq": 2,
+          "dest_sc": "[西灣河(嘉亨灣)]",
+          "rmk_en": "",
+          "rmk_sc": "",
+          "data_timestamp": "2026-12-07T20:02:03+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 23,
+          "stop": "001303",
+          "dest_tc": "西灣河(嘉亨灣)",
+          "dest_en": "Sai Wan Ho (Grand Promenade)",
+          "eta": "2026-12-07T20:49:32+08:00",
+          "rmk_tc": "",
+          "eta_seq": 3,
+          "dest_sc": "[西灣河(嘉亨灣)]",
+          "rmk_en": "",
+          "rmk_sc": "",
+          "data_timestamp": "2026-12-07T20:02:03+08:00"
+        }
+      ]
+    },
+    "ctb-14-inbound-stops": {
+      "type": "RouteStop",
+      "version": "2.0",
+      "generated_timestamp": "2026-12-07T20:01:11+08:00",
+      "data": [
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 1,
+          "stop": "002400",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 2,
+          "stop": "002937",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 3,
+          "stop": "002579",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 4,
+          "stop": "002385",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 5,
+          "stop": "002360",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 6,
+          "stop": "002303",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 7,
+          "stop": "002304",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 8,
+          "stop": "002305",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 9,
+          "stop": "002302",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 10,
+          "stop": "002275",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 11,
+          "stop": "002378",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 12,
+          "stop": "002387",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 13,
+          "stop": "002175",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 14,
+          "stop": "002278",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 15,
+          "stop": "002279",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 16,
+          "stop": "002282",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 17,
+          "stop": "002283",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 18,
+          "stop": "002286",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 19,
+          "stop": "002287",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 20,
+          "stop": "002288",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 21,
+          "stop": "002293",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 22,
+          "stop": "002289",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 23,
+          "stop": "001321",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 24,
+          "stop": "001322",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 25,
+          "stop": "001232",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 26,
+          "stop": "001233",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 27,
+          "stop": "001300",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 28,
+          "stop": "001301",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 29,
+          "stop": "001302",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 30,
+          "stop": "001303",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 31,
+          "stop": "001313",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "I",
+          "seq": 32,
+          "stop": "003155",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        }
+      ]
+    },
+    "ctb-14-outbound-stops": {
+      "type": "RouteStop",
+      "version": "2.0",
+      "generated_timestamp": "2026-12-07T20:02:00+08:00",
+      "data": [
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 1,
+          "stop": "003155",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 2,
+          "stop": "001316",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 3,
+          "stop": "001297",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 4,
+          "stop": "001298",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 5,
+          "stop": "001299",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 6,
+          "stop": "002770",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 7,
+          "stop": "001216",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 8,
+          "stop": "001217",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 9,
+          "stop": "001317",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 10,
+          "stop": "001318",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 11,
+          "stop": "001319",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 12,
+          "stop": "001320",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 13,
+          "stop": "002291",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 14,
+          "stop": "002290",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 15,
+          "stop": "002292",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 16,
+          "stop": "002285",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 17,
+          "stop": "002284",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 18,
+          "stop": "002280",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 19,
+          "stop": "002276",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 20,
+          "stop": "002281",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 21,
+          "stop": "002303",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 22,
+          "stop": "002304",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 23,
+          "stop": "002305",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 24,
+          "stop": "002302",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 25,
+          "stop": "002359",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 26,
+          "stop": "002362",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 27,
+          "stop": "002578",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 28,
+          "stop": "002400",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 29,
+          "stop": "002937",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 30,
+          "stop": "002579",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 31,
+          "stop": "002385",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 32,
+          "stop": "002360",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 33,
+          "stop": "002304",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 34,
+          "stop": "002305",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 35,
+          "stop": "002302",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 36,
+          "stop": "002275",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "14",
+          "dir": "O",
+          "seq": 37,
+          "stop": "002378",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        }
+      ]
+    },
+    "ctb-606-I-first-eta": {
+      "type": "ETA",
+      "version": "2.0",
+      "generated_timestamp": "2026-12-07T20:02:35+08:00",
+      "data": [
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 41,
+          "stop": "001651",
+          "dest_tc": "彩雲邨",
+          "dest_en": "Choi Wan Estate",
+          "eta": "",
+          "rmk_tc": "九巴時段",
+          "eta_seq": 1,
+          "dest_sc": "[彩雲邨]",
+          "rmk_en": "KMB Cycle",
+          "rmk_sc": "九巴时段",
+          "data_timestamp": "2026-12-07T20:02:06+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 41,
+          "stop": "001651",
+          "dest_tc": "彩雲邨",
+          "dest_en": "Choi Wan Estate",
+          "eta": "",
+          "rmk_tc": "九巴時段",
+          "eta_seq": 2,
+          "dest_sc": "[彩雲邨]",
+          "rmk_en": "KMB Cycle",
+          "rmk_sc": "九巴时段",
+          "data_timestamp": "2026-12-07T20:02:06+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 41,
+          "stop": "001651",
+          "dest_tc": "彩雲邨",
+          "dest_en": "Choi Wan Estate",
+          "eta": "",
+          "rmk_tc": "九巴時段",
+          "eta_seq": 3,
+          "dest_sc": "[彩雲邨]",
+          "rmk_en": "KMB Cycle",
+          "rmk_sc": "九巴时段",
+          "data_timestamp": "2026-12-07T20:02:06+08:00"
+        }
+      ]
+    },
+    "ctb-606-I-next-eta": {
+      "type": "ETA",
+      "version": "2.0",
+      "generated_timestamp": "2026-12-07T20:02:09+08:00",
+      "data": []
+    },
+    "ctb-606-inbound-stops": {
+      "type": "RouteStop",
+      "version": "2.0",
+      "generated_timestamp": "2026-12-07T20:02:04+08:00",
+      "data": [
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 1,
+          "stop": "001651",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 2,
+          "stop": "001776",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 3,
+          "stop": "001654",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 4,
+          "stop": "001768",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 5,
+          "stop": "001504",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 6,
+          "stop": "003605",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 7,
+          "stop": "003292",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 8,
+          "stop": "003293",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 9,
+          "stop": "003354",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 10,
+          "stop": "002584",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 11,
+          "stop": "001669",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 12,
+          "stop": "001773",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 13,
+          "stop": "001655",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 14,
+          "stop": "001657",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 15,
+          "stop": "001656",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 16,
+          "stop": "001508",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 17,
+          "stop": "001509",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 18,
+          "stop": "001510",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 19,
+          "stop": "001518",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 20,
+          "stop": "001519",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 21,
+          "stop": "001463",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 22,
+          "stop": "001265",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 23,
+          "stop": "001266",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 24,
+          "stop": "003338",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 25,
+          "stop": "001268",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 26,
+          "stop": "001393",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 27,
+          "stop": "001270",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 28,
+          "stop": "001313",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 29,
+          "stop": "001315",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 30,
+          "stop": "001376",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 31,
+          "stop": "001350",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 32,
+          "stop": "001351",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 33,
+          "stop": "001352",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 34,
+          "stop": "002676",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 35,
+          "stop": "001353",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 36,
+          "stop": "001354",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 37,
+          "stop": "001355",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 38,
+          "stop": "001299",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 39,
+          "stop": "001216",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 40,
+          "stop": "001217",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 41,
+          "stop": "001218",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 42,
+          "stop": "001219",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 43,
+          "stop": "001220",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 44,
+          "stop": "001221",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 45,
+          "stop": "001336",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 46,
+          "stop": "001337",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 47,
+          "stop": "001338",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 48,
+          "stop": "001222",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 49,
+          "stop": "001224",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 50,
+          "stop": "001225",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 51,
+          "stop": "001362",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 52,
+          "stop": "001383",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "I",
+          "seq": 53,
+          "stop": "001382",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        }
+      ]
+    },
+    "ctb-606-outbound-stops": {
+      "type": "RouteStop",
+      "version": "2.0",
+      "generated_timestamp": "2026-12-07T20:02:02+08:00",
+      "data": [
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 1,
+          "stop": "001382",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 2,
+          "stop": "001384",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 3,
+          "stop": "001386",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 4,
+          "stop": "001226",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 5,
+          "stop": "001227",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 6,
+          "stop": "001228",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 7,
+          "stop": "001339",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 8,
+          "stop": "001340",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 9,
+          "stop": "001341",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 10,
+          "stop": "001229",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 11,
+          "stop": "001230",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 12,
+          "stop": "001231",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 13,
+          "stop": "001232",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 14,
+          "stop": "001233",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 15,
+          "stop": "001300",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 16,
+          "stop": "001301",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 17,
+          "stop": "001356",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 18,
+          "stop": "001357",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 19,
+          "stop": "003781",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 20,
+          "stop": "001358",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 21,
+          "stop": "001359",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 22,
+          "stop": "001360",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 23,
+          "stop": "001361",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 24,
+          "stop": "001375",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 25,
+          "stop": "001288",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 26,
+          "stop": "001271",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 27,
+          "stop": "001365",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 28,
+          "stop": "001274",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 29,
+          "stop": "001276",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 30,
+          "stop": "001323",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 31,
+          "stop": "001464",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 32,
+          "stop": "001522",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 33,
+          "stop": "001521",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 34,
+          "stop": "003966",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 35,
+          "stop": "001648",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 36,
+          "stop": "001650",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 37,
+          "stop": "001649",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 38,
+          "stop": "001607",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 39,
+          "stop": "001800",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 40,
+          "stop": "001652",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        },
+        {
+          "co": "CTB",
+          "route": "606",
+          "dir": "O",
+          "seq": 41,
+          "stop": "001651",
+          "data_timestamp": "2026-12-05T05:00:04+08:00"
+        }
+      ]
+    },
+    "ctb-stop-001651": {
+      "type": "Stop",
+      "version": "2.0",
+      "generated_timestamp": "2026-12-07T20:03:38+08:00",
+      "data": {
+        "stop": "001651",
+        "name_tc": "彩雲 (豐盛街)",
+        "name_en": "Choi Wan (Fung Shing Street)",
+        "lat": "22.333441022091",
+        "long": "114.21648658053",
+        "name_sc": "彩云 (丰盛街)",
+        "data_timestamp": "2026-12-05T05:00:03+08:00"
+      }
+    },
+    "ctb-stop-001776": {
+      "type": "Stop",
+      "version": "2.0",
+      "generated_timestamp": "2026-12-07T20:03:39+08:00",
+      "data": {
+        "stop": "001776",
+        "name_tc": "彩雲邨, 清水灣道",
+        "name_en": "Choi Wan Estate, Clear Water Bay Road",
+        "lat": "22.333499332091",
+        "long": "114.21476078053",
+        "name_sc": "彩云邨, 清水湾道",
+        "data_timestamp": "2026-12-05T05:00:03+08:00"
+      }
+    },
+    "ctb-stop-002378": {
+      "type": "Stop",
+      "version": "2.0",
+      "generated_timestamp": "2026-12-07T20:03:36+08:00",
+      "data": {
+        "stop": "002378",
+        "name_tc": "赤柱廣場",
+        "name_en": "Stanley Plaza",
+        "lat": "22.220223252091",
+        "long": "114.20920230053",
+        "name_sc": "赤柱广场",
+        "data_timestamp": "2026-12-05T05:00:03+08:00"
+      }
+    },
+    "ctb-stop-002400": {
+      "type": "Stop",
+      "version": "2.0",
+      "generated_timestamp": "2026-12-07T20:03:36+08:00",
+      "data": {
+        "stop": "002400",
+        "name_tc": "赤柱炮台, 黃麻角道",
+        "name_en": "Stanley Fort, Wong Ma Kok Road",
+        "lat": "22.205280632091",
+        "long": "114.21435139053",
+        "name_sc": "赤柱炮台, 黄麻角道",
+        "data_timestamp": "2026-12-05T05:00:03+08:00"
+      }
+    },
+    "ctb-stop-003155": {
+      "type": "Stop",
+      "version": "2.0",
+      "generated_timestamp": "2026-12-07T20:03:37+08:00",
+      "data": {
+        "stop": "003155",
+        "name_tc": "西灣河 (嘉亨灣)",
+        "name_en": "Sai Wan Ho (Grand Promenade)",
+        "lat": "22.284739002091",
+        "long": "114.22425488053",
+        "name_sc": "西湾河 (嘉亨湾)",
+        "data_timestamp": "2026-12-05T05:00:03+08:00"
+      }
+    },
+    "kmb-606-O-1-first-eta": {
+      "type": "ETA",
+      "version": "1.0",
+      "generated_timestamp": "2026-12-07T20:03:40+08:00",
+      "data": [
+        {
+          "co": "KMB",
+          "route": "606",
+          "dir": "O",
+          "service_type": 1,
+          "seq": 1,
+          "dest_tc": "小西灣(藍灣半島)",
+          "dest_sc": "小西湾(蓝湾半岛)",
+          "dest_en": "SIU SAI WAN (ISLAND RESORT)",
+          "eta_seq": 1,
+          "eta": null,
+          "rmk_tc": "",
+          "rmk_sc": "",
+          "rmk_en": "",
+          "data_timestamp": "2026-12-07T20:03:19+08:00"
+        },
+        {
+          "co": "KMB",
+          "route": "606",
+          "dir": "I",
+          "service_type": 1,
+          "seq": 41,
+          "dest_tc": "彩雲(豐盛街)",
+          "dest_sc": "彩云(丰盛街)",
+          "dest_en": "CHOI WAN (FUNG SHING STREET)",
+          "eta_seq": 1,
+          "eta": "2026-12-07T20:25:10+08:00",
+          "rmk_tc": "",
+          "rmk_sc": "",
+          "rmk_en": "",
+          "data_timestamp": "2026-12-07T20:03:19+08:00"
+        },
+        {
+          "co": "KMB",
+          "route": "606",
+          "dir": "I",
+          "service_type": 1,
+          "seq": 41,
+          "dest_tc": "彩雲(豐盛街)",
+          "dest_sc": "彩云(丰盛街)",
+          "dest_en": "CHOI WAN (FUNG SHING STREET)",
+          "eta_seq": 2,
+          "eta": "2026-12-07T20:50:11+08:00",
+          "rmk_tc": "",
+          "rmk_sc": "",
+          "rmk_en": "",
+          "data_timestamp": "2026-12-07T20:03:19+08:00"
+        }
+      ]
+    },
+    "kmb-606-O-4-first-eta": {
+      "type": "ETA",
+      "version": "1.0",
+      "generated_timestamp": "2026-12-07T20:03:41+08:00",
+      "data": [
+        {
+          "co": "KMB",
+          "route": "606",
+          "dir": "O",
+          "service_type": 4,
+          "seq": 1,
+          "dest_tc": "小西灣(藍灣半島)",
+          "dest_sc": "小西湾(蓝湾半岛)",
+          "dest_en": "SIU SAI WAN (ISLAND RESORT)",
+          "eta_seq": 1,
+          "eta": null,
+          "rmk_tc": "",
+          "rmk_sc": "",
+          "rmk_en": "",
+          "data_timestamp": "2026-12-07T20:03:19+08:00"
+        }
+      ]
+    }
+  },
+  "kmbCatalogue": {
+    "data": [
+      {
+        "route": "14",
+        "bound": "O",
+        "service_type": "1",
+        "orig_en": "LEI YUE MUN ESTATE",
+        "orig_tc": "鯉魚門邨",
+        "orig_sc": "鲤鱼门邨",
+        "dest_en": "CHINA FERRY TERMINAL",
+        "dest_tc": "中港碼頭",
+        "dest_sc": "中港码头"
+      },
+      {
+        "route": "14",
+        "bound": "I",
+        "service_type": "1",
+        "orig_en": "CHINA FERRY TERMINAL",
+        "orig_tc": "中港碼頭",
+        "orig_sc": "中港码头",
+        "dest_en": "LEI YUE MUN ESTATE",
+        "dest_tc": "鯉魚門邨",
+        "dest_sc": "鲤鱼门邨"
+      },
+      {
+        "route": "606",
+        "bound": "O",
+        "service_type": "1",
+        "orig_en": "CHOI WAN (FUNG SHING STREET)",
+        "orig_tc": "彩雲(豐盛街)",
+        "orig_sc": "彩云(丰盛街)",
+        "dest_en": "SIU SAI WAN (ISLAND RESORT)",
+        "dest_tc": "小西灣(藍灣半島)",
+        "dest_sc": "小西湾(蓝湾半岛)"
+      },
+      {
+        "route": "606",
+        "bound": "O",
+        "service_type": "4",
+        "orig_en": "CHOI WAN (FUNG SHING STREET)",
+        "orig_tc": "彩雲(豐盛街)",
+        "orig_sc": "彩云(丰盛街)",
+        "dest_en": "SIU SAI WAN (ISLAND RESORT)",
+        "dest_tc": "小西灣(藍灣半島)",
+        "dest_sc": "小西湾(蓝湾半岛)"
+      },
+      {
+        "route": "606",
+        "bound": "I",
+        "service_type": "1",
+        "orig_en": "SIU SAI WAN (ISLAND RESORT)",
+        "orig_tc": "小西灣(藍灣半島)",
+        "orig_sc": "小西湾(蓝湾半岛)",
+        "dest_en": "CHOI WAN (FUNG SHING STREET)",
+        "dest_tc": "彩雲(豐盛街)",
+        "dest_sc": "彩云(丰盛街)"
+      },
+      {
+        "route": "606A",
+        "bound": "O",
+        "service_type": "1",
+        "orig_en": "CHOI WAN (FUNG SHING STREET)",
+        "orig_tc": "彩雲(豐盛街)",
+        "orig_sc": "彩云(丰盛街)",
+        "dest_en": "SHAU KEI WAN (YIU TUNG ESTATE)",
+        "dest_tc": "筲箕灣(耀東邨)",
+        "dest_sc": "筲箕湾(耀东邨)"
+      },
+      {
+        "route": "606A",
+        "bound": "I",
+        "service_type": "1",
+        "orig_en": "SHAU KEI WAN (YIU TUNG ESTATE)",
+        "orig_tc": "筲箕灣(耀東邨)",
+        "orig_sc": "筲箕湾(耀东邨)",
+        "dest_en": "CHOI WAN (FUNG SHING STREET)",
+        "dest_tc": "彩雲(豐盛街)",
+        "dest_sc": "彩云(丰盛街)"
+      },
+      {
+        "route": "606X",
+        "bound": "O",
+        "service_type": "1",
+        "orig_en": "KOWLOON BAY",
+        "orig_tc": "九龍灣",
+        "orig_sc": "九龙湾",
+        "dest_en": "SIU SAI WAN (ISLAND RESORT)",
+        "dest_tc": "小西灣(藍灣半島)",
+        "dest_sc": "小西湾(蓝湾半岛)"
+      },
+      {
+        "route": "606X",
+        "bound": "O",
+        "service_type": "2",
+        "orig_en": "KAI YIP",
+        "orig_tc": "啟業",
+        "orig_sc": "启业",
+        "dest_en": "SIU SAI WAN (ISLAND RESORT)",
+        "dest_tc": "小西灣(藍灣半島)",
+        "dest_sc": "小西湾(蓝湾半岛)"
+      },
+      {
+        "route": "606X",
+        "bound": "O",
+        "service_type": "3",
+        "orig_en": "KAI YIP",
+        "orig_tc": "啟業",
+        "orig_sc": "启业",
+        "dest_en": "SIU SAI WAN (ISLAND RESORT)",
+        "dest_tc": "小西灣(藍灣半島)",
+        "dest_sc": "小西湾(蓝湾半岛)"
+      },
+      {
+        "route": "606X",
+        "bound": "I",
+        "service_type": "1",
+        "orig_en": "SIU SAI WAN (ISLAND RESORT)",
+        "orig_tc": "小西灣(藍灣半島)",
+        "orig_sc": "小西湾(蓝湾半岛)",
+        "dest_en": "KOWLOON BAY",
+        "dest_tc": "九龍灣",
+        "dest_sc": "九龙湾"
+      }
+    ]
+  },
+  "ctbCatalogue": {
+    "data": [
+      {
+        "co": "CTB",
+        "route": "14",
+        "orig_tc": "嘉亨灣",
+        "orig_en": "Grand Promenade",
+        "dest_tc": "赤柱炮台 (閘口)／馬坑",
+        "dest_en": "Stanley Fort (Gate) / Ma Hang",
+        "orig_sc": "嘉亨湾",
+        "dest_sc": "赤柱炮台 (闸口)／马坑",
+        "data_timestamp": "2026-12-05T05:00:02+08:00"
+      },
+      {
+        "co": "CTB",
+        "route": "606",
+        "orig_tc": "小西灣 (藍灣半島)",
+        "orig_en": "Siu Sai Wan (Island Resort)",
+        "dest_tc": "彩雲 (豐盛街)",
+        "dest_en": "Choi Wan (Fung Shing Street)",
+        "orig_sc": "小西湾 (蓝湾半岛)",
+        "dest_sc": "彩云 (丰盛街)",
+        "data_timestamp": "2026-12-05T05:00:02+08:00"
+      },
+      {
+        "co": "CTB",
+        "route": "606A",
+        "orig_tc": "彩雲 (豐盛街)",
+        "orig_en": "Choi Wan (Fung Shing Street)",
+        "dest_tc": "耀東邨",
+        "dest_en": "Yiu Tung Estate",
+        "orig_sc": "彩云 (丰盛街)",
+        "dest_sc": "耀东邨",
+        "data_timestamp": "2026-12-05T05:00:02+08:00"
+      },
+      {
+        "co": "CTB",
+        "route": "606X",
+        "orig_tc": "小西灣 (藍灣半島)",
+        "orig_en": "Siu Sai Wan (Island Resort)",
+        "dest_tc": "九龍灣",
+        "dest_en": "Kowloon Bay",
+        "orig_sc": "小西湾 (蓝湾半岛)",
+        "dest_sc": "九龙湾",
+        "data_timestamp": "2026-12-05T05:00:02+08:00"
+      }
+    ]
+  }
+}

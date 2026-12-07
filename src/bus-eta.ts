@@ -2,6 +2,8 @@ import { BusFeedError, requestBusJson } from '@/bus-data';
 import { routePlaceName, type RouteName } from '@/bus-routes';
 import type { RouteStopIdentity } from '@/bus-stops';
 import type { Messages } from '@/i18n';
+import { isUniqueCitybusVisit, jointEtaDestinationMatches, jointEtaTargets } from '@/bus-service-mapping';
+import type { BusSource } from '@/bus-routes';
 
 export type EtaTarget = RouteStopIdentity & { stopId: string; stopSeq: number; repeatedStop?: boolean };
 export type EtaLocale = 'zh-HK' | 'en';
@@ -12,6 +14,10 @@ export type EtaEntry = {
   destination?: RouteName;
   remark?: RouteName;
   etaSequence?: number;
+  operator?: BusSource;
+  company?: 'KMB' | 'LWB' | 'CTB';
+  serviceTarget?: EtaTarget;
+  showDestination?: boolean;
   nlb?: { variant?: string; departed?: boolean; noGPS?: 0 | 1; wheelChair?: boolean };
 };
 
@@ -22,6 +28,7 @@ export type EtaSnapshot = {
   generatedAt?: number;
   receivedAt: number;
   message?: string;
+  operatorErrors?: { source: BusSource; kind: BusFeedError['kind']; status?: number }[];
 };
 
 export const etaMaxAge = 120_000;
@@ -135,11 +142,13 @@ function parseDirectionalEta(target: Exclude<EtaTarget, { source: 'nlb' }>, data
       || (target.source === 'citybus' ? typeof row.stop !== 'string' || row.co !== 'CTB'
         : !serviceType || (row.co !== 'KMB' && row.co !== 'LWB'))) throw new BusFeedError('invalid');
     // The KMB stop-specific endpoint identifies the stop in its URL and may omit it in the row.
-    if (row.route !== target.number || row.dir !== (target.direction === 'outbound' ? 'O' : 'I') || seq !== target.stopSeq
+    if (row.route !== target.number || row.dir !== (target.direction === 'outbound' ? 'O' : 'I')
+      || (seq !== target.stopSeq && !(target.source === 'citybus' && isUniqueCitybusVisit(target)))
       || (row.stop !== undefined && row.stop !== target.stopId)
       || (target.source === 'kmbLwb' && serviceType !== Number(target.serviceType))) continue;
 
     const entry: EtaEntry = {
+      company: row.co as 'KMB' | 'LWB' | 'CTB',
       arrivalAt: timestamp(row.eta),
       generatedAt: timestamp(row.data_timestamp),
       destination: bilingual(row.dest_tc, row.dest_en),
@@ -160,6 +169,9 @@ function parseDirectionalEta(target: Exclude<EtaTarget, { source: 'nlb' }>, data
       existing.set(key, entries.length);
     }
     entries.push(entry);
+  }
+  if (target.source === 'citybus' && new Set(entries.map(entry => JSON.stringify(entry.destination))).size > 1) {
+    return entries.map(entry => ({ ...entry, showDestination: true }));
   }
   return entries;
 }
@@ -186,9 +198,46 @@ function latestTimestamp(entries: EtaEntry[]) {
     ? latest : Math.max(latest ?? entry.generatedAt, entry.generatedAt), undefined);
 }
 
+export type OperatorEtaResult = { target: EtaTarget; snapshot?: EtaSnapshot; error?: BusFeedError };
+const operatorBackoff = new Map<BusSource, number>();
+
+export async function requestEtaJson(source: BusSource, url: string, signal: AbortSignal) {
+  if (Date.now() < (operatorBackoff.get(source) ?? 0)) throw new BusFeedError('http', 429);
+  try { return await requestBusJson(source, url, signal); }
+  catch (error) {
+    if (error instanceof BusFeedError && error.status === 429) operatorBackoff.set(source, Date.now() + 60_000);
+    throw error;
+  }
+}
+
+export function mergeJointEta(target: EtaTarget, results: OperatorEtaResult[], receivedAt = Date.now()): EtaSnapshot {
+  const snapshots = results.flatMap(result => result.snapshot ? [result.snapshot] : []);
+  if (!snapshots.length) throw results.find(result => result.error)?.error ?? new BusFeedError('network');
+  const entries = snapshots.flatMap(snapshot => snapshot.entries
+    .filter(entry => entry.arrivalAt === undefined || jointEtaDestinationMatches(snapshot.target, entry.destination))
+    .map(entry => ({ ...entry, operator: snapshot.target.source, serviceTarget: snapshot.target, showDestination: true })))
+    .sort((a, b) => (a.arrivalAt ?? Infinity) - (b.arrivalAt ?? Infinity));
+  return { target, entries, receivedAt,
+    generatedAt: Math.max(...snapshots.map(snapshot => snapshot.generatedAt ?? snapshot.receivedAt)),
+    match: entries.length ? 'matched' : snapshots.some(snapshot => snapshot.match !== 'empty') ? 'unmatched' : 'empty',
+    operatorErrors: results.flatMap(result => result.error ? [{ source: result.target.source,
+      kind: result.error.kind, status: result.error.status }] : []),
+  };
+}
+
+/** Fetch only the selected real boarding choice and explicitly reviewed partner visits. */
 export async function fetchEta(target: EtaTarget, url: string, signal: AbortSignal) {
-  const payload = await requestBusJson(target.source, url, signal);
-  return parseEta(target, payload);
+  const targets = jointEtaTargets(target);
+  if (targets.length === 1) return parseEta(target, await requestEtaJson(target.source, url, signal));
+  const results = await Promise.all(targets.map(async (member): Promise<OperatorEtaResult> => {
+    try {
+      const memberUrl = member === target ? url : etaUrl(member, 'zh-HK'); // Directional operators have no locale URL parameter.
+      return { target: member, snapshot: parseEta(member, await requestEtaJson(member.source, memberUrl, signal)) };
+    } catch (error) {
+      return { target: member, error: error instanceof BusFeedError ? error : new BusFeedError('network') };
+    }
+  }));
+  return mergeJointEta(target, results);
 }
 
 export function etaIsStale(snapshot: EtaSnapshot, now: number, generatedAt = snapshot.generatedAt) {
@@ -230,8 +279,15 @@ export function validEtaPredictions(snapshot: EtaSnapshot, now: number) {
     .sort((a, b) => a.arrivalAt - b.arrivalAt);
 }
 
-export function etaEntryNotes(entry: EtaEntry, locale: EtaLocale) {
-  return [entry.remark && routePlaceName(entry.remark, locale), entry.nlb?.variant].filter(Boolean).join(' · ');
+export function etaOperatorName(entry: EtaEntry | undefined, copy?: Messages['busEta']) {
+  return entry?.operator ? entry.company ? copy?.operatorNames[entry.company] ?? entry.company
+    : copy?.operatorSources[entry.operator] ?? entry.operator : '';
+}
+
+export function etaEntryNotes(entry: EtaEntry, locale: EtaLocale, copy?: Messages['busEta']) {
+  return [etaOperatorName(entry, copy),
+    entry.showDestination && entry.destination && routePlaceName(entry.destination, locale),
+    entry.remark && routePlaceName(entry.remark, locale), entry.nlb?.variant].filter(Boolean).join(' · ');
 }
 
 export function describeEta(snapshot: EtaSnapshot | undefined, error: BusFeedError | undefined, now: number,
@@ -240,9 +296,9 @@ export function describeEta(snapshot: EtaSnapshot | undefined, error: BusFeedErr
   const upcoming = snapshot ? validEtaPredictions(snapshot, now) : [];
   const notices = snapshot && !stale ? [...new Set([
     snapshot.message,
-    ...snapshot.entries.filter((entry) => entry.arrivalAt === undefined
+    ...snapshot.entries.filter((entry) => entry.arrivalAt === undefined && (!!entry.remark || !!entry.nlb?.variant)
       && (snapshot.target.source !== 'kmbLwb' || !etaIsStale(snapshot, now, entry.generatedAt)))
-      .map((entry) => etaEntryNotes(entry, locale)),
+      .map((entry) => etaEntryNotes(entry, locale, copy)),
   ].filter((message): message is string => Boolean(message)))] : [];
   const status = stale ? copy.stale
     : !snapshot ? error && !loading ? copy.failed : copy.loading
@@ -250,7 +306,8 @@ export function describeEta(snapshot: EtaSnapshot | undefined, error: BusFeedErr
         : notices.length ? copy.remarksOnly : copy.empty;
   const errorText = error?.status === 429 ? copy.rateLimited
     : error?.kind === 'json' || error?.kind === 'empty' ? copy.errors.invalid
-      : error && copy.errors[error.kind];
+      : error ? copy.errors[error.kind]
+        : snapshot?.operatorErrors?.map(failure => copy.operatorFailed(copy.operatorSources[failure.source])).join(' · ') || undefined;
   const time = snapshot && new Date(snapshot.generatedAt ?? snapshot.receivedAt).toLocaleString(locale, {
     timeZone: 'Asia/Hong_Kong', dateStyle: 'short', timeStyle: 'medium', hourCycle: 'h23',
   });

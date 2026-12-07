@@ -64,6 +64,15 @@ test('Actual Home card trees pass installed RN Yoga geometry at narrow/large/loc
         scenarios.push({ name: `${locale}/${viewport}/${scale}/${mode}`, viewport, scale, mode, locale,
           records: geometry(tree, scale, typography) });
       }
+      const originalBus = h.state.bus;
+      h.state.bus = { ...originalBus, snapshot: { ...originalBus.snapshot,
+        entries: originalBus.snapshot.entries.map((entry, i) => ({ ...entry,
+          operator: i ? 'citybus' : 'kmbLwb', company: i ? 'CTB' : 'KMB', showDestination: true,
+          destination: { zh: '小西灣(藍灣半島)', en: 'Siu Sai Wan (Island Resort)' },
+        })) } };
+      scenarios.push({ name: `${locale}/${viewport}/${scale}/bus-joint`, viewport, scale, mode: 'bus', locale,
+        records: geometry(h.render('bus', favorites.bus), scale, typography) });
+      h.state.bus = originalBus;
       // The second ETA must fit the same card without moving the boarding platform to the right.
       const originalMtr = h.state.mtr;
       h.state.mtr = { ...originalMtr, payload: { ...originalMtr.payload,

@@ -1,6 +1,7 @@
 import { compareBusRoutes, routePlaceName, type BusRoute, type RouteName } from '@/bus-routes';
 import { routeOptionKey, routeSequenceChoices, routeStopKey, type RouteSequenceChoice, type RouteStop, type RouteStopIdentity } from '@/bus-stops';
 import type { Messages } from '@/i18n';
+import { busSearchRoutes } from '@/bus-service-mapping';
 
 export type VariantEvidence = { destination: RouteName; stops: RouteStop[] };
 export type BusVariantEvidence = ReadonlyMap<string, VariantEvidence>;
@@ -14,7 +15,14 @@ type StopIndex = { stops: Record<string, [string, string, string, ...unknown[]][
 
 export function busDetailChoices(routes: BusRoute[]): RouteSequenceChoice[] {
   const sorted = [...routes].sort(compareBusRoutes);
-  if (sorted[0]?.source === 'citybus') return routeSequenceChoices(sorted);
+  if (sorted[0]?.source === 'citybus') {
+    const verified = busSearchRoutes(sorted).filter(route => route.source === 'citybus' && route.display);
+    if (verified.length) return verified.map(route => ({
+      identity: { source: 'citybus', number: route.number, direction: route.source === 'citybus' ? route.display!.direction : 'outbound' },
+      catalogueRoute: route,
+    }));
+    return routeSequenceChoices(sorted);
+  }
   return sorted.flatMap(route => routeSequenceChoices([route], routeOptionKey(route)));
 }
 

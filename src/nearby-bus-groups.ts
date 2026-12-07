@@ -2,6 +2,7 @@ import { busRouteDisplayIdentity } from '@/bus-route-groups';
 import type { BusRoute, RouteName } from '@/bus-routes';
 import type { NearbyRoute, StationRoute } from '@/nearby-stop-routes';
 import { routeStopKey } from '@/bus-stops';
+import { jointBoardingKey } from '@/bus-service-mapping';
 
 export type StationRouteGroup = {
   key: string;
@@ -31,8 +32,9 @@ function boardingIdentity(route: StationRoute) {
   }
   // A repeated visit may have a different onward journey. Retain each exact visit until verified.
   const occurrence = route.repeatedVisit !== false || target.repeatedStop ? route.id : null;
+  const joint = !occurrence && !route.terminalVisit ? jointBoardingKey(target) : undefined;
   return {
-    key: `bus_boarding_group:${JSON.stringify([target.source, display.key, target.stopId, !!route.terminalVisit, occurrence])}`,
+    key: joint ?? `bus_boarding_group:${JSON.stringify([target.source, display.key, target.stopId, !!route.terminalVisit, occurrence])}`,
     terminalName: display.terminalName,
   };
 }

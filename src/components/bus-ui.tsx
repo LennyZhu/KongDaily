@@ -225,7 +225,7 @@ export function BusRouteRow({ copy, route, group, locale, onPress, modeLabel }: 
       <View style={styles.rowCopy}>
         <AppText variant="caption" tone="muted">
           {modeLabel && `${modeLabel} · `}
-          {copy.sources[route.source]}
+          {group.joint ? copy.jointOperation : copy.sources[route.source]}
         </AppText>
         <AppText variant="homeCardTitle">
           {heading}

@@ -216,7 +216,8 @@ export async function rememberBusSearch(input: string, route?: BusRoute) {
   const normalized = normalizeBusQuery(query);
   if (!normalized) return;
 
-  const key = route ? `route:${route.id}` : `query:${normalized}`;
+  const key = route ? `route:${route.id}${route.source === 'citybus' && route.display ? `:${route.display.direction}` : ''}`
+    : `query:${normalized}`;
   const database = await getDatabase();
   await database.runAsync(
     `INSERT INTO bus_search_history (history_key, query, route_id, searched_at) VALUES (?, ?, ?, ?)

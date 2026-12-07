@@ -1,5 +1,6 @@
 import { compareBusRoutes, matchBusRoutes, routePlaceName, type BusRoute, type RouteName } from '@/bus-routes';
 import destinationEvidence from '../assets/data/bus-display-destinations.json';
+import { busRouteIndexKey, busSearchRoutes, jointRouteEvidence } from '@/bus-service-mapping';
 
 type DestinationEvidence = [number: string, bound: 'O' | 'I', zh: string, en: string,
   members: [serviceType: string, terminalId: string, stopZh?: string, stopEn?: string][]];
@@ -15,6 +16,7 @@ export type BusRouteGroup = {
   members: readonly BusRoute[];
   defaultRoute: BusRoute;
   terminalName?: RouteName;
+  joint?: boolean;
 };
 
 export type BusRouteMatch = {
@@ -55,8 +57,10 @@ function verifiedDestination(route: BusRoute) {
 
 /** Display identity only. Callers must retain their own exact route/stop identity. */
 export function busRouteDisplayIdentity(route: BusRoute) {
+  const joint = jointRouteEvidence(route);
+  if (joint) return { key: `joint_bus_group:${joint.number}:${joint.kmbBound}`, terminalName: undefined, joint: true };
   const evidence = verifiedDestination(route);
-  return { key: evidence?.key ?? `bus_route:${route.id}`, terminalName: evidence?.terminalName };
+  return { key: evidence?.key ?? `bus_route:${busRouteIndexKey(route)}`, terminalName: evidence?.terminalName, joint: false };
 }
 
 function compareDefaults(a: BusRoute, b: BusRoute) {
@@ -66,19 +70,20 @@ function compareDefaults(a: BusRoute, b: BusRoute) {
 export function indexBusRouteGroups(routes: readonly BusRoute[]): ReadonlyMap<string, BusRouteGroup> {
   const groups = new Map<string, Omit<BusRouteGroup, 'members'> & { members: BusRoute[] }>();
   const byRouteId = new Map<string, BusRouteGroup>();
-  for (const route of routes) {
-    if (byRouteId.has(route.id)) continue;
+  for (const route of busSearchRoutes(routes)) {
+    const id = busRouteIndexKey(route);
+    if (byRouteId.has(id)) continue;
     const evidence = busRouteDisplayIdentity(route);
     const key = evidence.key;
     let group = groups.get(key);
     if (!group) {
-      group = { key, members: [], defaultRoute: route, terminalName: evidence.terminalName };
+      group = { key, members: [], defaultRoute: route, terminalName: evidence.terminalName, joint: evidence.joint };
       groups.set(key, group);
     } else if (compareDefaults(route, group.defaultRoute) < 0) {
       group.defaultRoute = route;
     }
     group.members.push(route);
-    byRouteId.set(route.id, group);
+    byRouteId.set(id, group);
   }
   return byRouteId;
 }
@@ -90,7 +95,7 @@ export function groupBusRouteMatches(
 ): BusRouteMatch[] {
   const results = new Map<string, Omit<BusRouteMatch, 'matchedRoutes'> & { matchedRoutes: BusRoute[] }>();
   for (const route of rankedRoutes) {
-    const group = groups.get(route.id);
+    const group = groups.get(busRouteIndexKey(route));
     if (!group) continue;
     const result = results.get(group.key);
     if (result) result.matchedRoutes.push(route);
@@ -104,14 +109,15 @@ export function searchGroupedBusRoutes(
   input: string,
   groups: ReadonlyMap<string, BusRouteGroup>,
 ): BusRouteMatch[] {
-  return groupBusRouteMatches(groups, matchBusRoutes(routes, input));
+  return groupBusRouteMatches(groups, matchBusRoutes(busSearchRoutes(routes), input));
 }
 
 export function busSearchRouteLabels(route: BusRoute, group: BusRouteGroup, locale: 'zh-HK' | 'en',
   towards: (destination: string) => string) {
-  const destination = routePlaceName(route.destination, locale);
-  const origin = routePlaceName(route.origin, locale);
-  if (route.source === 'citybus') return { heading: [origin, destination].filter(Boolean).join(' – ') };
+  const display = route.source === 'citybus' ? route.display : undefined;
+  const destination = routePlaceName(display?.destination ?? route.destination, locale);
+  const origin = routePlaceName(display?.origin ?? route.origin, locale);
+  if (route.source === 'citybus') return { heading: display ? towards(destination) : [origin, destination].filter(Boolean).join(' – ') };
   if (route.source === 'nlb') return { heading: routePlaceName(route.routeName, locale) };
   const terminal = group.terminalName && routePlaceName(group.terminalName, locale);
   const matchedOrigin = origin !== routePlaceName(group.defaultRoute.origin, locale) ? origin : undefined;

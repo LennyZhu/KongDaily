@@ -95,7 +95,8 @@ export function searchResultDestination(result: GlobalSearchResult): SearchDesti
       break;
     case 'bus_route':
       if (isCatalogueIdentity(result.route)) {
-        return { href: { pathname: '/bus/route', params: { routeId: result.route.id } } };
+        return { href: { pathname: '/bus/route', params: { routeId: result.route.id,
+          ...(result.route.source === 'citybus' && result.route.display ? { direction: result.route.display.direction } : {}) } } };
       }
       break;
     case 'bus_stop':

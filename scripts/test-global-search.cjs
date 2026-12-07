@@ -107,7 +107,7 @@ async function verify() {
   assert.equal(bus('CITYBUS').results[0].route.direction, 'listed');
   assert.equal(bus(' WeSt    KoWLoON STATION ').totalMatches, 4);
   assert.equal(bus('高鐵西九龍站').totalMatches, 4);
-  assert.equal(bus('68x').totalMatches, 0);
+  assert.equal(bus('68x').totalMatches, 2, 'FB-07 shares contains-number matching across search surfaces');
   assert.equal(matchBusRoutes(feeds.kmbLwb.routes, '68x').length, 2, 'Specialised bus search keeps its existing substring rule');
   assert.equal(bus('不存在路線').status, 'ready');
   assert.equal(bus('不存在路線').totalMatches, 0);
@@ -298,7 +298,7 @@ async function verify() {
       assert(searchTransport('Western Market Terminus', opts).stops.results.some(({ kind }) => kind === 'tram_stop'));
     }
   }
-  assert.equal(searchTransport('68x', { ...transportOptions, mode: 'bus' }).routes.totalMatches, 0);
+  assert.equal(searchTransport('68x', { ...transportOptions, mode: 'bus' }).routes.totalMatches, 2);
   assert.equal(searchTransport('68x', { ...transportOptions, mode: 'bus', surface: 'transport' }).routes.totalMatches, 2,
     'The dedicated bus substring rule remains explicit in the shared adapter');
 

@@ -1,4 +1,5 @@
 import type { BusDirection, BusRoute, BusSource, RouteName } from '@/bus-routes';
+import { rememberBusSequence } from '@/bus-service-mapping';
 import { isNearHongKong, type Coordinates } from '@/nearby-bus-data';
 
 export type TravelDirection = Exclude<BusDirection, 'listed'>;
@@ -106,7 +107,7 @@ export function parseRouteStops(identity: RouteStopIdentity, payload: unknown): 
   const bound = identity.direction === 'outbound' ? 'O' : 'I';
   const sequenceNumbers = new Set<number>();
 
-  return data.map((value): RouteStop => {
+  const stops = data.map((value): RouteStop => {
     const row = record(value);
     if (!row || row.route !== identity.number || !validStopId(identity.source, row.stop)) {
       throw new Error('Invalid route-stop row');
@@ -122,6 +123,8 @@ export function parseRouteStops(identity: RouteStopIdentity, payload: unknown): 
     sequenceNumbers.add(seq);
     return { seq, id: row.stop };
   }).sort((a, b) => a.seq - b.seq);
+  rememberBusSequence(identity, stops);
+  return stops;
 }
 
 export function parseBusStop(source: StopNameSource, id: string, payload: unknown): BusStop {

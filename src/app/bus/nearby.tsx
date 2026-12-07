@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, FlatList, Keyboard, Linking, Pressable, StyleSheet, View, type FlatListProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { describeEta, etaEntryNotes, etaIsStale } from '@/bus-eta';
+import { describeEta, etaEntryNotes, etaIsStale, etaOperatorName } from '@/bus-eta';
+import { isJointBusTarget } from '@/bus-service-mapping';
 import { limitedServiceTimetable } from '@/bus-limited-service';
 import { groupNearbyBusRoutes, groupStationRoutes, type NearbyBusRouteGroup } from '@/nearby-bus-groups';
 import { useBusCatalogue } from '@/bus-hooks';
@@ -1093,7 +1094,7 @@ function RouteCard({ recommendation, distance, record, fallbackError, now, onPre
       : shared ? copy.busStation.sharedForecast
         : view.status === eta.loading ? copy.nearbyBus.loadingForecast : copy.nearbyBus.noArrivalEstimate;
   const countdown = (minutes: number) => minutes === 0 ? eta.due : `${eta.minutes.prefix}${minutes}${eta.minutes.suffix}`;
-  const notes = [...new Set([next && etaEntryNotes(next, locale), ...view.notices].filter(Boolean))];
+  const notes = [...new Set([next && etaEntryNotes(next, locale, eta), ...view.notices].filter(Boolean))];
   const fare = readAdultBusFare(target, now);
   const terminal = recommendation.terminalName && routePlaceName(recommendation.terminalName, locale);
 
@@ -1108,7 +1109,7 @@ function RouteCard({ recommendation, distance, record, fallbackError, now, onPre
           <AppText variant="homeCardTitle">{direction}</AppText>
           <AppText variant="brandSubtitle" tone="muted">
             {modeLabel && `${modeLabel} · `}
-            {copy.bus.sources[target.source]}
+            {isJointBusTarget(target) ? copy.bus.jointOperation : copy.bus.sources[target.source]}
           </AppText>
           {!!origin && <AppText variant="brandSubtitle" tone="muted">{copy.busStation.startsFrom(origin)}</AppText>}
           {!!terminal && terminal !== destination && <AppText variant="brandSubtitle" tone="muted">{terminal}</AppText>}
@@ -1117,8 +1118,12 @@ function RouteCard({ recommendation, distance, record, fallbackError, now, onPre
         {showEta && <View style={styles.arrivals}>
           {next ? (
             <>
-              <AppText variant="title" tone="primary" style={styles.arrivalText}>{countdown(next.minutes)}</AppText>
-              {later && <AppText variant="brandSubtitle" tone="muted" style={styles.arrivalText}>{countdown(later.minutes)}</AppText>}
+              <AppText variant="title" tone="primary" style={styles.arrivalText}>
+                {`${countdown(next.minutes)}${etaOperatorName(next, eta) ? ` · ${etaOperatorName(next, eta)}` : ''}`}
+              </AppText>
+              {later && <AppText variant="brandSubtitle" tone="muted" style={styles.arrivalText}>
+                {`${countdown(later.minutes)}${etaOperatorName(later, eta) ? ` · ${etaOperatorName(later, eta)}` : ''}`}
+              </AppText>}
             </>
           ) : <AppText variant="caption" tone="muted" style={styles.arrivalText}>{status}</AppText>}
         </View>}

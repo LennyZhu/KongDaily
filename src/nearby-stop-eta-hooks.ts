@@ -47,7 +47,7 @@ export function useStationEta(routes: StationRoute[], locale: EtaLocale) {
       setRefreshAfter(requestAfter.current);
       setBusy(true);
 
-      void fetchStationEta(job, controller.signal).then((arrivals) => {
+      void fetchStationEta(job, controller.signal, visible.current).then((arrivals) => {
         if (controller.signal.aborted) return;
         setRecords((previous) => {
           const next = { ...previous };

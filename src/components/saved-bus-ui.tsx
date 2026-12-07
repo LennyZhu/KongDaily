@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useBusEta } from '@/bus-eta-hooks';
-import { describeEta, etaEntryNotes } from '@/bus-eta';
+import { describeEta, etaEntryNotes, etaOperatorName } from '@/bus-eta';
 import { favoriteEtaHref, type BusFavorite } from '@/bus-favorites';
 import { routePlaceName } from '@/bus-routes';
 import { AppText, Icon, type IconName } from '@/components/ui';
@@ -80,7 +80,7 @@ export function HomeFavoriteBus({ favorite, unavailable, registerRefresh }: {
   const notices = view.notices.map(homeEtaNote).filter(Boolean);
   const status = unavailable ? copy.busFavorites.unavailable : next ? undefined
     : view.status === eta.remarksOnly && !notices.length ? eta.empty : view.status;
-  const note = unavailable ? undefined : notices[0] || (next && homeEtaNote(etaEntryNotes(next, locale)));
+  const note = unavailable ? undefined : notices[0] || (next && homeEtaNote(etaEntryNotes(next, locale, eta)));
   const updating = loading && !!snapshot && !error && !unavailable;
   const errorText = unavailable ? undefined : view.errorText;
   const updateText = !next || errorText ? view.updateText : undefined;
@@ -89,8 +89,12 @@ export function HomeFavoriteBus({ favorite, unavailable, registerRefresh }: {
     <View style={savedBusStyles.card}>
       <FavoriteBusRow favorite={favorite} showServiceInfo={false} destination={to} trailing={next && (
         <View style={styles.arrivals}>
-          <AppText variant="title" tone="primary" style={styles.countdown}>{countdown(next.minutes)}</AppText>
-          {later && <AppText variant="brandSubtitle" tone="muted" style={styles.countdown}>{countdown(later.minutes)}</AppText>}
+          <AppText variant="title" tone="primary" style={styles.countdown}>
+            {`${countdown(next.minutes)}${etaOperatorName(next, eta) ? ` · ${etaOperatorName(next, eta)}` : ''}`}
+          </AppText>
+          {later && <AppText variant="brandSubtitle" tone="muted" style={styles.countdown}>
+            {`${countdown(later.minutes)}${etaOperatorName(later, eta) ? ` · ${etaOperatorName(later, eta)}` : ''}`}
+          </AppText>}
         </View>
       )}>
         {(status || note || errorText || updateText || updating) && (

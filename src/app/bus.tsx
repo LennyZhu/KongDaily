@@ -10,6 +10,7 @@ import { busSources, normalizeBusQuery, type BusRoute } from '@/bus-routes';
 import { BusAction, BusHero, BusLanding, BusRouteRow } from '@/components/bus-ui';
 import { AppText, EmptyState, Icon } from '@/components/ui';
 import { useLanguage } from '@/language';
+import { busSearchRoutes } from '@/bus-service-mapping';
 import { colors, homeColors, homeLayout, radius, space } from '@/theme';
 
 // Retain the current input when the user visits Settings and reopens the bus page.
@@ -43,13 +44,17 @@ export default function BusScreen() {
   function selectRoute(route: BusRoute) {
     Keyboard.dismiss();
     changeHistory(() => rememberBusSearch(route.number, route));
-    router.push({ pathname: '/bus/route', params: { routeId: route.id } });
+    router.push({ pathname: '/bus/route', params: { routeId: route.id,
+      ...(route.source === 'citybus' && route.display ? { direction: route.display.direction } : {}) } });
   }
 
   function openRecent(item: BusHistoryItem) {
     const route = item.route_id ? routesById.get(item.route_id) : undefined;
     if (route) {
-      selectRoute(route);
+      const direction = item.history_key.slice(`route:${route.id}:`.length);
+      const precise = route.source === 'citybus' && item.history_key.startsWith(`route:${route.id}:`)
+        ? busSearchRoutes([route]).find(r => r.source === 'citybus' && r.display?.direction === direction) : undefined;
+      selectRoute(precise ?? route);
       return;
     }
     editQuery(item.query);

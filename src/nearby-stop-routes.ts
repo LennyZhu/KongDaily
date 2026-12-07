@@ -1,5 +1,7 @@
-import { BusFeedError, requestBusJson } from '@/bus-data';
-import { etaUrl, parseEta, readEtaTarget, type EtaEntry, type EtaLocale, type EtaSnapshot, type EtaTarget } from '@/bus-eta';
+import { BusFeedError } from '@/bus-data';
+import { etaUrl, mergeJointEta, parseEta, readEtaTarget, requestEtaJson, type EtaEntry, type EtaLocale, type EtaSnapshot, type EtaTarget,
+  type OperatorEtaResult } from '@/bus-eta';
+import { jointEtaTargets } from '@/bus-service-mapping';
 import type { BusSource, RouteName } from '@/bus-routes';
 import { routeStopKey, stopVisitKey } from '@/bus-stops';
 import type { NearbyBusStop } from '@/nearby-bus-data';
@@ -195,7 +197,31 @@ export function parseStationEta(job: StationEtaJob, payload: unknown, receivedAt
   }));
 }
 
-export async function fetchStationEta(job: StationEtaJob, signal: AbortSignal) {
-  const payload = await requestBusJson(job.source, job.url, signal);
-  return parseStationEta(job, payload);
+export async function fetchStationEta(job: StationEtaJob, signal: AbortSignal, visible?: ReadonlySet<string>): Promise<Record<string, StationEtaRecord>> {
+  // Keep the existing shared primary request. Partner requests are bounded to visible, reviewed visits.
+  const requests = new Map<string, Promise<unknown>>();
+  const request = (source: BusSource, url: string) => {
+    if (!requests.has(url)) requests.set(url, requestEtaJson(source, url, signal));
+    return requests.get(url)!;
+  };
+  const primary = request(job.source, job.url).then(payload => ({ payload }), error => ({ error: stationEtaError(error) }));
+  const joint = job.routes.filter(route => (!visible || visible.has(route.id)) && jointEtaTargets(route.target).length > 1);
+  const groups = await Promise.all(joint.map(async (route): Promise<[string, StationEtaRecord]> => {
+    const results = await Promise.all(jointEtaTargets(route.target).map(async (target, index): Promise<OperatorEtaResult> => {
+      try {
+        const payload = index === 0 ? await primary.then(result => {
+          if ('error' in result) throw result.error;
+          return result.payload;
+        }) : await request(target.source, etaUrl(target, 'zh-HK'));
+        return { target, snapshot: parseEta(target, payload) };
+      } catch (error) { return { target, error: stationEtaError(error) }; }
+    }));
+    try { return [route.id, { snapshot: mergeJointEta(route.target, results) }]; }
+    catch (error) { return [route.id, { error: stationEtaError(error) }]; }
+  }));
+  const result = await primary;
+  if ('error' in result && !joint.length) throw result.error;
+  const base = 'payload' in result ? parseStationEta(job, result.payload)
+    : Object.fromEntries(job.routes.map(route => [route.id, { error: result.error }]));
+  return { ...base, ...Object.fromEntries(groups) };
 }

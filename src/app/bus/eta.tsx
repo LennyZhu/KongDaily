@@ -15,6 +15,7 @@ import { BusAction } from '@/components/bus-ui';
 import { AppText, EmptyState, Icon, Screen } from '@/components/ui';
 import { useLanguage } from '@/language';
 import { colors, homeColors, radius, space, touchTarget } from '@/theme';
+import { jointEtaTargets } from '@/bus-service-mapping';
 
 const hongKong = 'Asia/Hong_Kong';
 
@@ -84,7 +85,7 @@ function EtaDetails({ initialTarget, station, destination, destinationStopId }: 
     ?? destination;
   const towards = routePlaceName(destinationName, locale);
   const direction = target.source === 'nlb' ? undefined : copy.bus.directions[target.direction];
-  const operator = copy.bus.sources[target.source];
+  const operator = jointEtaTargets(target).length > 1 ? copy.bus.jointOperation : copy.bus.sources[target.source];
   const context = [operator, direction, target.source === 'kmbLwb' ? copy.bus.service(target.serviceType) : undefined]
     .filter(Boolean).join(' · ');
 
@@ -167,7 +168,7 @@ function EtaDetails({ initialTarget, station, destination, destinationStopId }: 
                   </AppText>
                 )}
                 <AppText variant="detail" tone="onPrimaryMuted" style={styles.digits}>{time(entry.arrivalAt)}</AppText>
-                {!!etaEntryNotes(entry, locale) && <AppText variant="brandSubtitle" tone="onPrimaryMuted">{etaEntryNotes(entry, locale)}</AppText>}
+                {!!etaEntryNotes(entry, locale, eta) && <AppText variant="brandSubtitle" tone="onPrimaryMuted">{etaEntryNotes(entry, locale, eta)}</AppText>}
               </View>
             ))}
           </View>
@@ -188,7 +189,7 @@ function EtaDetails({ initialTarget, station, destination, destinationStopId }: 
                 <AppText variant="homeCardTitle">
                   {entry.minutes === 0 ? eta.due : `${eta.minutes.prefix}${entry.minutes}${eta.minutes.suffix}`}
                 </AppText>
-                {!!etaEntryNotes(entry, locale) && <AppText variant="brandSubtitle" tone="muted">{etaEntryNotes(entry, locale)}</AppText>}
+                {!!etaEntryNotes(entry, locale, eta) && <AppText variant="brandSubtitle" tone="muted">{etaEntryNotes(entry, locale, eta)}</AppText>}
               </View>
               <AppText variant="detail" tone="muted" style={styles.digits}>{time(entry.arrivalAt)}</AppText>
             </View>

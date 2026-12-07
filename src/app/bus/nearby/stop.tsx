@@ -5,7 +5,8 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, View, type FlatList
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { BusFeedError } from '@/bus-data';
-import { describeEta, etaEntryNotes, etaIsStale } from '@/bus-eta';
+import { describeEta, etaEntryNotes, etaIsStale, etaOperatorName } from '@/bus-eta';
+import { isJointBusTarget } from '@/bus-service-mapping';
 import { busStopEtaHref } from '@/bus-favorites';
 import { busSources, routePlaceName, type BusSource, type RouteName } from '@/bus-routes';
 import { BusAction } from '@/components/bus-ui';
@@ -167,7 +168,7 @@ function RouteArrivals({ route, stationName, record, fallbackError, now }: {
   const status = shared ? copy.busStation.sharedForecast : view.status === eta.unmatched || view.status === eta.empty
     ? eta.previewEmpty : view.status;
   const countdown = (minutes: number) => minutes === 0 ? eta.due : `${eta.minutes.prefix}${minutes}${eta.minutes.suffix}`;
-  const notes = [...new Set([next && etaEntryNotes(next, locale), ...view.notices].filter(Boolean))];
+  const notes = [...new Set([next && etaEntryNotes(next, locale, eta), ...view.notices].filter(Boolean))];
 
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push(busStopEtaHref({
@@ -182,8 +183,12 @@ function RouteArrivals({ route, stationName, record, fallbackError, now }: {
         </View>
         {next && (
           <View style={styles.arrivals}>
-            <AppText variant="title" tone="primary" style={styles.countdown}>{countdown(next.minutes)}</AppText>
-            {later && <AppText variant="brandSubtitle" tone="muted" style={styles.countdown}>{countdown(later.minutes)}</AppText>}
+            <AppText variant="title" tone="primary" style={styles.countdown}>
+              {`${countdown(next.minutes)}${etaOperatorName(next, eta) ? ` · ${etaOperatorName(next, eta)}` : ''}`}
+            </AppText>
+            {later && <AppText variant="brandSubtitle" tone="muted" style={styles.countdown}>
+              {`${countdown(later.minutes)}${etaOperatorName(later, eta) ? ` · ${etaOperatorName(later, eta)}` : ''}`}
+            </AppText>}
           </View>
         )}
       </View>
@@ -194,7 +199,7 @@ function RouteArrivals({ route, stationName, record, fallbackError, now }: {
       {target.repeatedStop && <AppText variant="brandSubtitle" tone="muted">{eta.repeatedStop}</AppText>}
       <View style={styles.cardFooter}>
         <AppText variant="caption" tone="muted" style={styles.copy}>
-          {copy.bus.sources[target.source]} · {copy.busDetail.stopOrder(target.stopSeq)}
+          {isJointBusTarget(target) ? copy.bus.jointOperation : copy.bus.sources[target.source]} · {copy.busDetail.stopOrder(target.stopSeq)}
           {target.source === 'kmbLwb' && target.serviceType !== '1' ? ` · ${copy.bus.service(target.serviceType)}` : ''}
         </AppText>
         <View style={styles.detailsLink}>

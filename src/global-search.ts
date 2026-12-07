@@ -9,6 +9,7 @@ import type { GmbRoute } from '@/gmb-data';
 import type { GmbSearchState } from '@/gmb-search';
 import { matchHkkfRoutes, type HkkfSearchState } from '@/hkkf-search';
 import { messages } from '@/i18n';
+import { busSearchRoutes } from '@/bus-service-mapping';
 import { searchLightRail, type LightRailEntry, type LightRailRoute, type LightRailStop } from '@/light-rail-static';
 import { searchMtr, type MtrEntry, type MtrLine, type MtrStation } from '@/mtr-static';
 import { readBusStopsForSearch } from '@/nearby-bus-data';
@@ -177,7 +178,7 @@ function busRouteCatalogue(feeds?: BusFeeds) {
   const cache = cachedRoutes;
   if (cache && lists.every((routes, i) => routes === cache.lists[i])) return cache;
 
-  const routes = lists.flatMap((list) => list ?? []).sort(compareBusRoutes);
+  const routes = busSearchRoutes(lists.flatMap((list) => list ?? [])).sort(compareBusRoutes);
   cachedRoutes = { lists, routes, groups: indexBusRouteGroups(routes) };
   return cachedRoutes;
 }
@@ -190,6 +191,7 @@ function matchRoute(entry: IndexedResult<BusRoute>, terms: SearchTerms): MatchRa
   const nameRank = terms.matchRouteNames ? matchText(entry, terms) : undefined;
   if (nameRank === 0 || nameRank === 1) return nameRank;
   if (number.startsWith(routeNumber)) return 2;
+  if (number.includes(routeNumber)) return 3;
   return nameRank;
 }
 
@@ -321,14 +323,36 @@ const transportSearchSources: readonly TransportSearchSource[] = [
   } },
 ];
 
-function combineTransportPages<Result>(pages: readonly ResultPage<Result>[], limit: number): ResultPage<Result> {
+function routeCode(result: TransportRouteSearchResult) {
+  switch (result.kind) {
+    case 'bus_route': return result.route.number;
+    case 'light_rail_route': return result.entry.id;
+    case 'mtr_line': return result.entry.id;
+    case 'gmb_route': return result.service.routeCode;
+    default: return '';
+  }
+}
+
+function sortTransportRoutes(results: TransportRouteSearchResult[], query: PreparedSearch) {
+  if (query.status !== 'ready') return results;
+  const number = query.terms.routeNumber;
+  const rank = (result: TransportRouteSearchResult) => {
+    const code = routeCode(result).toUpperCase();
+    return code === number ? 0 : code.startsWith(number) ? 1 : code.includes(number) ? 2 : 3;
+  };
+  return results.sort((a, b) => rank(a) - rank(b));
+}
+
+function combineTransportPages<Result>(pages: readonly ResultPage<Result>[], limit: number,
+  sort?: (results: Result[]) => Result[]): ResultPage<Result> {
   const results: Result[] = [];
   // Preserve each source's ranking while keeping matching rail sources visible in bounded previews.
-  for (let index = 0; results.length < limit && pages.some((page) => index < page.results.length); index++) {
-    for (const page of pages) if (index < page.results.length && results.length < limit) results.push(page.results[index]);
+  for (let index = 0; pages.some((page) => index < page.results.length); index++) {
+    for (const page of pages) if (index < page.results.length) results.push(page.results[index]);
   }
   const totalMatches = pages.reduce((total, page) => total + page.totalMatches, 0);
-  return { results, totalMatches, hasMore: totalMatches > results.length };
+  const ordered = sort ? sort(results) : results;
+  return { results: ordered.slice(0, limit), totalMatches, hasMore: totalMatches > Math.min(ordered.length, limit) };
 }
 
 export function searchTransport(input: string, { busCatalogue, busStops, gmb, ferry, now, mode, scope = 'category',
@@ -363,11 +387,12 @@ export function searchTransport(input: string, { busCatalogue, busStops, gmb, fe
   const routeStatus = mode === 'ferry' ? ferryStatus ?? 'ready' : mode === 'minibus' ? gmbStatus ?? 'ready'
     : sourceIncomplete ? 'partial' : status(context.busRoutes.status);
   const routes = combineTransportPages(pages.map((page) => page.routes),
-    surface === 'transport' ? Infinity : limitFor('transport_route', scope));
+    surface === 'transport' ? Infinity : limitFor('transport_route', scope), results => sortTransportRoutes(results, query));
   if (additionalBusRoutes > 0 && surface === 'global' && scope === 'category') {
     // Preserve the initial mixed page and extend only the bus portion of the list.
     const shown = new Set(routes.results.map(({ key }) => key));
     routes.results.push(...context.busRoutes.results.filter(({ key }) => !shown.has(key)).slice(0, additionalBusRoutes));
+    sortTransportRoutes(routes.results, query);
     routes.hasMore = routes.totalMatches > routes.results.length;
   }
   return {

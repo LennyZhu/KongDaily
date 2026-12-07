@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { findBusRouteFamily } from '@/bus-data';
 import { useBusEta } from '@/bus-eta-hooks';
-import { describeEta, etaIsStale, readEtaTarget } from '@/bus-eta';
+import { describeEta, etaIsStale, etaOperatorName, readEtaTarget } from '@/bus-eta';
 import { useBusStopFavorite } from '@/bus-favorite-hooks';
 import { busStopEtaHref, describeBusVisit, type BusVisitSummary } from '@/bus-favorites';
 import { limitedServiceTimetable } from '@/bus-limited-service';
@@ -25,6 +25,7 @@ import { AppText, EmptyState, Icon, Screen } from '@/components/ui';
 import { useLanguage } from '@/language';
 import { useRouteStopRecommendation } from '@/route-stop-recommendation';
 import { colors, homeLayout, radius, space, touchTarget } from '@/theme';
+import { jointRouteEvidence } from '@/bus-service-mapping';
 
 type RouteFamily = NonNullable<Awaited<ReturnType<typeof findBusRouteFamily>>>;
 type SequenceEntry = RouteSequenceChoice & { key: string; state?: SequenceState };
@@ -93,7 +94,8 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
   const recommendedRow = useRef<ViewInstance>(null);
   const [etaCooldowns] = useState(() => new Map<string, number>());
   const allChoices = useMemo(() => busDetailChoices(family.routes), [family.routes]);
-  const baseChoice = allChoices.find(choice => choice.catalogueRoute?.id === base.id);
+  const baseChoice = allChoices.find(choice => choice.catalogueRoute?.id === base.id
+    && (base.source !== 'citybus' || choice.identity.source === 'citybus' && choice.identity.direction === boarding.direction));
   const [evidence, setEvidence] = useState<BusVariantEvidence>();
   const [choosingVariant, setChoosingVariant] = useState(false);
   useEffect(() => {
@@ -211,7 +213,8 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
   }
 
   function destination(entry: RouteSequenceChoice & { state?: SequenceState }) {
-    if (entry.catalogueRoute) return routePlaceName(entry.catalogueRoute.destination, locale);
+    if (entry.catalogueRoute) return routePlaceName(entry.catalogueRoute.source === 'citybus'
+      ? entry.catalogueRoute.display?.destination ?? entry.catalogueRoute.destination : entry.catalogueRoute.destination, locale);
     const last = entry.state?.snapshot?.stops.at(-1);
     const name = last && names[last.id]?.snapshot?.stop.name;
     return name && routePlaceName(name, locale);
@@ -226,7 +229,8 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
   }
 
   function endpoint(entry: SequenceEntry | undefined, end: 'origin' | 'destination') {
-    if (entry?.catalogueRoute) return routePlaceName(entry.catalogueRoute[end], locale);
+    if (entry?.catalogueRoute) return routePlaceName(entry.catalogueRoute.source === 'citybus'
+      ? entry.catalogueRoute.display?.[end] ?? entry.catalogueRoute[end] : entry.catalogueRoute[end], locale);
     const stops = entry?.state?.snapshot?.stops;
     const stop = end === 'origin' ? stops?.[0] : stops?.at(-1);
     if (stop) return stopName(stop);
@@ -267,7 +271,8 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
   if (current && picked && sequence) {
     const station = picked.name ?? names[picked.id]?.snapshot?.stop.name;
     const last = sequence.stops.at(-1);
-    const to = current.catalogueRoute?.destination ?? (last && names[last.id]?.snapshot?.stop.name);
+    const to = (current.catalogueRoute?.source === 'citybus' ? current.catalogueRoute.display?.destination : undefined)
+      ?? current.catalogueRoute?.destination ?? (last && names[last.id]?.snapshot?.stop.name);
     visit = describeBusVisit(current.identity, picked, sequence.stops, station, {
       zh: to?.zh || nlbRoute?.routeName.zh || '', en: to?.en || nlbRoute?.routeName.en || '',
     });
@@ -281,7 +286,9 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
           <View style={styles.routeHeader}>
             <View style={styles.busBadge}><Icon name="bus" color={colors.onPrimary} size={25} /></View>
             <AppText variant="moduleTitle" accessibilityRole="header" style={styles.grow}>{base.number}</AppText>
-            <AppText variant="detail" tone="muted" style={styles.source}>{bus.sources[base.source]}</AppText>
+            <AppText variant="detail" tone="muted" style={styles.source}>
+              {current?.catalogueRoute && jointRouteEvidence(current.catalogueRoute) ? bus.jointOperation : bus.sources[base.source]}
+            </AppText>
           </View>
           {fromSearch && base.source === 'citybus' && !current ? (
             <AppText variant="homeCardTitle">
@@ -558,6 +565,7 @@ function SelectedStopCard({ visit, name, direction, cooldowns }: {
                 {eta.minutes.prefix}<AppText variant="section" tone="primary" style={styles.etaDigits}>{next.minutes}</AppText>{eta.minutes.suffix}
               </AppText>
             )}
+          {!!etaOperatorName(next, eta) && <AppText variant="caption" tone="muted">{etaOperatorName(next, eta)}</AppText>}
         </View>
         <Pressable accessibilityRole="button" onPress={() => router.push(busStopEtaHref(visit))}
           style={({ pressed }) => [styles.etaLink, pressed && styles.pressed]}>

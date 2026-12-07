@@ -13,7 +13,8 @@ export type BusRoute = {
   destination: RouteName;
 } & (
   { source: 'kmbLwb'; direction: Exclude<BusDirection, 'listed'>; serviceType: string }
-  | { source: 'citybus'; direction: 'listed'; serviceType?: never }
+  | { source: 'citybus'; direction: 'listed'; serviceType?: never;
+      display?: { direction: 'outbound' | 'inbound'; origin: RouteName; destination: RouteName } }
   | {
       source: 'nlb';
       serviceType?: never;
@@ -136,6 +137,8 @@ export function busRouteSearchNames(route: BusRoute) {
   return [
     route.origin.zh, route.origin.en, route.destination.zh, route.destination.en, ...sourceTerms[route.source],
     ...(route.source === 'nlb' ? [route.routeName.zh, route.routeName.en] : []),
+    ...(route.source === 'citybus' && route.display ? [route.display.origin.zh, route.display.origin.en,
+      route.display.destination.zh, route.display.destination.en] : []),
   ];
 }
 
@@ -143,7 +146,8 @@ export function compareBusRoutes(a: BusRoute, b: BusRoute) {
   return routeOrder.compare(a.number, b.number)
     || busSources.indexOf(a.source) - busSources.indexOf(b.source)
     || routeOrder.compare(a.serviceType ?? '', b.serviceType ?? '')
-    || a.id.localeCompare(b.id);
+    || a.id.localeCompare(b.id)
+    || (a.source === 'citybus' && a.display ? a.display.direction : '').localeCompare(b.source === 'citybus' && b.display ? b.display.direction : '');
 }
 
 const routeSearchIndexes = new WeakMap<BusRoute, { signature: string; index: SearchFields }>();
