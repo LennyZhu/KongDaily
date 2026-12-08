@@ -4506,6 +4506,21 @@ for (const locale of ['zh-HK', 'en']) test(`FB-11 new entry resets filters while
   assert.equal(page.requests.length,gps);
 });
 
+test('FB-13 traffic news push/return keeps the same nearby entry, filters, list and cached reference without new work',async t=>{
+ const page=mount(t,{transport:true,initialRadius:200,development:false});await page.settle();
+ page.fix(0,page.landmarks.yuenLong);await page.settle();
+ page.press(page.transportCopy.modes.lightRail);await page.settle();
+ page.press(page.transportCopy.straightLineRadius(page.labels.metres(200)));await page.settle();
+ page.press(page.labels.kilometres(1.5));await page.settle();
+ const rows=page.rows(),queries=page.queries.length,gps=page.requests.length,scrolls=page.attachList();
+ const before=scrolls.length;
+ page.routes.push('/traffic-news');page.focus(false);await page.settle();page.focus(true);await page.settle();
+ assert(page.findAction(page.transportCopy.modes.lightRail).props.accessibilityState.selected);
+ assert(page.findAction(page.transportCopy.straightLineRadius(page.labels.kilometres(1.5))));
+ assert.equal(page.rows(),rows);assert.equal(page.queries.length,queries);assert.equal(page.requests.length,gps);
+ assert.equal(scrolls.length,before,'Returning does not issue a forced scroll');
+});
+
 test('FB-11 a new entry with no All/200m snapshot queries the default once and never borrows old-radius rows',async t=>{
  const page=mount(t,{transport:true,initialRadius:200,development:false});await page.settle();
  page.press(page.transportCopy.chooseLandmark);await page.settle();page.press(page.labels.landmarks.central);await page.settle();

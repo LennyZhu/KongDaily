@@ -45,6 +45,15 @@ const explorePhotoCredits = Object.entries(photoCredits).map(([id, credit]) => {
 
 const sourceGroups = [
   {
+    id: 'special-traffic-news', title: text('特別交通消息', 'Special Traffic News'),
+    paragraphs: [text('消息由香港特別行政區政府運輸署經 DATA.GOV.HK 提供，知識產權屬政府及相關機構。KongDaily 按官方狀態呈現，不自行判斷事故嚴重程度或恢復情況。',
+      'Messages are supplied by the Transport Department, HKSAR Government, via DATA.GOV.HK. Intellectual property rights belong to the Government and relevant organisations. KongDaily presents official statuses without inferring incident severity or recovery.'),
+    text('消息及已讀判斷於裝置處理；附近篩選只使用已取得的參考位置，不向消息接口傳送位置。官方消息內若含表格，可能需開啟官方網站查看。',
+      'News and read status are processed on device. Nearby filtering reuses an obtained reference location without sending it to the news endpoint. Tables may require viewing the official website.')],
+    links: [source('https://data.gov.hk/tc-data/dataset/hk-td-tis_19-special-traffic-news-v2', '運輸署開放數據集', 'Transport Department open dataset'),
+      source('https://data.gov.hk/tc/terms-and-conditions', 'DATA.GOV.HK 使用條款', 'DATA.GOV.HK terms')],
+  },
+  {
     id: 'mtr-bus', title: text('港鐵巴士及接駁巴士', 'MTR Bus and feeder buses'),
     paragraphs: [railwayAttribution,
       text(`離線路線及站點資料更新日期：${mtrBusSource.updatedOn}。資料源自官方 CSV，走線與方向保持原有身份；資料快照不保證當下有服務。`,

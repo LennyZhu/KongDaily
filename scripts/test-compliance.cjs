@@ -116,13 +116,16 @@ function checkRailwayCredits(sections, language) {
     'light-rail-realtime': ['mtr-lrnt_data-light-rail-nexttrain-data', lightRail.nextTrains.dataset],
   };
   const byId = new Map(sections.map((section) => [section.id, section]));
-  assert.deepEqual([...byId.keys()], ['mtr-bus', 'bus', 'green-minibus', ...Object.keys(railwayResources), 'tram', 'weather', 'facilities', 'geometry', 'explore', 'terms',
+  assert.deepEqual([...byId.keys()], ['special-traffic-news', 'mtr-bus', 'bus', 'green-minibus', ...Object.keys(railwayResources), 'tram', 'weather', 'facilities', 'geometry', 'explore', 'terms',
     ...Object.keys(photoCredits), 'other-photos', 'opencc-search', 'hkkf-preview']);
   assert.deepEqual(byId.get('tram').links.map(({ url }) => url), [
     require('../assets/data/tram-static.json').source.dataset,
     'https://www.hktramways.com/en/schedules-fares/',
   ]);
   const weatherLinks = byId.get('weather').links.map(({ url }) => url);
+  const traffic = byId.get('special-traffic-news');
+  assert.match(traffic.paragraphs.join(' '), language === 'en' ? /Transport Department.*Intellectual property.*on device/ : /運輸署.*知識產權.*裝置/);
+  assert.equal(traffic.links[0].url,'https://data.gov.hk/tc-data/dataset/hk-td-tis_19-special-traffic-news-v2');
   for (const dataset of ['latest-fifteen-minute-mean-uv-index', 'latest-one-minute-mean-air-temp']) {
     assert.equal(weatherLinks.filter((url) => url.endsWith(dataset)).length, 1);
   }

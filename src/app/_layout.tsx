@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { complianceDocuments } from '@/compliance-content';
+import { TrafficNewsShortcut } from '@/components/traffic-news-ui';
 import { LanguageProvider, useLanguage } from '@/language';
 import { colors, typography } from '@/theme';
 
@@ -55,9 +56,11 @@ function RootStack() {
         headerStyle: { backgroundColor: colors.tintedBackground },
         headerShadowVisible: false,
       }} />
+      <Stack.Screen name="traffic-news" options={{ title: copy.trafficNews.title }} />
       <Stack.Screen name="bus" options={{ headerShown: false }} />
       <Stack.Screen name="transport" options={{
         title: copy.transport.title,
+        headerRight: () => <TrafficNewsShortcut />,
         headerStyle: { backgroundColor: colors.tintedBackground },
         headerShadowVisible: false,
       }} />
@@ -68,6 +71,7 @@ function RootStack() {
       <Stack.Screen name="light-rail/[kind]" options={{ title: copy.transport.modes.lightRail }} />
       <Stack.Screen name="bus/nearby" options={{
         title: copy.bus.shortcuts.nearby,
+        headerRight: () => <TrafficNewsShortcut />,
         headerStyle: { backgroundColor: colors.tintedBackground },
         headerShadowVisible: false,
       }} />

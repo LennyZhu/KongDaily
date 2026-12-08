@@ -17,20 +17,23 @@ function serverTime(headers: Headers, receipt: NextTrainClock) {
   return date === undefined ? receipt.wall : date + cachedFor;
 }
 
-function rateLimitWait(headers: Headers, reference: number) {
+function rateLimitWait(headers: Headers, reference: number, minimum = minimumRefresh) {
   const hint = headers.get('retry-after')?.trim() ?? '';
   const date = httpTime(hint);
   const delay = /^\d{1,9}$/.test(hint) ? Number(hint) * 1000 : (date === undefined ? 0 : date - reference);
-  return delay > 0 ? Math.max(delay, minimumRefresh) : defaultBackoff;
+  return delay > 0 ? Math.max(delay, minimum) : Math.max(defaultBackoff, minimum);
 }
 
-export function createNextTrainClient<Payload extends { kind: string }>({ request = fetch, clock = nextTrainClock } = {}) {
+export function createNextTrainClient<Payload extends { kind: string }>({ request = fetch, clock = nextTrainClock,
+  accept = 'application/json', readBody = (response: Response): Promise<unknown> => response.json(),
+  minimumRefreshMs = minimumRefresh, lifetimeMs = nextTrainLifetime,
+} = {}) {
   type Reading = NextTrainReading<Payload | NextTrainFailure>;
   const inFlight = new Map<string, Promise<Reading>>();
   const recent = new Map<string, Reading>();
   let backoffUntil = 0;
 
-  function reading(payload: Payload | NextTrainFailure, captured = clock(), serverNow = captured.wall, retryAt = captured.monotonic + minimumRefresh) {
+  function reading(payload: Payload | NextTrainFailure, captured = clock(), serverNow = captured.wall, retryAt = captured.monotonic + minimumRefreshMs) {
     return { payload, receivedAt: captured, serverNow, retryAt };
   }
 
@@ -38,17 +41,17 @@ export function createNextTrainClient<Payload extends { kind: string }>({ reques
     const controller = new AbortController();
     let timeout: ReturnType<typeof setTimeout> | undefined;
     async function load() {
-      const response = await request(url, { signal: controller.signal, credentials: 'omit', headers: { Accept: 'application/json' } });
+      const response = await request(url, { signal: controller.signal, credentials: 'omit', headers: { Accept: accept } });
       if (response.status === 429) {
         const captured = clock();
         const reference = serverTime(response.headers, captured);
         if (!controller.signal.aborted) {
-          backoffUntil = Math.max(backoffUntil, captured.monotonic + rateLimitWait(response.headers, reference));
+          backoffUntil = Math.max(backoffUntil, captured.monotonic + rateLimitWait(response.headers, reference, minimumRefreshMs));
         }
         return reading({ kind: 'rateLimited' }, captured, reference, backoffUntil);
       }
       if (response.status !== 200) return reading({ kind: 'failed' });
-      const body: unknown = await response.json();
+      const body: unknown = await readBody(response);
       const captured = clock();
       return reading(parse(body), captured, serverTime(response.headers, captured));
     }
@@ -79,7 +82,7 @@ export function createNextTrainClient<Payload extends { kind: string }>({ reques
     if (now.monotonic < backoffUntil) return Promise.resolve(reading({ kind: 'rateLimited' }, now, now.wall, backoffUntil));
 
     for (const [pair, value] of recent) {
-      if (now.monotonic - value.receivedAt.monotonic >= nextTrainLifetime) recent.delete(pair);
+      if (now.monotonic - value.receivedAt.monotonic >= lifetimeMs) recent.delete(pair);
     }
     const loading = requestForecast(url, parse).then((result) => {
       if (result.payload.kind !== 'rateLimited') recent.set(url, result);

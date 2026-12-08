@@ -37,6 +37,12 @@ export function readNearbyBrowseState(sessionKey: string): BrowseState | undefin
   return { ...browseState, sessionKey, mode: 'all', radius: nearbyDefaultDistance, customRadius: nearbyDefaultDistance };
 }
 export function rememberNearbyBrowseState(state: BrowseState) { browseState = state; }
+/** Read-only reuse for traffic news; never acquires location or changes nearby filters. */
+export function readNearbyNewsReference(now = Date.now()) {
+  const reference = browseState?.reference;
+  if (!reference || (reference.kind === 'current' && (now < reference.locatedAt || now - reference.locatedAt >= nearbyHistoryAge))) return;
+  return reference;
+}
 
 const snapshots = new Map<string, TransitSnapshot>();
 const busWork = new Map<string, {

@@ -5,11 +5,13 @@
 #include <iostream>
 #include <string>
 #include <vector>
-struct Measure { float width, line; };
+struct Measure { float width, line; int maxLines = 0; };
 YGSize measure(YGNodeConstRef node, float width, YGMeasureMode mode, float, YGMeasureMode) {
   auto* t = static_cast<Measure*>(YGNodeGetContext(node));
   float actual = mode == YGMeasureModeUndefined ? t->width : std::min(t->width, width);
-  return {actual, t->line * std::max(1.f, std::ceil(t->width / std::max(1.f, actual) - 0.00001f))};
+  float lines = std::max(1.f, std::ceil(t->width / std::max(1.f, actual) - 0.00001f));
+  if (t->maxLines > 0) lines = std::min(lines, static_cast<float>(t->maxLines));
+  return {actual, t->line * lines};
 }
 int main() {
   int scenarios; std::cin >> scenarios;
@@ -30,6 +32,7 @@ int main() {
         else if(key=="wrap")YGNodeStyleSetFlexWrap(node,(YGWrap)(int)v);
         else if(key=="align")YGNodeStyleSetAlignItems(node,(YGAlign)(int)v);
         else if(key=="self")YGNodeStyleSetAlignSelf(node,(YGAlign)(int)v);
+        else if(key=="lines" && kind==1)static_cast<Measure*>(YGNodeGetContext(node))->maxLines=(int)v;
         else if(key=="grow")YGNodeStyleSetFlexGrow(node,v);
         else if(key=="shrink")YGNodeStyleSetFlexShrink(node,v);
         else if(key=="basis")YGNodeStyleSetFlexBasis(node,v);
@@ -38,6 +41,11 @@ int main() {
         else if(key=="maxWidth%")YGNodeStyleSetMaxWidthPercent(node,v);
         else if(key=="minWidth")YGNodeStyleSetMinWidth(node,v);
         else if(key=="minHeight")YGNodeStyleSetMinHeight(node,v);
+        else if(key=="absolute")YGNodeStyleSetPositionType(node,YGPositionTypeAbsolute);
+        else if(key=="top")YGNodeStyleSetPosition(node,YGEdgeTop,v);
+        else if(key=="bottom")YGNodeStyleSetPosition(node,YGEdgeBottom,v);
+        else if(key=="right")YGNodeStyleSetPosition(node,YGEdgeRight,v);
+        else if(key=="left")YGNodeStyleSetPosition(node,YGEdgeLeft,v);
         else if(key=="gap")YGNodeStyleSetGap(node,YGGutterAll,v);
         else if(key=="columnGap")YGNodeStyleSetGap(node,YGGutterColumn,v);
         else if(key=="rowGap")YGNodeStyleSetGap(node,YGGutterRow,v);

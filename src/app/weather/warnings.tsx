@@ -1,4 +1,4 @@
-import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Icon, Screen } from '@/components/ui';
 import { lastWarningCheck, warningLevel } from '@/components/weather-warning-ui';
@@ -7,6 +7,10 @@ import { colors, radius, space, touchTarget, weatherWarningColors } from '@/them
 import { formatWeatherTime, weatherWarningUrl } from '@/weather';
 import { useWarningDetails, useWeatherWarnings } from '@/weather-hooks';
 import { matchingWarningDetail, warningTone, type ActiveWeatherWarning, type WarningDetail } from '@/weather-warnings';
+import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { weatherAlertReads } from '@/alert-read-state';
+import { useWeatherAlertReads, weatherWarningReadItems } from '@/weather-alert-reads';
 
 export default function WeatherWarningsScreen() {
   const { copy, locale } = useLanguage();
@@ -15,6 +19,17 @@ export default function WeatherWarningsScreen() {
   const summary = useWeatherWarnings(locale);
   const { details, loading: detailsLoading, now, refresh: refreshDetails } = useWarningDetails(locale);
   const { status, warnings, checkedAt, failure } = summary;
+  const { reads } = useWeatherAlertReads(summary, locale);
+  const [focused, setFocused] = useState(false);
+  useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
+  useEffect(() => {
+    if (!focused || AppState.currentState !== 'active' || status !== 'active' || failure || summary.refreshing || detailsLoading) return;
+    const presented = warnings.flatMap(warning => {
+      const detail = matchingWarningDetail(warning, details, now);
+      return detail ? weatherWarningReadItems(warning, detail, locale) : [];
+    });
+    void weatherAlertReads.mark(presented);
+  }, [focused, status, failure, summary.refreshing, detailsLoading, warnings, details, now, locale, reads.ready]);
   const unverified = status === 'unknown' || status === 'stale';
   const title = status === 'active' ? labels.active(warnings.length)
     : status === 'none' ? labels.none : status === 'loading' ? labels.loading : labels.unknown;
@@ -46,6 +61,7 @@ export default function WeatherWarningsScreen() {
           </View>
         </View>
         {failureText && <AppText variant="detail" tone="error" accessibilityRole="alert">{failureText}</AppText>}
+        {reads.failure && <AppText variant="caption" tone="error">{copy.trafficNews.readFailed}</AppText>}
         <View style={styles.actions}>
           <Pressable accessibilityRole="button" accessibilityState={{ disabled: !summary.canRefresh, busy: summary.refreshing }}
             accessibilityHint={!summary.canRefresh && !summary.refreshing ? weather.retryWait : undefined}

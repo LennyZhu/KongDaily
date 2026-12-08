@@ -9,7 +9,7 @@ import { HomeFavoriteBus } from '@/components/saved-bus-ui';
 import { HomeFavoriteGmb } from '@/components/home-favorite-gmb';
 import { HomeFavoriteRailway } from '@/components/home-favorite-railway';
 import { AppText, EmptyState, Icon, Screen, type IconName } from '@/components/ui';
-import { WeatherWarningLink } from '@/components/weather-warning-ui';
+import { HomeAlertRegion } from '@/components/home-alert-region';
 import { getExplorePhoto } from '@/explore-place-images';
 import { getExplorePlace, homeFeaturedPlaceIds } from '@/explore-places';
 import type { Messages } from '@/i18n';
@@ -108,35 +108,35 @@ export default function HomeScreen() {
         accessibilityLabel={copy.homePins.refreshEta} accessibilityState={{ busy: refreshing }} />}>
       <HomeHero name={home.name} subtitle={home.subtitle} search={home.search} />
       <View style={styles.sections}>
-        <WeatherWarningLink compact />
-
-        <HomeSection title={home.buses} icon="bus" action={{ label: copy.homeRailway.viewSaved, href: '/saved?category=all' }}>
-          {cards.map(({ key, bus, rail, gmb, sailing, tramStop }) => {
-            if (tramStop && tramHome) return <tramHome.HomeFavoriteTram key={key} favorite={tramStop} registerRefresh={register} />;
-            if (sailing && ferryHome) return <ferryHome.HomeFavoriteFerry key={key} favorite={sailing} now={ferryNow} />;
-            if (bus) return <HomeFavoriteBus key={key} favorite={bus} unavailable={unavailable.has(bus.id)} registerRefresh={register} />;
-            if (gmb) return <HomeFavoriteGmb key={key} favorite={gmb} registerRefresh={register} />;
-            return rail ? <HomeFavoriteRailway key={key} favorite={rail} registerRefresh={register} /> : null;
-          })}
-          {ferryReserved > 0 && <AppText variant="caption" tone="muted">{copy.ferry.reservedPins(ferryReserved)}</AppText>}
-          {tramReserved > 0 && <AppText variant="caption" tone="muted">{copy.tram.reservedPins(tramReserved)}</AppText>}
-          {waiting && <AppText variant="detail" tone="muted">{copy.homePins.loading}</AppText>}
-          {hasError && <>
-            <AppText variant="detail" tone="error">{copy.homePins.loadError}</AppText>
-            <BusAction label={copy.bus.retry} onPress={() => {
-              void Promise.all([loadBusFavorites(), loadRailwayFavorites(), loadGmbFavorites(), loadFerryFavorites(), loadTramFavorites(), loadHomePins()]);
-            }} />
-          </>}
-          {cards.length === 0 && !reserved && !waiting && !hasError && (
-            <EmptyState icon="pin" title={copy.homePins.empty} detail={copy.homePins.emptyDetail} />
-          )}
-          {canAddTransport && (
-            <HomeLink href={addHomeTransitHref} label={home.addFrequentRoute} style={styles.addBus}>
-              <Icon name="plus" size={16} />
-              <AppText variant="detail" tone="primary" style={styles.buttonLabel}>{home.addFrequentRoute}</AppText>
-            </HomeLink>
-          )}
-        </HomeSection>
+        <HomeAlertRegion>
+          <HomeSection compactHeader title={home.buses} icon="bus" action={{ label: copy.homeRailway.viewSaved, href: '/saved?category=all' }}>
+            {cards.map(({ key, bus, rail, gmb, sailing, tramStop }) => {
+              if (tramStop && tramHome) return <tramHome.HomeFavoriteTram key={key} favorite={tramStop} registerRefresh={register} />;
+              if (sailing && ferryHome) return <ferryHome.HomeFavoriteFerry key={key} favorite={sailing} now={ferryNow} />;
+              if (bus) return <HomeFavoriteBus key={key} favorite={bus} unavailable={unavailable.has(bus.id)} registerRefresh={register} />;
+              if (gmb) return <HomeFavoriteGmb key={key} favorite={gmb} registerRefresh={register} />;
+              return rail ? <HomeFavoriteRailway key={key} favorite={rail} registerRefresh={register} /> : null;
+            })}
+            {ferryReserved > 0 && <AppText variant="caption" tone="muted">{copy.ferry.reservedPins(ferryReserved)}</AppText>}
+            {tramReserved > 0 && <AppText variant="caption" tone="muted">{copy.tram.reservedPins(tramReserved)}</AppText>}
+            {waiting && <AppText variant="detail" tone="muted">{copy.homePins.loading}</AppText>}
+            {hasError && <>
+              <AppText variant="detail" tone="error">{copy.homePins.loadError}</AppText>
+              <BusAction label={copy.bus.retry} onPress={() => {
+                void Promise.all([loadBusFavorites(), loadRailwayFavorites(), loadGmbFavorites(), loadFerryFavorites(), loadTramFavorites(), loadHomePins()]);
+              }} />
+            </>}
+            {cards.length === 0 && !reserved && !waiting && !hasError && (
+              <EmptyState icon="pin" title={copy.homePins.empty} detail={copy.homePins.emptyDetail} />
+            )}
+            {canAddTransport && (
+              <HomeLink href={addHomeTransitHref} label={home.addFrequentRoute} style={styles.addBus}>
+                <Icon name="plus" size={16} />
+                <AppText variant="detail" tone="primary" style={styles.buttonLabel}>{home.addFrequentRoute}</AppText>
+              </HomeLink>
+            )}
+          </HomeSection>
+        </HomeAlertRegion>
 
         <HomeSection title={home.shortcuts} icon="safari">
           <View style={styles.quickLinks}>

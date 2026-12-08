@@ -8,6 +8,7 @@ import { colors, radius, space, touchTarget, weatherWarningColors } from '@/them
 import { formatWeatherTime, type WeatherLocale } from '@/weather';
 import { useWeatherWarnings } from '@/weather-hooks';
 import { warningTone, type ActiveWeatherWarning } from '@/weather-warnings';
+import { useWeatherAlertReads } from '@/weather-alert-reads';
 
 type WarningCopy = Messages['weather']['warning'];
 
@@ -27,12 +28,25 @@ export function lastWarningCheck(checkedAt: number | undefined, locale: WeatherL
   return checkedAt === undefined ? labels.neverChecked : labels.checked(formatWeatherTime(checkedAt, locale, true));
 }
 
+export function useWeatherWarningLinkState(compact = false) {
+  const { locale } = useLanguage();
+  const summary = useWeatherWarnings(locale);
+  const { unread } = useWeatherAlertReads(summary, locale, compact);
+  return { ...summary, warnings: compact ? unread : summary.warnings };
+}
+
 export function WeatherWarningLink({ compact = false }: { compact?: boolean }) {
+  const state = useWeatherWarningLinkState(compact);
+  return <WeatherWarningLinkContent compact={compact} state={state} />;
+}
+
+export function WeatherWarningLinkContent({ compact = false, state }: { compact?: boolean; state: ReturnType<typeof useWeatherWarningLinkState> }) {
   const { copy, locale } = useLanguage();
   const router = useRouter();
   const labels = copy.weather.warning;
-  const { status, warnings, checkedAt } = useWeatherWarnings(locale);
-  if (compact && (status === 'none' || status === 'loading')) return null;
+  const { warnings } = state;
+  const { status, checkedAt } = state;
+  if (compact && (status !== 'active' || !warnings.length)) return null;
 
   const top = status === 'active' ? warnings[0] : undefined;
   const label = top ? labels.activeSignal([top.name, warningLevel(top, labels)].filter(Boolean).join(' · '))

@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter, type Href } from 'expo-router';
-import type { PropsWithChildren } from 'react';
+import { useState, type PropsWithChildren } from 'react';
 import {
   ActivityIndicator, Image, Pressable, StyleSheet, useWindowDimensions, View,
   type ImageSourcePropType, type StyleProp, type ViewStyle,
@@ -16,10 +16,12 @@ import { useWeather } from '@/weather-hooks';
 
 type HomeCopy = Messages['home'];
 
-export function HomeLink({ href, style, label, children }: PropsWithChildren<{
+export function HomeLink({ href, style, label, children, onPressIn, onPressOut }: PropsWithChildren<{
   href: Href;
   style?: StyleProp<ViewStyle>;
   label?: string;
+  onPressIn?: () => void;
+  onPressOut?: () => void;
 }>) {
   const router = useRouter();
 
@@ -27,6 +29,8 @@ export function HomeLink({ href, style, label, children }: PropsWithChildren<{
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
       onPress={() => {
         if (href === '/transport') markNearbyTransportNavigation();
         router.navigate(href);
@@ -135,12 +139,13 @@ type SectionProps = PropsWithChildren<{
   title: string;
   icon: IconName;
   action?: { label: string; href: Href };
+  compactHeader?: boolean;
 }>;
 
-export function HomeSection({ title, icon, action, children }: SectionProps) {
+export function HomeSection({ title, icon, action, children, compactHeader = false }: SectionProps) {
   return (
-    <View style={styles.section}>
-      <View style={styles.sectionHeader}>
+    <View style={compactHeader ? styles.transportSection : styles.section}>
+      {compactHeader ? <CompactHomeHeader title={title} icon={icon} action={action} /> : <View style={styles.sectionHeader}>
         <View style={styles.sectionHeading}>
           <Icon name={icon} size={22} />
           <AppText variant="homeHeading" style={styles.flexText} accessibilityRole="header">{title}</AppText>
@@ -159,10 +164,33 @@ export function HomeSection({ title, icon, action, children }: SectionProps) {
             <Icon name="chevron.right" size={11} color={colors.textSecondary} />
           </HomeLink>
         )}
-      </View>
-      {children}
+      </View>}
+      {compactHeader ? <View style={styles.section}>{children}</View> : children}
     </View>
   );
+}
+
+function CompactHomeHeader({ title, icon, action }: Pick<SectionProps, 'title' | 'icon' | 'action'>) {
+  const [actionWidth, setActionWidth] = useState(touchTarget);
+  const [pressed, setPressed] = useState(false);
+  return <View style={styles.compactHeader}>
+    <View style={[styles.sectionHeader, styles.compactHeaderRow]}>
+      <View style={styles.sectionHeading}>
+        <Icon name={icon} size={22} />
+        <AppText variant="homeHeading" style={styles.flexText} accessibilityRole="header">{title}</AppText>
+      </View>
+      {action && <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+        onLayout={({ nativeEvent: { layout } }) => {
+          const width = Math.max(touchTarget, layout.width);
+          setActionWidth(previous => Math.abs(previous - width) > 0.1 ? width : previous);
+        }} style={[styles.compactHeaderLabel, pressed && styles.pressed]}>
+        <AppText variant="detail" numberOfLines={1} maxFontSizeMultiplier={1.4} tone="muted" style={styles.flexText}>{action.label}</AppText>
+        <Icon name="chevron.right" size={11} color={colors.textSecondary} />
+      </View>}
+    </View>
+    {action && <HomeLink href={action.href} label={action.label} onPressIn={() => setPressed(true)} onPressOut={() => setPressed(false)}
+      style={[styles.compactHeaderAction, { width: actionWidth }]} />}
+  </View>;
 }
 
 export function QuickLinkCard({ href, icon, label, backgroundColor, iconColor }: {
@@ -255,6 +283,12 @@ const styles = StyleSheet.create({
   },
   weatherCapsuleValue: { fontVariant: ['tabular-nums'] },
   section: { gap: space.xs },
+  transportSection: { gap: space.md, overflow: 'visible' },
+  // Only the natural visible row contributes height. A centred 44pt target uses the surrounding gaps.
+  compactHeader: { flexDirection: 'row', alignItems: 'center', overflow: 'visible' },
+  compactHeaderRow: { flex: 1 },
+  compactHeaderLabel: { minWidth: touchTarget, maxWidth: '46%', flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingLeft: space.xs },
+  compactHeaderAction: { position: 'absolute', right: 0, height: touchTarget, minHeight: touchTarget, alignSelf: 'center' },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
