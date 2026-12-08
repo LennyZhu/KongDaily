@@ -502,7 +502,7 @@ function mount(t, {
       else if (name === 'LightRailStationServices') children = stationServicesTree;
       else if (name === 'MtrNextTrains') children = mtrServicesTree;
       else if (name?.startsWith('Transport')
-        || ['Loading', 'ListAction', 'MtrEntryRow', 'MtrSources', 'LightRailEntryRow', 'LightRailSources', 'GlobalSearchResultRow', 'GmbSearchNotice', 'HkkfSearchNotice', 'VesselArrivals', 'HkkfNearbyRouteCard', 'HkkfNearbyPierCard', 'TramNearbyRouteCard', 'TramNearbyStopCard', 'GmbFeedback', 'GmbNearbyRouteCard', 'GmbNearbyStopCard', 'RailwayStationHeading'].includes(name)) children = node.type(node.props);
+        || ['BusServiceHint', 'Loading', 'ListAction', 'MtrEntryRow', 'MtrSources', 'LightRailEntryRow', 'LightRailSources', 'GlobalSearchResultRow', 'GmbSearchNotice', 'HkkfSearchNotice', 'VesselArrivals', 'HkkfNearbyRouteCard', 'HkkfNearbyPierCard', 'TramNearbyRouteCard', 'TramNearbyStopCard', 'GmbFeedback', 'GmbNearbyRouteCard', 'GmbNearbyStopCard', 'RailwayStationHeading'].includes(name)) children = node.type(node.props);
     }
     return [node, ...elements(children, expand)];
   }

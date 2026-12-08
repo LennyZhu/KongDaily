@@ -1,3 +1,5 @@
+import { BusServiceHint } from '@/components/bus-timetable';
+import { hideLimitedEmptyEta } from '@/bus-timetable';
 import { NearbyDistanceSlider } from '@/components/nearby-distance-slider';
 import { nearbyDefaultDistance, nearbyDistancePresets } from '@/nearby-distance';
 import { useHomeTransitRouter } from '@/home-transit-intent';
@@ -9,7 +11,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { describeEta, etaEntryNotes, etaIsStale, etaCompactTag } from '@/bus-eta';
 import { mtrBusDeparture } from '@/mtr-bus-eta';
 import { isJointBusTarget } from '@/bus-service-mapping';
-import { limitedServiceTimetable } from '@/bus-limited-service';
 import { groupNearbyBusRoutes, groupStationRoutes, type NearbyBusRouteGroup } from '@/nearby-bus-groups';
 import { useBusCatalogue } from '@/bus-hooks';
 import { busSources, normalizeBusQuery, routePlaceName } from '@/bus-routes';
@@ -1076,16 +1077,19 @@ function StopChoice({ stop, distance, onPress }: { stop: NearbyBusStop; distance
         <AppText variant="brandSubtitle" tone="muted">
           {routes === undefined ? copy.busStation.loading : routes === 'error' ? copy.busStation.loadFailed : copy.busStation.notIndexed}
         </AppText>
-      ) : groups.map(({ key, route: { target, destination, repeatedVisit }, terminalName }) => {
+      ) : groups.map(({ key, route: { target, destination, repeatedVisit }, terminalName, members }) => {
         const place = routePlaceName(destination, locale);
         const direction = place ? copy.busDetail.towards(place)
           : target.source === 'nlb' ? copy.busDetail.routeOptions : copy.bus.directions[target.direction];
         const terminal = terminalName && routePlaceName(terminalName, locale);
         return (
-          <AppText key={key} variant="brandSubtitle" tone="muted">
+          <View key={key}>
+          <AppText variant="brandSubtitle" tone="muted">
             {target.number} · {direction}{terminal ? ` · ${terminal}` : ''}
             {repeatedVisit ? ` · ${copy.busDetail.stopOrder(target.stopSeq)}` : ''}
           </AppText>
+          <BusServiceHint identity={target} destination={destination} selectedOnly={members.length > 1} />
+          </View>
         );
       })}
     </Pressable>
@@ -1122,6 +1126,7 @@ function RouteCard({ recommendation, distance, record, fallbackError, now, onPre
         : view.status === eta.loading ? copy.nearbyBus.loadingForecast : copy.nearbyBus.noArrivalEstimate;
   const countdown = (minutes: number) => minutes === 0 ? eta.due : `${eta.minutes.prefix}${minutes}${eta.minutes.suffix}`;
   const notes = [...new Set([next && etaEntryNotes(next, locale, eta), ...view.notices].filter(Boolean))];
+  const hideEmpty = hideLimitedEmptyEta(target, snapshot, error, now, route.destination);
   const fare = readAdultBusFare(target, now);
   const terminal = recommendation.terminalName && routePlaceName(recommendation.terminalName, locale);
 
@@ -1143,7 +1148,7 @@ function RouteCard({ recommendation, distance, record, fallbackError, now, onPre
           {!!terminal && terminal !== destination && <AppText variant="brandSubtitle" tone="muted">{terminal}</AppText>}
           {route.repeatedVisit && <AppText variant="brandSubtitle" tone="muted">{copy.busDetail.stopOrder(target.stopSeq)}</AppText>}
         </View>
-        {showEta && <View style={styles.arrivals}>
+        {showEta && !hideEmpty && <View style={styles.arrivals}>
           {next ? (
             <>
               <AppText variant="title" tone="primary" style={styles.arrivalText}>
@@ -1156,7 +1161,7 @@ function RouteCard({ recommendation, distance, record, fallbackError, now, onPre
           ) : <AppText variant="caption" tone="muted" style={styles.arrivalText}>{status}</AppText>}
         </View>}
       </View>
-      {showEta && recommendation.members.length > 1 && (
+      {showEta && !hideEmpty && recommendation.members.length > 1 && (
         <AppText variant="brandSubtitle" tone="muted">{copy.nearbyBus.selectedOptionArrivals}</AppText>
       )}
       {fare && (
@@ -1164,12 +1169,10 @@ function RouteCard({ recommendation, distance, record, fallbackError, now, onPre
           {copy.nearbyBus.adultFare[fare.scope](formatAdultBusFare(fare.cents))}
         </AppText>
       )}
-      {limitedServiceTimetable(target) && (
-        <AppText variant="brandSubtitle" tone="muted">{copy.busDetail.limitedService}</AppText>
-      )}
+      <BusServiceHint identity={target} destination={route.destination} selectedOnly={recommendation.members.length > 1} />
       {notes.map((note) => <AppText key={note} variant="brandSubtitle" tone="muted">{note}</AppText>)}
       {!!view.errorText && <AppText variant="brandSubtitle" tone="error">{view.errorText}</AppText>}
-      {(!next || !!error) && !!view.updateText && <AppText variant="brandSubtitle" tone="muted">{view.updateText}</AppText>}
+      {!hideEmpty && (!next || !!error) && !!view.updateText && <AppText variant="brandSubtitle" tone="muted">{view.updateText}</AppText>}
       {target.repeatedStop && <AppText variant="brandSubtitle" tone="muted">{eta.repeatedStop}</AppText>}
       <View style={styles.routeFooter}>
         <Icon name="mappin" size={15} />

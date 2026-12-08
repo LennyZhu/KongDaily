@@ -59,12 +59,16 @@ const sourceGroups = [
     id: 'bus',
     title: text('巴士路線、站點及到站時間', 'Bus routes, stops and arrivals'),
     paragraphs: [
+      text('巴士服務限制及離線時間表由運輸署路線 XML 及 GTFS 資料整理。資料知識產權屬政府及相關機構。時間表是總站開出時間，不是目前站點的到站預報；實際服務以營辦商安排為準。',
+        'Bus service notes and offline timetables are derived from Transport Department route XML and GTFS data. Intellectual property rights belong to the Government and relevant organisations. Timetables show departures from the terminus, not arrivals at your stop. Services are subject to operator arrangements.'),
       text('路線、站點及到站資料來自九巴／龍運、城巴及新大嶼山巴士的官方資料服務。離線站點與站序索引由相關官方資料整理。資料權利屬香港特別行政區政府及相關營辦商。',
         'Route, stop and arrival information comes from the official KMB and Long Win, Citybus, and New Lantao Bus feeds. The offline stop and route–stop indexes are derived from these sources. Rights belong to the Hong Kong SAR Government and the relevant operators.'),
       text('成人標準車費源自香港特別行政區政府運輸署經 DATA.GOV.HK 發布的公共交通路線及收費資料。資料知識產權屬政府及相關機構。實際收費以營辦商最新公布為準。',
         'Standard adult fares come from the Transport Department, Hong Kong SAR Government, via DATA.GOV.HK. The Government and relevant organisations own the intellectual property rights. Check the operator for current fares.'),
     ],
     links: [
+      source('https://data.gov.hk/tc-data/dataset/hk-td-tis_14-routes-fares-xml', '巴士路線及服務分類 · 運輸署', 'Bus routes and service categories · Transport Department'),
+      source('https://data.gov.hk/tc-data/dataset/hk-td-tis_11-pt-headway-en', '巴士服務時間表 · 運輸署 GTFS', 'Bus timetables · Transport Department GTFS'),
       source('https://data.gov.hk/en-data/dataset/hk-td-tis_21-etakmb', '九巴及龍運 · DATA.GOV.HK', 'KMB and Long Win · DATA.GOV.HK'),
       source('https://data.gov.hk/en-data/dataset/ctb-eta-transport-realtime-eta', '城巴 · DATA.GOV.HK', 'Citybus · DATA.GOV.HK'),
       source('https://data.gov.hk/en-data/dataset/nlb-bus-nlb-bus-service-v2', '新大嶼山巴士 · DATA.GOV.HK', 'New Lantao Bus · DATA.GOV.HK'),

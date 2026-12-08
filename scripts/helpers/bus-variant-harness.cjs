@@ -34,7 +34,7 @@ function harness(locale = 'zh-HK', actualSequences = false) {
     },
   };
   react.useCallback = (fn,deps)=>react.useMemo(()=>fn,deps);
-  const native = Object.fromEntries(['View','Pressable','ScrollView','ActivityIndicator'].map(x=>[x,x]));
+  const native = Object.fromEntries(['Modal','View','Pressable','ScrollView','ActivityIndicator'].map(x=>[x,x]));
   Object.assign(native, { StyleSheet:{create:x=>x,hairlineWidth:1},
     AppState:{currentState:'active',addEventListener:()=>({remove(){}})}, Linking:{openURL:async()=>{}} });
   const stubs = {
@@ -138,7 +138,7 @@ function harness(locale = 'zh-HK', actualSequences = false) {
     assert(choice);choice.props.onPress();render();
   }
   function close(){slotSets.forEach(owner=>owner.forEach(s=>s?.cleanup?.()));}
-  return {load,variant,evidence,routes,mount,render,flush,nodes,names,selectVariant,direction,requests,
+  return {renderComponent:(fn,args)=>call(fn,args,'extra-component'),load,variant,evidence,routes,mount,render,flush,nodes,names,selectVariant,direction,requests,
     favoriteTargets,maps,pendingSequences,sequenceReads,close,
     get props(){return props;},get tree(){return tree;},get sequences(){return sequenceState;},
     set sequences(value){sequenceState=value;},

@@ -1,8 +1,9 @@
+import { BusServiceHint, BusTimetableSheet } from '@/components/bus-timetable';
 import { HomeTransitPinAction, useHomeTransitSave } from '@/components/home-transit-save';
 import { useHomeTransitRouter } from '@/home-transit-intent';
 import { useLocalSearchParams, useNavigation, useRoute } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { findBusRouteFamily } from '@/bus-data';
@@ -10,7 +11,6 @@ import { useBusEta } from '@/bus-eta-hooks';
 import { describeEta, etaIsStale, etaOperatorName, readEtaTarget } from '@/bus-eta';
 import { useBusStopFavorite } from '@/bus-favorite-hooks';
 import { busStopEtaHref, describeBusVisit, type BusVisitSummary } from '@/bus-favorites';
-import { limitedServiceTimetable } from '@/bus-limited-service';
 import { busRouteMapHref } from '@/bus-route-map';
 import { routePlaceName } from '@/bus-routes';
 import { busDetailChoices, describeBusVariants, readBusVariantEvidence, transferBusBoarding,
@@ -247,7 +247,9 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
   const hasStops = (sequence?.stops.length ?? 0) > 0;
   const picked = current && sequence?.stops.find((stop) => stopVisitKey(current.identity, stop) === selectedVisit);
   const mapRouteId = current?.catalogueRoute?.id ?? (current?.identity.source === 'citybus' ? base.id : undefined);
-  const timetable = current && limitedServiceTimetable(current.identity);
+  const [showTimetable, setShowTimetable] = useState(false);
+  const timetableDestination = current?.catalogueRoute?.source === 'citybus'
+    ? current.catalogueRoute.display?.destination ?? current.catalogueRoute.destination : current?.catalogueRoute?.destination;
 
   function selectChoice(choice: RouteSequenceChoice, preserveBoarding: boolean) {
     const routeKey = routeStopKey(choice.identity);
@@ -270,16 +272,16 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
     });
   }
 
-  let visit: BusVisitSummary | undefined;
-  if (current && picked && sequence) {
+  const visit = useMemo(() => {
+    if (!current || !picked || !sequence) return;
     const station = picked.name ?? names[picked.id]?.snapshot?.stop.name;
     const last = sequence.stops.at(-1);
     const to = (current.catalogueRoute?.source === 'citybus' ? current.catalogueRoute.display?.destination : undefined)
       ?? current.catalogueRoute?.destination ?? (last && names[last.id]?.snapshot?.stop.name);
-    visit = describeBusVisit(current.identity, picked, sequence.stops, station, {
+    return describeBusVisit(current.identity, picked, sequence.stops, station, {
       zh: to?.zh || nlbRoute?.routeName.zh || '', en: to?.en || nlbRoute?.routeName.en || '',
     });
-  }
+  }, [current?.identity, current?.catalogueRoute, picked, sequence, names, nlbRoute]);
 
   return (
     <SafeAreaView style={styles.screen} edges={['left', 'right', 'bottom']}>
@@ -321,14 +323,7 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
             {current?.catalogueRoute?.source === 'mtrBus' && current.catalogueRoute.circular
               && <AppText variant="caption" tone="muted">{routePlaceName(current.catalogueRoute.routeName, locale)}</AppText>}
           </View>
-          {timetable && (
-            <Pressable accessibilityRole="link"
-              onPress={() => { void Linking.openURL(timetable).catch(() => Alert.alert(detail.timetableLinkFailed)); }}
-              style={({ pressed }) => [styles.timetable, pressed && styles.pressed]}>
-              <AppText variant="detail" tone="primary" style={styles.headingText}>{detail.officialTimetable}</AppText>
-              <Icon name="arrow.up.right" size={14} />
-            </Pressable>
-          )}
+
         </View>
 
         {showDirections && (
@@ -362,6 +357,9 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
             )}
           </View>
         )}
+        {current && <BusServiceHint identity={current.identity} destination={timetableDestination} stops={sequence?.stops} />}
+        {showTimetable && current && <BusTimetableSheet key={current.key} identity={current.identity}
+          destination={timetableDestination} stops={sequence?.stops} onClose={() => setShowTimetable(false)} />}
         {selectionLost && <AppText variant="detail" tone="muted" accessibilityLiveRegion="polite">{detail.variantStopChanged}</AppText>}
 
         {showSaved && (
@@ -395,7 +393,12 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
                 <AppText variant="caption" tone="muted" style={styles.headingText}>{detail.stopCount(sequence.stops.length)}</AppText>
               )}
             </View>
-            {hasStops && current && mapRouteId && (
+            {current && <View style={styles.headingActions}>
+              <Pressable accessibilityRole="button" accessibilityLabel={copy.busTimetable.title}
+                onPress={() => setShowTimetable(true)} style={({ pressed }) => [styles.routeMapAction, pressed && styles.pressed]}>
+                <Icon name="clock" size={16} /><AppText variant="detail" tone="primary" style={styles.headingText}>{copy.busTimetable.title}</AppText>
+              </Pressable>
+            {hasStops && mapRouteId && (
               <Pressable accessibilityRole="button" accessibilityLabel={copy.busMap.open}
                 onPress={() => router.push(busRouteMapHref(mapRouteId, current.identity, picked))}
                 style={({ pressed }) => [styles.routeMapAction, pressed && styles.pressed]}>
@@ -403,6 +406,7 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
                 <AppText variant="detail" tone="primary" style={styles.headingText}>{copy.busMap.title}</AppText>
               </Pressable>
             )}
+            </View>}
           </View>
           {hasStops && (
             <View style={styles.stopHint}>
@@ -669,12 +673,8 @@ const styles = StyleSheet.create({
     columnGap: space.sm, rowGap: space.xs,
   },
   headingText: { flexShrink: 1 },
-  timetable: {
-    alignSelf: 'flex-start', maxWidth: '100%', minHeight: touchTarget,
-    flexDirection: 'row', alignItems: 'center', gap: space.xs,
-  },
-  routeMapAction: {
-    marginStart: 'auto', minWidth: touchTarget, minHeight: touchTarget, maxWidth: '100%',
+  headingActions: { marginStart: 'auto', maxWidth: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  routeMapAction: { minWidth: touchTarget, minHeight: touchTarget, maxWidth: '100%',
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs,
     paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radius.control, backgroundColor: colors.tint,
   },

@@ -80,3 +80,32 @@ test('FB-06D actual expanded selectors pass RN Yoga at 320–430pt and 1–2.5x 
   }
   console.log('FB-06D Yoga selectors',scenarios.length,'passed; deterministic text metrics, not iOS font measurements.');
 });
+
+test('FB-12 timetable/map actions and actual bilingual sheet fit narrow screens with 1–2.5x text',async t=>{
+  assert(existsSync(binary),'The existing selector test prepares the installed Yoga binary');
+  const scenarios=[];
+  for(const locale of ['zh-HK','en'])for(const number of ['258P','B15']) {
+    const h=harness(locale);t.after(h.close);
+    await h.advance(Date.parse('2026-12-08T12:00:00+08:00')-Date.now());
+    if(number==='B15') {
+      const raw=require('../assets/data/bus-service-mapping.json').citybus.find(r=>r.number==='B15');
+      h.routes.push(...h.load('bus-routes').parseBusCatalogue('citybus',{data:[{co:'CTB',route:'B15',orig_tc:raw.catalogue[0],orig_en:raw.catalogue[1],dest_tc:raw.catalogue[2],dest_en:raw.catalogue[3]}]}));
+    } else {
+    const row=require('../assets/data/nearby-stop-routes.json').sources.kmbLwb.routes.find(r=>r[0]==='258P'&&r[1]==='O'&&r[2]==='1');
+    h.routes.push({source:'kmbLwb',id:'KMB-LWB:258P:O:1',number:'258P',direction:'outbound',serviceType:'1',origin:{zh:row[6]??'',en:row[7]??''},destination:{zh:row[3],en:row[4]}});
+    }
+    await h.mount(number==='B15'?'CTB:B15':'KMB-LWB:258P:O:1',{direction:'outbound'});const copy=h.load('i18n').messages[locale];
+    const button=h.nodes().find(n=>n.props.accessibilityLabel===copy.busTimetable.title);
+    assert(button);const actions=h.nodes().find(n=>n.type==='View'&&n.props.children?.includes?.(button));
+    const heading=h.nodes().find(n=>n.type==='View'&&n.props.children?.includes?.(actions));
+    const buttons=h.nodes(heading).filter(n=>n.type==='Pressable');assert.deepEqual(buttons.map(n=>n.props.accessibilityLabel),[copy.busTimetable.title,copy.busMap.open]);
+    button.props.onPress();h.render();const sheet=h.names('BusTimetableSheet')[0];assert(sheet);
+    const body=h.renderComponent(sheet.type,sheet.props);
+    assert(!h.nodes(body).some(n=>[copy.busTimetable.next,copy.busTimetable.previous].includes(n.props.accessibilityLabel)));
+    for(const width of [320,375,430])for(const scale of [1,1.5,2.5])for(const [name,tree]of [['heading',heading],['sheet',body]])scenarios.push({name:`${number}/${locale}/${width}/${scale}/${name}`,width,records:recordsFor(tree,scale,h.load('theme').typography)});
+  }
+  const input=[scenarios.length,...scenarios.flatMap(s=>[s.records.length+' '+s.width,...s.records.map(r=>r.input)])].join('\n')+'\n';
+  const output=execFileSync(binary,[],{input,encoding:'utf8'}).trim().split('\n');
+  for(const line of output){const[s,i,x,y,width,height]=line.split(' ').map(Number),scenario=scenarios[s],r=scenario.records[i];assert(x>=-.1&&x+width<=scenario.width+.1,scenario.name+': overflow '+text(r.node));if(r.node.type==='Pressable')assert(height>=43.9,scenario.name+': touch height');if(r.node.type==='AppText'){assert.equal(r.node.props.numberOfLines,undefined);assert.notEqual(r.node.props.allowFontScaling,false);}}
+  console.log('FB-12 Yoga timetable',scenarios.length,'scenarios passed; deterministic text metrics, not native font measurements.');
+});

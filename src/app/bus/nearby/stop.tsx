@@ -1,3 +1,6 @@
+import { BusServiceHint } from '@/components/bus-timetable';
+import { hideLimitedEmptyEta } from '@/bus-timetable';
+import { validNearbyDistance } from '@/nearby-distance';
 import { useHomeTransitRouter } from '@/home-transit-intent';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -27,7 +30,7 @@ export default function NearbyStopScreen() {
   const source = busSources.find((item) => item === params.source);
   const stopId = typeof params.stopId === 'string' ? params.stopId : '';
   const metres = typeof params.distance === 'string' && params.distance.trim() ? Number(params.distance) : NaN;
-  const distance = Number.isFinite(metres) && metres >= 0 && metres <= 2000 ? metres : undefined;
+  const distance = validNearbyDistance(metres) ? metres : undefined;
 
   if (!source || !stopId) {
     return <Screen hasHeader><EmptyState icon="mappin" title={copy.busStation.invalid} /></Screen>;
@@ -166,6 +169,7 @@ function RouteArrivals({ route, stationName, record, fallbackError, now }: {
   const direction = publishedDestination ? copy.busDetail.towards(publishedDestination) : target.source === 'nlb'
     ? copy.busDetail.routeOptions : copy.bus.directions[target.direction];
   const shared = snapshot && !etaIsStale(snapshot, now) && (record?.sharedThrough ?? 0) >= now;
+  const hideEmpty = hideLimitedEmptyEta(target, snapshot, error, now, destination);
   const status = shared ? copy.busStation.sharedForecast : view.status === eta.unmatched || view.status === eta.empty
     ? eta.previewEmpty : view.status;
   const countdown = (minutes: number) => minutes === 0 ? eta.due : `${eta.minutes.prefix}${minutes}${eta.minutes.suffix}`;
@@ -194,10 +198,11 @@ function RouteArrivals({ route, stationName, record, fallbackError, now }: {
           </View>
         )}
       </View>
-      {!next && <AppText variant="detail" tone="muted" accessibilityLiveRegion="polite">{status}</AppText>}
+      <BusServiceHint identity={target} destination={destination} />
+      {!next && !hideEmpty && <AppText variant="detail" tone="muted" accessibilityLiveRegion="polite">{status}</AppText>}
       {notes.map((note) => <AppText key={note} variant="brandSubtitle" tone="muted">{note}</AppText>)}
       {!!view.errorText && <AppText variant="brandSubtitle" tone="error">{view.errorText}</AppText>}
-      {!!view.updateText && <AppText variant="brandSubtitle" tone="muted">{view.updateText}</AppText>}
+      {!hideEmpty && !!view.updateText && <AppText variant="brandSubtitle" tone="muted">{view.updateText}</AppText>}
       {target.repeatedStop && <AppText variant="brandSubtitle" tone="muted">{eta.repeatedStop}</AppText>}
       <View style={styles.cardFooter}>
         <AppText variant="caption" tone="muted" style={styles.copy}>

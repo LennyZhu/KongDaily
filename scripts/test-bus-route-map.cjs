@@ -55,7 +55,7 @@ const memos = new WeakMap();
 const refs = new WeakMap();
 let locale = 'zh-HK';
 let sequence;
-const native = Object.fromEntries(['ActivityIndicator', 'FlatList', 'Pressable', 'ScrollView', 'TextInput', 'View'].map((type) => [type, type]));
+const native = Object.fromEntries(['Modal', 'ActivityIndicator', 'FlatList', 'Pressable', 'ScrollView', 'TextInput', 'View'].map((type) => [type, type]));
 Object.assign(native, { Keyboard: { dismiss() {} }, StyleSheet: { create: (styles) => styles, absoluteFill: {} } });
 native.AppState = { currentState: 'active', addEventListener: () => ({ remove() {} }) };
 const stubs = {
@@ -92,7 +92,7 @@ function load(name) {
   const filename = existsSync(tsPath) ? tsPath : tsPath + 'x';
   const module = { exports: {} };
   modules.set(name, module);
-  const testExports = { 'app/bus/route-map': 'RouteMap', 'app/bus/route': 'RouteDetails', 'app/bus/nearby': 'RouteCard', 'app/bus/eta': 'EtaDetails' }[name];
+  const testExports = { 'app/bus/route-map': 'RouteMap', 'app/bus/route': 'RouteDetails', 'app/bus/nearby': 'RouteCard', 'app/bus/nearby/stop': 'RouteArrivals', 'app/bus/eta': 'EtaDetails' }[name];
   const source = readFileSync(filename, 'utf8') + (testExports ? '\nexport { ' + testExports + ' };' : '');
   const { outputText } = ts.transpileModule(source, { compilerOptions: {
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS,
@@ -117,6 +117,7 @@ function render(component, props) {
 
 function elements(node) {
   if (Array.isArray(node)) return node.flatMap(elements);
+  if (node?.type?.name === 'BusServiceHint') return [node, ...elements(node.type(node.props))];
   return node?.props ? [node, ...elements(node.props.children)] : [];
 }
 
@@ -305,9 +306,9 @@ for (locale of ['zh-HK', 'en']) {
   const mapButton = selectedDetails.find(({ type, props }) =>
     type === 'Pressable' && props.accessibilityLabel === labels.busMap.open);
   const stopsHeading = selectedDetails.find(({ type, props }) =>
-    type === 'View' && Array.isArray(props.children) && props.children.includes(mapButton));
+    type === 'View' && Array.isArray(props.children) && props.children.some(child => child?.type === 'View' && child.props.children?.includes?.(mapButton)));
   assert.deepEqual(elements(stopsHeading).filter(({ type }) => type === 'AppText').map(({ props }) => props.children),
-    locale === 'en' ? ['Stops', '16 stops', 'Route map'] : ['沿線車站', '16 站', '路線圖']);
+    locale === 'en' ? ['Stops', '16 stops', 'Timetable', 'Route map'] : ['沿線車站', '16 站', '時間表', '路線圖']);
   assert(elements(mapButton).some(({ type, props }) => type === 'Icon' && props.name === 'map'));
   assert.equal(mapButton.props.style({ pressed: false })[0].minHeight, 44);
   const stopsSection = selectedDetails.find(({ type, props }) => type === 'View' && props.children?.[0] === stopsHeading);
@@ -729,7 +730,7 @@ async function checkLimitedServiceAndEtaStatus() {
     assert.equal(limitedServiceTimetable(other), undefined);
   }
 
-  const now = Date.parse('2026-11-21T13:38:01+08:00');
+  const now = Date.parse('2026-12-08T13:38:01+08:00');
   const iso = (offset) => new Date(now + offset).toISOString();
   const old = iso(-etaMaxAge);
   const target = { ...lamTin.choice.identity, stopId: lamTin.stops[0].id, stopSeq: 1 };
@@ -759,9 +760,9 @@ async function checkLimitedServiceAndEtaStatus() {
   for (const language of ['zh-HK', 'en']) {
     locale = language;
     const copy = messages[locale];
-    const label = copy.busDetail.limitedService;
+    const label = load('bus-timetable').serviceDaysSummary(load('bus-timetable').readBusTimetable(lamTin.choice.identity).record,copy.busTimetable);
     const noEstimate = locale === 'en' ? 'No arrival estimate available' : '暫無到站預報';
-    assert.equal(label, locale === 'en' ? 'Operates on selected days or at specific times' : '只在指定日期或時段服務');
+    assert(label);
     const view = (snapshot, time = now) => describeEta(snapshot, undefined, time, false, locale, copy.busEta);
     assert.equal(view(fresh).upcoming[0].minutes, 3);
     assert.equal(view(fresh).upcoming.length, 1, 'Only the current arrival enters the countdown');
@@ -782,25 +783,71 @@ async function checkLimitedServiceAndEtaStatus() {
     }
     for (const snapshot of [oldNull, empty, past, otherDirection]) {
       const text = card(lamTin, snapshot);
-      assert(text.includes(label) && text.includes(noEstimate) && !text.includes(copy.busEta.stale));
+      assert(text.some(value => String(value).includes(label)) && !text.includes(noEstimate) && !text.includes(copy.busEta.stale), JSON.stringify({text,label}));
+      assert(!text.includes(view(snapshot).updateText), 'No standalone update timestamp for a limited empty card');
     }
-    assert(card(hungFuk).includes(label));
-    assert(card(tinPing).includes(label));
+    assert(card(hungFuk).some(value => String(value).includes(label)));
+    assert(card(tinPing).some(value => String(value).includes(label)));
     assert(!card(ordinary).includes(label));
     assert(card(lamTin, fresh).includes(`${copy.busEta.minutes.prefix}3${copy.busEta.minutes.suffix}`));
     assert(card(lamTin, oldTimed).includes(copy.busEta.stale));
     assert(card(lamTin, oldTimed, failure).includes(copy.busEta.errors.network));
     assert(card(lamTin, empty, failure).includes(copy.busEta.failed));
     assert(card(lamTin, undefined, failure).includes(copy.busEta.failed));
+    assert(card(lamTin, parse([freshNullRow])).includes(locale === 'en' ? 'Current notice' : '現有備註'));
+    assert(card(ordinary, empty).includes(noEstimate), 'Ordinary daytime empty ETA stays visible');
+    const stationProps = { route: { target, destination: lamTin.route.destination }, stationName: { zh: '分站', en: 'Bus stop' }, now };
+    const stationText = (snapshot, error) => elements(render(load('app/bus/nearby/stop').RouteArrivals,
+      { ...stationProps, record: { snapshot, error } })).filter(({ type }) => type === 'AppText').map(({ props }) => props.children);
+    assert(!stationText(empty).includes(copy.busEta.previewEmpty));
+    assert(!stationText(empty).includes(view(empty).updateText));
+    assert(stationText(parse([freshNullRow])).includes(locale === 'en' ? 'Current notice' : '現有備註'));
+    assert(stationText(empty, failure).includes(copy.busEta.errors.network));
+    assert(stationText(fresh).some(value => String(value).includes(`${copy.busEta.minutes.prefix}3${copy.busEta.minutes.suffix}`)));
+    const na37 = fixture('kmbLwb', 'NA37', 'I', '1');
+    const naTarget = { ...na37.choice.identity, stopId: na37.stops[0].id, stopSeq: 1 };
+    const naEmpty = { target: naTarget, entries: [], match: 'empty', receivedAt: now, generatedAt: now };
+    const naText = card(na37, naEmpty);
+    assert(naText.some(value => String(value).includes(copy.busTimetable.kinds.nightHours)));
+    assert(!naText.includes(noEstimate)); assert(!naText.includes(view(naEmpty).updateText));
+    assert(card(na37, { ...naEmpty, message: 'Official operational restriction' }).includes('Official operational restriction'));
+    assert(card(na37, naEmpty, failure).includes(copy.busEta.errors.network));
+    assert(card(na37, { ...naEmpty, entries: [{ arrivalAt: now + 180000 }] }).some(value => String(value).includes(`${copy.busEta.minutes.prefix}3${copy.busEta.minutes.suffix}`)));
+
+    for (const bound of ['O','I']) {
+      const b15=fixture('citybus','B15',bound,''),sample={...b15.choice.identity,stopId:b15.stops[1].id,stopSeq:2};
+      const b15Empty={target:sample,entries:[],match:'empty',receivedAt:now,generatedAt:now};
+      // Exercise the nearby snapshot's real label, including its reviewed Tuen Mun alias.
+      const texts=card(b15,b15Empty);
+      const record=load('bus-timetable').readBusTimetable(sample,{destination:b15.route.destination}).record;
+      assert(record);assert(texts.some(value=>String(value).includes(load('bus-timetable').serviceDaysSummary(record,copy.busTimetable))));
+      assert(!texts.includes(noEstimate));assert(!texts.includes(view(b15Empty).updateText));
+      assert(card(b15,b15Empty,failure).includes(copy.busEta.errors.network));
+      assert(card(b15,{...b15Empty,message:'Official B15 restriction'}).includes('Official B15 restriction'));
+      assert(card(b15,{...b15Empty,entries:[{arrivalAt:now+180000}]}).some(value=>String(value).includes(`${copy.busEta.minutes.prefix}3${copy.busEta.minutes.suffix}`)));
+      const props={route:{target:sample,destination:b15.route.destination},stationName:{zh:'分站',en:'Bus stop'},now};
+      const station=elements(render(load('app/bus/nearby/stop').RouteArrivals,{...props,record:{snapshot:b15Empty}})).filter(n=>n.type==='AppText').map(n=>n.props.children);
+      assert(!station.includes(copy.busEta.previewEmpty));assert(!station.includes(view(b15Empty).updateText));
+    }
+
+
 
     for (const [index, line] of [...service, ordinary].entries()) {
       state = {};
       sequence = { [routeStopKey(line.choice.identity)]: { snapshot: { stops: line.stops, fetchedAt: now }, loading: false } };
       const details = render(RouteDetails, { family: { selected: line.route, routes: [line.route] }, boarding: {} });
-      const link = action(details, copy.busDetail.officialTimetable);
-      if (line === ordinary) { assert.equal(link, undefined); continue; }
-      assert.equal(link.props.accessibilityRole, 'link');
-      assert.equal(link.props.style({ pressed: false })[0].minHeight, 44);
+      const button = action(details, copy.busTimetable.title);
+      assert(button && button.props.accessibilityRole === 'button');
+      assert.equal(button.props.style({ pressed: false })[0].minHeight, 44);
+      button.props.onPress();
+      const opened = render(RouteDetails, { family: { selected: line.route, routes: [line.route] }, boarding: {} });
+      const sheet = elements(opened).find(node => node.type?.name === 'BusTimetableSheet');
+      assert.deepEqual(sheet.props.identity, line.choice.identity);
+      state = {}; // The sheet owns a separate React hook state.
+      const body = render(sheet.type, sheet.props);
+      const link = action(body, copy.busTimetable.official);
+      if (line === ordinary) continue;
+      assert(link);
       link.props.onPress();
       await new Promise(setImmediate);
       assert.equal(opens.at(-1), evidence[index]);
@@ -885,7 +932,7 @@ function checkAdultFares() {
     const card = children(RouteCard(props));
     assert(card.includes(locale === 'en' ? 'Adult fare from this stop HK$5.70' : '此站成人車費 HK$5.70'));
     assert(card.includes(`${copy.busEta.minutes.prefix}2${copy.busEta.minutes.suffix}`));
-    assert(card.includes(copy.busDetail.limitedService));
+    assert(card.some(value => String(value).includes(load('bus-timetable').serviceDaysSummary(load('bus-timetable').readBusTimetable(target).record,copy.busTimetable))));
     assert(card.includes(copy.nearbyBus.viewRoute));
     assert(children(RouteCard({ ...props, now: expires })).every((text) => !String(text).includes('HK$')));
     const full = children(RouteCard({ ...props, recommendation: { ...props.recommendation,
