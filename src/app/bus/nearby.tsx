@@ -1,7 +1,7 @@
 import { NearbyDistanceSlider } from '@/components/nearby-distance-slider';
 import { nearbyDefaultDistance, nearbyDistancePresets } from '@/nearby-distance';
 import { useHomeTransitRouter } from '@/home-transit-intent';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRoute } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, FlatList, Keyboard, Linking, Pressable, StyleSheet, View, type FlatListProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -94,8 +94,9 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   const router = useHomeTransitRouter();
   const labels = copy.nearbyBus;
   const { bottom } = useSafeAreaInsets();
+  const { key: sessionKey } = useRoute();
   const rememberBrowse = transport && !addFrequentRoute;
-  const [previousBrowse] = useState(() => rememberBrowse ? readNearbyBrowseState() : undefined);
+  const [previousBrowse] = useState(() => rememberBrowse ? readNearbyBrowseState(sessionKey) : undefined);
   const [storedReference, setReference] = useState<Reference | undefined>(() => {
     const previous = previousBrowse?.reference;
     return previous?.kind === 'current' && Date.now() - previous.locatedAt >= nearbyHistoryAge ? undefined : previous;
@@ -272,9 +273,9 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
 
   useEffect(() => {
     if (!rememberBrowse) return;
-    rememberNearbyBrowseState({ reference: storedReference, radius: radiusMeters, customRadius, mode: selectedTransportMode,
+    rememberNearbyBrowseState({ sessionKey, reference: storedReference, radius: radiusMeters, customRadius, mode: selectedTransportMode,
       views: { all: mode, bus: mode, mtr: mtrView, lightRail: lightRailView, minibus: minibusView, tram: tramView, ferry: ferryView } });
-  }, [rememberBrowse, storedReference, radiusMeters, customRadius, selectedTransportMode, mode, mtrView, lightRailView, minibusView, tramView, ferryView]);
+  }, [rememberBrowse, sessionKey, storedReference, radiusMeters, customRadius, selectedTransportMode, mode, mtrView, lightRailView, minibusView, tramView, ferryView]);
 
   useEffect(() => {
     if (!transport || !nearbyActive || !needsNearbyLocation || !showBuses) return;

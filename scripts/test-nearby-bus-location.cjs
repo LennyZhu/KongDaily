@@ -52,6 +52,7 @@ function mount(t, {
   let permissionOnRequest = granted;
   let focused = true;
   let mounted = true;
+  let entryKey = 'nearby-entry-1';
   let dirty = true;
   let fixtureRadiusSelected = false;
   let fixtureRadiusApplied = false;
@@ -173,6 +174,7 @@ function mount(t, {
       },
     },
     'expo-router': {
+      useRoute: () => ({ key: entryKey }),
       useRouter: () => ({ push: (href) => routes.push(href) }),
       useLocalSearchParams: () => mtrDetail ?? lightRailDetail ?? gmbDetail ?? ferryDetail ?? (tramDetail ? { intent, ...tramDetail } : { intent }),
       useFocusEffect: (effect) => load(require.resolve('expo-router/build/useFocusEffect')).useFocusEffect(effect),
@@ -564,6 +566,14 @@ function mount(t, {
     visibleElements, renderFilters: (props) => source('components/ui').Filters(props),
     remount() {
       unmount();
+      rootSlots.length = 0;
+      mounted = true;
+      focused = true;
+      dirty = true;
+    },
+    reenter() {
+      unmount();
+      entryKey += '-next';
       rootSlots.length = 0;
       mounted = true;
       focused = true;
@@ -4457,4 +4467,57 @@ for (const locale of ['zh-HK', 'en']) test(`FB-09 custom draft/apply/cancel, all
   page.press(copy.straightLineRadius(labels.metres(0)));await page.settle();page.press(labels.metres(200));await page.settle();
   assert.equal(page.queries.length,before,'A warm previously visited radius reuses its bus query');
   assert.equal(page.requests.length,gps);
+});
+
+for (const locale of ['zh-HK', 'en']) test(`FB-11 new entry resets filters while detail returns and foreground preserve them (${locale})`, async t => {
+  const page=mount(t,{transport:true,initialRadius:200,locale,development:false});
+  await page.settle();page.fix(0,page.landmarks.yuenLong);await page.settle();
+  const {labels,transportCopy:copy}=page;
+  const defaultRows=page.rows();let gps=page.requests.length;
+  const isMode=mode=>page.findAction(copy.modes[mode]).props.accessibilityState.selected;
+  const range=n=>copy.straightLineRadius(n<1000?labels.metres(n):labels.kilometres(n/1000));
+  page.press(copy.modes.lightRail);await page.settle();
+  page.press(range(200));await page.settle();page.press(labels.kilometres(1.5));await page.settle();
+  const assertSelection=()=>{assert(isMode('lightRail'));assert(page.findAction(range(1500)));};
+  // Push an actual route, then return to the same stack entry.
+  assert(page.rows().length);page.openResult(0);page.focus(false);page.focus(true);await page.settle();assertSelection();
+  page.press(labels.byStop);await page.settle();assert(page.rows().length);
+  page.openResult(0);page.focus(false);page.focus(true);await page.settle();assertSelection();
+  page.appState('background');page.appState('active');await page.settle();assertSelection();
+  assert.equal(page.requests.length,gps+1,'Keep the existing foreground authorization/location refresh');
+  page.fix(gps,page.landmarks.yuenLong);await page.settle();gps=page.requests.length;
+  // Pop/exit, then enter again: a fresh navigation key with the same cached point.
+  const reads=page.queries.length;
+  page.reenter();await page.settle();
+  assert(isMode('all'));assert(page.findAction(range(200)));
+  assert.equal(page.rows(),defaultRows,'Reuse the matching All/200m snapshot, not Light Rail/1500m rows');
+  assert.equal(page.queries.length,reads);assert.equal(page.requests.length,gps);
+  // An unapplied custom draft and its expanded editor must not survive a new entry.
+  page.press(range(200));await page.settle();page.press(labels.customDistance);await page.settle();
+  let slider=()=>page.visibleElements().find(n=>n.type?.name==='NearbyDistanceSlider');
+  slider().props.onChange(3000);await page.settle();page.press(labels.applyDistance);await page.settle();
+  assert(page.findAction(range(3000)));
+  page.reenter();await page.settle();assert(isMode('all'));assert(page.findAction(range(200)));assert(!slider());
+  page.press(range(200));await page.settle();page.press(labels.customDistance);await page.settle();
+  assert.equal(slider().props.value,200);
+  slider().props.onChange(750);await page.settle();
+  page.reenter();await page.settle();assert(!slider());assert(isMode('all'));assert(page.findAction(range(200)));
+  page.press(range(200));await page.settle();page.press(labels.customDistance);await page.settle();assert.equal(slider().props.value,200);
+  assert.equal(page.requests.length,gps);
+});
+
+test('FB-11 a new entry with no All/200m snapshot queries the default once and never borrows old-radius rows',async t=>{
+ const page=mount(t,{transport:true,initialRadius:200,development:false});await page.settle();
+ page.press(page.transportCopy.chooseLandmark);await page.settle();page.press(page.labels.landmarks.central);await page.settle();
+ const copy=page.transportCopy,labels=page.labels;
+ page.press(copy.modes.lightRail);await page.settle();
+ page.press(copy.straightLineRadius(labels.metres(200)));await page.settle();page.press(labels.kilometres(1.5));await page.settle();
+ // This second reference has only been visited with Light Rail/1500m, no bus catchment.
+ page.press(copy.changeReference);await page.settle();page.press(labels.landmarks.yuenLong);await page.settle();
+ const old=page.rows(),reads=page.queries.length,gps=page.requests.length;
+ page.reenter();await page.settle();
+ assert(page.findAction(copy.modes.all).props.accessibilityState.selected);
+ assert(page.findAction(copy.straightLineRadius(labels.metres(200))));
+ assert.notEqual(page.rows(),old);assert(page.rows().every(row=>allTransitDistance(row)<=200));
+ assert.equal(page.queries.length,reads+1);assert.equal(page.requests.length,gps);
 });

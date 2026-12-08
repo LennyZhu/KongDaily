@@ -13,6 +13,7 @@ import { tramSource } from '@/tram-static';
 import { hkkfPreviewEnabled } from '@/hkkf-preview';
 import type { NearbyLocationTrace } from '@/nearby-location-diagnostics';
 import type { TransportMode } from '@/components/transport-ui';
+import { nearbyDefaultDistance } from '@/nearby-distance';
 
 export const nearbyHistoryAge = 5 * 60_000;
 type Mode = 'routes' | 'stops';
@@ -27,9 +28,14 @@ export type TransitSnapshot = {
   versions: Partial<Record<Provider, unknown>>;
   providers: ProviderRows; failed: Provider[]; pending: number; rows: TransitRow[];
 };
-type BrowseState = { reference?: Reference; radius: BusSearchRadius; customRadius?: number; mode: TransportMode; views: Record<TransportMode, Mode> };
+type BrowseState = { sessionKey: string; reference?: Reference; radius: BusSearchRadius; customRadius?: number; mode: TransportMode; views: Record<TransportMode, Mode> };
 let browseState: BrowseState | undefined;
-export function readNearbyBrowseState() { return browseState; }
+export function readNearbyBrowseState(sessionKey: string): BrowseState | undefined {
+  if (!browseState || browseState.sessionKey === sessionKey) return browseState;
+  // A new navigation entry keeps geographic context, never the previous entry's filters.
+  // Snapshot and shared-query caches remain keyed by the actual reference/radius/mode.
+  return { ...browseState, sessionKey, mode: 'all', radius: nearbyDefaultDistance, customRadius: nearbyDefaultDistance };
+}
 export function rememberNearbyBrowseState(state: BrowseState) { browseState = state; }
 
 const snapshots = new Map<string, TransitSnapshot>();
