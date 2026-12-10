@@ -100,3 +100,31 @@ git push origin develop
 npx --yes eas-cli@27.11.0 build:version:get --platform ios --profile production --non-interactive
 npx --yes eas-cli@27.11.0 build --platform ios --profile production
 ```
+
+## REL-1.5.0-D3 · Build 9 最终候选包检查
+
+2026-12-10（香港时间）。**Build 9 的版本配置、Maps 清单打包、完整签名、餐厅快照及同次归档 Privacy Report 均已核实。没有发现需要重建的候选包问题。App Store 隐私申报仍待核对。** 上文 Build 8 的打包与归档限制属于历史记录。
+
+### 候选身份、签名与餐厅快照
+
+| 检查项 | 实际证据 |
+| --- | --- |
+| EAS | `@homeypaw/kongdaily`，Build ID `39587690-8f67-4b61-ad14-6dda14526961`，iOS `production / STORE / FINISHED`，完成于 `2026-12-10 20:02:35.198 HKT`。[EAS Build 9](https://expo.dev/accounts/homeypaw/projects/kongdaily/builds/39587690-8f67-4b61-ad14-6dda14526961) |
+| Git | `c6c069e8b55e5c3b5bb339b9fcac6fb17ffb6be7`，与 EAS 及本地 `develop` HEAD 一致。与 Build 8 的 `304ac43224fdd2ccad5b979f9e67d9eef4a5a65c` 比较，只有 `eas.json` 的归档产物配置、`package.json` 的 `postinstall`、Maps 资源补丁和本报告有变化。业务功能、数据库迁移及餐厅数据无变化。 |
+| IPA | **30,699,473 字节**，SHA-256 `205ddc5042990ffb8d217290b0d734c340a2a428e049ffe952e731eb2e929160`，ZIP 完整性通过。实际 `Info.plist` 为 `1.5.0 (9)`、`com.lennystudio.kongdaily`、`UIDeviceFamily = [1]`（iPhone Only）。 |
+| 签名与资源 | 解包后的 App 在主机环境通过 `codesign --verify --deep --strict --verbose=2`，返回 0，资源及嵌套签名有效，满足 designated requirement。Team `8SSF5V63H9`，链为 Apple Distribution、Apple Worldwide Developer Relations Certification Authority、Apple Root CA。 |
+| 餐厅 SQLite | `Payload/KongDaily.app/assets/assets/data/fehd-restaurants.db`，**17,960,960 字节**，SHA-256 `aee587c1284837cfdcb6add07028e7e8305e936590aed2c0a24a6f37e15665c3`，与 Build 8 逐字节相同。只读 `integrity_check` 为 `ok`，`foreign_key_check` 无异常，目录 **17,259** 条，空间索引 **17,213** 条。 |
+
+### 随包清单及 Xcode Privacy Report
+
+- **12 份清单。** IPA 与 EAS 同次归档的 12 份 `PrivacyInfo.xcprivacy` 按相对路径及字节完全一致。Build 8 清点的 11 份清单均在原路径且逐字节不变，包括 App 根清单、Expo FileSystem framework 资源清单及其他 9 份清单。唯一新增为 `ReactNativeMapsPrivacy.bundle/PrivacyInfo.xcprivacy`。
+- **Maps SDK。** 随包清单与锁定的 `react-native-maps@1.29.11` 原始文件逐字节及逐项一致。SHA-256 `05d0f3e830f40883cc0c8a8de19656c2c2be6c760043705096518dc86109be32`。该清单声明 `Precise Location` 用于 `App Functionality`、不关联用户、非追踪，无追踪域名。Required Reason API 为 File Timestamp `C617.1`。
+- **同次原始归档已取得。** 从同一 EAS Build ID 的额外产物下载并解出 `KongDaily.xcarchive`，附 dSYMs。归档元数据与 IPA 的版本、Bundle ID 和团队相符，创建于 `2026-12-10 20:02:17 HKT`。下载的归档产物 SHA-256 `21007365c4d2ee63ac32120f2b24af55cbfa9297bf77c7f1766f827df6d0b2e8`。
+- **已生成原生报告。** 在 Xcode 26.6 Organizer 选中 `1.5.0 (9)` 的同次归档，使用 Generate Privacy Report 导出一页 PDF。报告仅列 `Precise Location`，来源为 `KongDaily.app/ReactNativeMapsPrivacy.bundle/PrivacyInfo.xcprivacy`，用途 `App Functionality`，Tracking `NO`、Linked `NO`。PDF SHA-256 `ee1fb0627c4872910f59c6b25d52a912accb309a3dab52ee985a6c70ab15c84b`，本地临时文件名 `KongDaily-1.5.0-9-PrivacyReport.pdf`。 [Apple 归档报告流程](https://developer.apple.com/videos/play/wwdc2023/10060/)
+- **Required Reason API 单独核对。** 此次导出的 PDF 没有 API 理由栏，以下证据来自同一归档及 IPA 的原始清单。App 根清单保留 UserDefaults `CA92.1`、File Timestamp `C617.1`、System Boot Time `35F9.1`。Expo FileSystem 保留 File Timestamp `0A2A.1`／`3B52.1` 及 Disk Space `E174.1`／`85F4.1`。Maps 的 File Timestamp `C617.1` 现由 SDK 自己的随包清单声明。其余 SDK 理由与上文 Build 8 清点一致。 [Apple Required Reason API](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)
+
+### 对外标签差异与剩余送审门禁
+
+1. **Precise Location。** REL-B 核实的香港公开商品页显示「不收集資料」，Build 9 的 Xcode 报告则汇总了 Maps SDK 的精确位置声明。现有数据流证据显示，App 使用 Apple MapKit，未发现独立 Maps SDK 上报端点或把 GPS 发给交通及地标业务接口。按 Apple 规则，Apple 自行收集的数据适用其标签说明。仍须确认 SDK 声明在纯 AirMaps／MapKit 路径下的实际接收者及留存。若开发者或适用合作方能在即时处理后继续读取精确位置，应按实情核对 `Precise Location`、用途、身份关联及追踪。 [公开商品页](https://apps.apple.com/hk/app/kongdaily-hong-kong-transit/id6837312302) · [Apple 标签及 MapKit 指引](https://developer.apple.com/app-store/app-privacy-details/#additional-guidance)
+2. **外部接收方及本机数据。** 需要确认地政总署地标搜索 `q`、港鐵巴士及 DATA.GOV.HK 网关的路线和语言参数、運輸署交通消息、天文台及既有交通接口的实际接收方、请求字段及网络日志留存、用途与可关联性。现有公开政策没有给出这些端点的完整留存证据。餐厅离线目录、收藏、已读与本机距离计算没有新增外传路径。用户主动外部导航、支援电邮及营运者实际取得的 Apple 诊断或 TestFlight 反馈，仍按 REL-B 的数据流核对。 [REL-B 数据流](REL-1.5.0-B-PRIVACY-DATA-SOURCES.md)
+3. **私有问卷。** 用户需以实际数据流及接收方证据核对 App Store Connect 的现有问卷和待发布草稿，确认是否可保留「不收集資料」。本轮没有修改问卷或提交审核。
