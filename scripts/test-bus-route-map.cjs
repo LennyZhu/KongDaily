@@ -57,6 +57,7 @@ let locale = 'zh-HK';
 let sequence;
 const native = Object.fromEntries(['Modal', 'ActivityIndicator', 'FlatList', 'Pressable', 'ScrollView', 'TextInput', 'View'].map((type) => [type, type]));
 Object.assign(native, { Keyboard: { dismiss() {} }, StyleSheet: { create: (styles) => styles, absoluteFill: {} } });
+native.useWindowDimensions = () => ({ fontScale: 1 });
 native.AppState = { currentState: 'active', addEventListener: () => ({ remove() {} }) };
 const stubs = {
   react, 'react-native': native, 'expo-sqlite': {}, 'expo-location': {},
@@ -997,7 +998,12 @@ function checkHomeBusPresentation() {
         assert.ok(text(card().props.children).includes(alert));
         snapshot.message = originalMessage;
         snapshot.entries = [];
-        assert.ok(text(card().props.children).includes(labels.empty));
+        row = card();
+        assert.equal(text(row.props.emptyEtaStatus), labels.empty);
+        assert.ok(!row.props.children && !row.props.trailing);
+        assert.equal(row.props.emptyEtaStatus.props.numberOfLines, 1);
+        const rendered = text(render(FavoriteBusRow, row.props));
+        assert.ok(rendered.includes(messages[locale].busDetail.towards(favorite.destination[locale === 'en' ? 'en' : 'zh']) + '\n' + labels.empty));
         for (const [error, loading, age, expected] of [
           [undefined, false, 180_000, labels.stale],
           [new BusFeedError('timeout'), false, 0, labels.errors.timeout],
@@ -1005,8 +1011,59 @@ function checkHomeBusPresentation() {
           [undefined, true, 0, labels.refreshing],
         ]) {
           sample = { snapshot, now: now + age, error, loading, refresh() {} };
-          assert.ok(text(card().props.children).includes(expected));
+          assert.equal(text(card().props.emptyEtaStatus), expected);
         }
+      }
+      const timetable = load('bus-timetable');
+      const pack = timetable.busTimetableData();
+      const fresh = Date.parse(pack.updatedOn + 'T12:00:00+08:00');
+      for (const identity of [
+        ['citybus', 'B15', 'outbound', null],
+        ['citybus', 'B15', 'inbound', null],
+        ['kmbLwb', 'NA37', 'inbound', '1'],
+        ['kmbLwb', '258P', 'outbound', '1'],
+        ['kmbLwb', '960P', 'outbound', '1'],
+      ]) {
+        const [source, number, direction, serviceType] = identity;
+        const key = JSON.stringify(identity);
+        const [zh, en] = pack.services[key].destination;
+        const target = { source, number, direction, serviceType: serviceType ?? undefined, stopId: 'test', stopSeq: 2 };
+        const favorite = { target, destination: { zh, en }, station: { zh: '測試站', en: 'Test stop' } };
+        const snapshot = { target, entries: [], match: 'empty', receivedAt: fresh };
+        sample = { snapshot, now: fresh, loading: false, refresh() {} };
+        const status = (selected = favorite) => {
+          state = {};
+          const row = elements(render(HomeFavoriteBus, { favorite: selected, unavailable: false })).find(({ type }) => type.name === 'FavoriteBusRow');
+          assert.ok(!row.props.children && !row.props.trailing);
+          return row.props.emptyEtaStatus;
+        };
+        const actual = status();
+        const schedule = messages[locale].busTimetable;
+        const record = pack.records[key];
+        const verified = (record && timetable.serviceDaysSummary(record, schedule))
+          || schedule.kinds[record ? timetable.busServiceKind(record) : timetable.xmlBusServiceKind(pack.services[key])];
+        assert.ok(verified, number);
+        assert.ok(text(actual).includes(verified), number);
+        assert.equal(actual.props.accessibilityLabel, text(actual));
+        if (number === 'B15') {
+          assert.ok(text(actual).includes(schedule.withHolidays(schedule.weekdays.slice(5).join(schedule.daySeparator))));
+        }
+        if (number === 'NA37') assert.equal(text(actual), schedule.kinds.nightHours);
+        if (record) {
+          const [start, end] = timetable.serviceWindow(record);
+          const window = timetable.serviceWindowVaries(record) ? schedule.overallWindow : schedule.window;
+          assert.ok(text(actual).includes(window(timetable.busTimeText(start, schedule), timetable.busTimeText(end, schedule))), number);
+        }
+        assert.equal(text(status({ ...favorite, destination: { zh: '其他總站', en: 'Other terminus' } })), labels.empty);
+        snapshot.message = notes[locale][0] + '\n' + alert;
+        assert.equal(text(status()), alert);
+        sample.error = new BusFeedError('network');
+        assert.equal(text(status()), labels.errors.network);
+        sample.now += 180_000;
+        assert.equal(text(status()), labels.errors.network + ' · ' + labels.stale);
+        sample = { ...sample, now: fresh + timetable.busTimetableMaxAge, error: undefined,
+          snapshot: { ...snapshot, message: undefined, receivedAt: fresh + timetable.busTimetableMaxAge } };
+        assert.equal(text(status()), labels.empty);
       }
     }
   } finally {
@@ -1054,7 +1111,7 @@ async function checkHomeB2EtaSettlement() {
     const cardText = () => {
       const row = elements(render(HomeFavoriteBus, props)).find(({ type }) => type.name === 'FavoriteBusRow');
       assert.equal(row.props.showServiceInfo, false);
-      return elements([row.props.trailing, row.props.children]).filter(({ type }) => type === 'AppText').map(({ props }) => props.children);
+      return elements([row.props.trailing, row.props.emptyEtaStatus, row.props.children]).filter(({ type }) => type === 'AppText').map(({ props }) => props.children);
     };
     for (const [scenario, expected] of [
       ['stalled connection', labels.errors.timeout], ['stalled body', labels.errors.timeout],

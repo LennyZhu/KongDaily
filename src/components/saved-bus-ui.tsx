@@ -1,14 +1,16 @@
 import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useBusEta } from '@/bus-eta-hooks';
 import { describeEta, etaEntryNotes, etaCompactTag } from '@/bus-eta';
 import { mtrBusDeparture } from '@/mtr-bus-eta';
 import { favoriteEtaHref, type BusFavorite } from '@/bus-favorites';
 import { routePlaceName } from '@/bus-routes';
+import { busServiceKind, busTimeText, readBusService, readBusTimetable, serviceDaysSummary, serviceWindow, serviceWindowVaries, xmlBusServiceKind } from '@/bus-timetable';
 import { AppText, Icon, type IconName } from '@/components/ui';
 import { useHomeEtaRegistration, type RegisterHomeEtaRefresh } from '@/home-eta-refresh';
+import type { Messages } from '@/i18n';
 import { useLanguage } from '@/language';
 import { colors, radius, space, touchTarget } from '@/theme';
 
@@ -24,11 +26,29 @@ function homeEtaNote(note: string | undefined) {
   return note?.split(/\r?\n/).filter((line) => !routineEtaNotes.has(line.trim().replace(/[。.]$/, ''))).join('\n').trim();
 }
 
-export function FavoriteBusRow({ favorite, destination, trailing, children, compact = false, showServiceInfo = true }: {
+function homeBusServiceStatus({ target, destination }: BusFavorite, now: number, text: Messages['busTimetable']) {
+  if (!destination?.zh && !destination?.en) return;
+  const context = { destination };
+  const { record } = readBusTimetable(target, context, now);
+  const profile = readBusService(target, context, now);
+  const kind = (record && !record.partial && busServiceKind(record)) || (profile && xmlBusServiceKind(profile));
+  const days = record && serviceDaysSummary(record, text);
+  const includeKind = kind && (!days || kind === 'night' || kind === 'nightHours' || kind === 'allDay');
+  const label = [includeKind && text.kinds[kind], days].filter(Boolean).join(' · ');
+  if (!label || !record || record.partial || kind === 'allDay') return label;
+
+  const window = serviceWindow(record);
+  if (!window) return label;
+  const formatWindow = serviceWindowVaries(record) ? text.overallWindow : text.window;
+  return label + ' · ' + formatWindow(busTimeText(window[0], text), busTimeText(window[1], text));
+}
+
+export function FavoriteBusRow({ favorite, destination, trailing, children, emptyEtaStatus, compact = false, showServiceInfo = true }: {
   favorite: BusFavorite;
   destination?: string;
   trailing?: ReactNode;
   children?: ReactNode;
+  emptyEtaStatus?: ReactNode;
   compact?: boolean;
   showServiceInfo?: boolean;
 }) {
@@ -49,12 +69,13 @@ export function FavoriteBusRow({ favorite, destination, trailing, children, comp
         <View style={[styles.copy, compact && styles.compactCopy]}>
           <AppText variant="homeCardTitle">{compact ? `${target.number} · ${stop}` : stop}</AppText>
           <AppText variant="detail">{to ? copy.busDetail.towards(to) : direction}</AppText>
-          {mtrBusDeparture(target) && <AppText variant="brandSubtitle" tone="muted">{copy.busEta.mtrDeparture}</AppText>}
+          {emptyEtaStatus}
+          {!emptyEtaStatus && mtrBusDeparture(target) && <AppText variant="brandSubtitle" tone="muted">{copy.busEta.mtrDeparture}</AppText>}
           {showServiceInfo && <AppText variant="brandSubtitle" tone="muted">
             {operator} · {copy.busDetail.stopOrder(target.stopSeq)}
             {target.source === 'kmbLwb' && target.serviceType !== '1' ? ` · ${copy.bus.service(target.serviceType)}` : ''}
           </AppText>}
-          {!showServiceInfo && target.source === 'kmbLwb' && target.serviceType !== '1' &&
+          {!emptyEtaStatus && !showServiceInfo && target.source === 'kmbLwb' && target.serviceType !== '1' &&
             <AppText variant="brandSubtitle" tone="muted">{copy.bus.service(target.serviceType)}</AppText>}
           {compact && children}
         </View>
@@ -72,6 +93,7 @@ export function HomeFavoriteBus({ favorite, unavailable, registerRefresh }: {
   // Each row is keyed by its complete stop-visit ID, so order changes preserve the active ETA request.
   const [target] = useState(favorite.target);
   const { copy, locale } = useLanguage();
+  const { fontScale } = useWindowDimensions();
   const { snapshot, error, now, loading, refresh } = useBusEta(target, locale, !unavailable);
   useHomeEtaRegistration(unavailable ? undefined : registerRefresh, refresh);
   const eta = copy.busEta;
@@ -80,16 +102,29 @@ export function HomeFavoriteBus({ favorite, unavailable, registerRefresh }: {
   const to = next?.destination && routePlaceName(next.destination, locale);
   const countdown = (minutes: number) => minutes === 0 ? eta.due : `${eta.minutes.prefix}${minutes}${eta.minutes.suffix}`;
   const notices = view.notices.map(homeEtaNote).filter(Boolean);
-  const status = unavailable ? copy.busFavorites.unavailable : next ? undefined
-    : view.status === eta.remarksOnly && !notices.length ? eta.empty : view.status;
   const note = unavailable ? undefined : notices[0] || (next && homeEtaNote(etaEntryNotes(next, locale, eta)));
   const updating = loading && !!snapshot && !error && !unavailable;
   const errorText = unavailable ? undefined : view.errorText;
-  const updateText = !next || errorText ? view.updateText : undefined;
+  const updateText = next && errorText ? view.updateText : undefined;
+  const stale = view.status === eta.stale;
+  let emptyStatus = view.status;
+  if (!next) {
+    if (unavailable) emptyStatus = copy.busFavorites.unavailable;
+    else if (errorText) emptyStatus = stale ? errorText + ' · ' + eta.stale : errorText;
+    else if (!stale && note) emptyStatus = note.replace(/\s+/g, ' ');
+    else if (!stale && (snapshot?.match === 'empty' || snapshot?.match === 'matched')) {
+      emptyStatus = homeBusServiceStatus(favorite, now, copy.busTimetable) || (updating ? eta.refreshing : eta.empty);
+    }
+  }
 
   return (
     <View style={savedBusStyles.card}>
-      <FavoriteBusRow favorite={favorite} showServiceInfo={false} destination={to} trailing={next && (
+      <FavoriteBusRow favorite={favorite} showServiceInfo={false} destination={to} emptyEtaStatus={!next && (
+        <AppText variant="brandSubtitle" tone={errorText ? 'error' : 'muted'}
+          numberOfLines={fontScale > 1.2 ? undefined : 1} ellipsizeMode="tail" accessibilityLabel={emptyStatus}>
+          {emptyStatus}
+        </AppText>
+      )} trailing={next && (
         <View style={styles.arrivals}>
           <AppText variant="title" tone="primary" style={styles.countdown}>
             {`${countdown(next.minutes)}${etaCompactTag(next, eta) ? ` · ${etaCompactTag(next, eta)}` : ''}`}
@@ -99,9 +134,8 @@ export function HomeFavoriteBus({ favorite, unavailable, registerRefresh }: {
           </AppText>}
         </View>
       )}>
-        {(status || note || errorText || updateText || updating) && (
+        {next && (note || errorText || updateText || updating) && (
           <View style={styles.etaStatus}>
-            {status && <AppText variant="detail" tone="muted">{status}</AppText>}
             {note && <AppText variant="brandSubtitle" tone="muted">{note}</AppText>}
             {errorText && <AppText variant="brandSubtitle" tone="error">{errorText}</AppText>}
             {updating && <AppText variant="brandSubtitle" tone="muted">{eta.refreshing}</AppText>}

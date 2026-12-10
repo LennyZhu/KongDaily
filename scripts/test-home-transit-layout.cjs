@@ -42,6 +42,7 @@ function geometry(tree, fontScale, typography) {
     for (const [key, prop] of Object.entries({ grow: 'flexGrow', shrink: 'flexShrink', basis: 'flexBasis', width: 'width', height: 'height',
       minWidth: 'minWidth', minHeight: 'minHeight', gap: 'gap', columnGap: 'columnGap', rowGap: 'rowGap', padding: 'padding', paddingStart: 'paddingStart', paddingTop: 'paddingTop', border: 'borderWidth', borderTop: 'borderTopWidth' })) add(key, style[prop]);
     if (typeof style.maxWidth === 'string') add('maxWidth%', parseFloat(style.maxWidth));
+    if (isText) add('lines', node.props.numberOfLines);
     if (icon) { add('width', node.props.size); add('height', node.props.size); }
     const index = records.length;
     records.push({ parent, rules, node, natural, lineHeight: size * 1.25, leaf: isText || icon || cars,
@@ -65,6 +66,11 @@ test('Actual Home card trees pass installed RN Yoga geometry at narrow/large/loc
           records: geometry(tree, scale, typography) });
       }
       const originalBus = h.state.bus;
+      const emptyNote = (locale === 'en' ? 'Service resumes after the temporary road closure. '
+        : '臨時封路期間巴士服務暫停，解封後恢復服務。').repeat(4).trim();
+      h.state.bus = { ...originalBus, snapshot: { ...originalBus.snapshot, match: 'empty', entries: [], message: emptyNote } };
+      scenarios.push({ name: `${locale}/${viewport}/${scale}/bus-empty`, viewport, scale, mode: 'bus-empty', locale, emptyNote,
+        records: geometry(h.render('bus', favorites.bus), scale, typography) });
       h.state.bus = { ...originalBus, snapshot: { ...originalBus.snapshot,
         entries: originalBus.snapshot.entries.map((entry, i) => ({ ...entry,
           operator: i ? 'citybus' : 'kmbLwb', company: i ? 'CTB' : 'KMB', showDestination: true,
@@ -149,6 +155,20 @@ test('Actual Home card trees pass installed RN Yoga geometry at narrow/large/loc
       assert.ok(box.width >= 0 && box.height >= 0, name);
       assert.ok(box.x >= -0.15 && box.x + box.width <= card.width + 0.15, `${name}: horizontal overflow ${text(record.node)}`);
       assert.ok(box.y >= -0.15 && box.y + box.height <= card.height + 0.15, name + ': vertical clipping');
+    }
+    if (scenario.mode === 'bus-empty') {
+      const status = records.find(record => record.node.props.accessibilityLabel === scenario.emptyNote);
+      assert.ok(status, name + ': complete official note available to VoiceOver');
+      const direction = records[records.indexOf(status) - 1];
+      assert.equal(direction.node.props.variant, 'detail');
+      assert.equal(direction.parent, status.parent);
+      assert.ok(status.box.y >= direction.box.y + direction.box.height - 0.15, name + ': status follows direction');
+      if (scenario.scale === 1) {
+        assert.ok(Math.abs(status.box.height - status.lineHeight) < 0.2, name + ': exactly one visible line');
+        assert.equal(status.node.props.ellipsizeMode, 'tail');
+      } else {
+        assert.ok(status.box.height > status.lineHeight, name + ': long status wraps at large font sizes');
+      }
     }
     const boardings = records.filter(record => record.node.type === 'View' && record.node.props.accessible
       && flatten(record.node.props.style).flexWrap === 'wrap');
