@@ -2,9 +2,10 @@
   "origin": "https://kongdaily-site.vercel.app",
   "firstPublicDeploymentAt": "2026-11-20T11:49:55.999Z",
   "operatorVerificationReference": "Developer confirmation in REL-01C1B1, 2026-11-19 HKT: use the exact policy name Lenny for the individual developer.",
-  "approvalReference": "User explicit approval in REL-01-APPROVE on 2026-12-04 HKT: approve the REL-01-FINAL Traditional Chinese and English Privacy Policy v1.3 text, effectiveOn and updatedOn 2026-12-04 (Asia/Hong_Kong), and deployment to the existing kongdaily-site Vercel Production project. Verify actual public date after deployment; stop date release if midnight is crossed.",
+  "approvalReference": "User explicit approval in REL-1.5.0-B Final on 2026-12-10 HKT: approve Traditional Chinese (Hong Kong) and English Privacy Policy v1.4 with the requested final wording changes, and authorize deployment to the existing homeypaw/kongdaily-site Vercel Production project. Use the actual Hong Kong public date for effectiveOn and updatedOn.",
+  "priorPolicyV13ApprovalReference": "User explicit approval in REL-01-APPROVE on 2026-12-04 HKT: approve the REL-01-FINAL Traditional Chinese and English Privacy Policy v1.3 text, effectiveOn and updatedOn 2026-12-04 (Asia/Hong_Kong), and deployment to the existing kongdaily-site Vercel Production project. Verify actual public date after deployment; stop date release if midnight is crossed.",
   "assetRightsApprovalReference": "REL-01C1B5 developer approval received 2026-11-20 HKT: REL-01C1B4 rights matrix, seven exact downloadable app JPEGs, and Unsplash original-source credit only for West Kowloon Art Park.",
   "previousPolicyApprovalReference": "Developer instruction received 2026-11-23 HKT: approve the prepared RG-02 Traditional Chinese and English Privacy Policy v1.1 for formal publication, preserving the original effective date and existing contact details.",
-  "approvedPolicyVersion": "1.3",
+  "approvedPolicyVersion": "1.4",
   "priorPolicyV12ApprovalReference": "User approval in REL-02B-FINAL, 2026-11-30 HKT: approve both languages of Privacy Policy v1.2 for planned public publication on 2026-11-30 HKT, preserving effectiveOn 2026-11-20, identity, existing disclosures and URLs. Actual deployment and live verification remain pending; if publication occurs on another Hong Kong date, reconcile the shared updatedOn before the release build."
 }

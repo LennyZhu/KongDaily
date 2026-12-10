@@ -42,7 +42,13 @@ test('Both policies disclose actual HKKF requests and local storage while preser
     const doc=content.getPrivacyDocument(locale,null);
     const sections=Object.fromEntries(doc.sections.map(section=>[section.id,section]));
     const original=Object.fromEntries(old.locales[locale].privacy.sections.map(section=>[section.id,section]));
-    for(const id of ['retention','security','rights']) assert.deepEqual(sections[id].paragraphs.slice(0,original[id].paragraphs.length),original[id].paragraphs);
+    for(const id of ['retention','security','rights']) {
+      const current=sections[id].paragraphs.slice(0,original[id].paragraphs.length);
+      const historical=original[id].paragraphs.map(paragraph=>paragraph
+        .replace(/^在 1\.4\.0，你可以/,'你可以')
+        .replace(/^In version 1\.4\.0, touch/,'Touch'));
+      assert.deepEqual(current,historical);
+    }
     const text=JSON.stringify(doc);
     for(const term of ['www.hkkfeta.com','DATA.GOV.HK',locale==='en'?'IP address':'IP 位址',locale==='en'?'four Home pins':'四個首頁置頂']) assert.ok(text.includes(term),term);
     assert.match(sections['online-services'].paragraphs.join(' '),locale==='en'?/without attaching device GPS coordinates or your list of favourites/:/不附送裝置 GPS 座標或收藏清單/);
@@ -101,17 +107,21 @@ test('App Store copy retains approved ASO, respects field limits and avoids hidd
   assert.equal(store.screenshots.length,5);
 });
 
-test('REL-01-FINAL approved dates preserve draft rejection and original publication history and preserve original publication history', () => {
-  assert.equal(content.publication.status, 'approved');
-  assert.equal(content.publication.effectiveOn, '2026-12-04');
-  assert.equal(content.publication.updatedOn, '2026-12-04');
-  assert.equal(content.publication.originalEffectiveOn, '2026-11-20');
-  assert.deepEqual(content.getPolicyPublication(), content.publication);
+test('Published v1.3 keeps its approved dates and a draft cannot use that approval', () => {
+  const options = { cwd: root, encoding: 'utf8' };
+  const { publication } = JSON.parse(execFileSync('git', ['show', 'v1.4.0:content/compliance.json'], options));
+  const publishedRelease = JSON.parse(execFileSync('git', ['show', 'v1.4.0:website/release.json'], options));
+  assert.equal(publication.status, 'approved');
+  assert.equal(publication.effectiveOn, '2026-12-04');
+  assert.equal(publication.updatedOn, '2026-12-04');
+  assert.equal(content.publication.originalEffectiveOn, publication.originalEffectiveOn);
+  assert.deepEqual(content.getPolicyPublication(publication), publication);
   const dir = mkdtempSync(join(tmpdir(), 'rel-final-approved-fixture-'));
-  // Synthetic approval only tests the release artifact. Source approval stays unchanged.
-  const fixturePolicy = { ...content, publication: { ...content.publication, status: 'approved' } };
-  assert.equal(content.getPolicyPublication({ ...content.publication, status: 'draft' }), null);
-  const fixtureRelease = { ...release, approvedPolicyVersion: '1.3', approvalReference: 'Local rendering fixture only' };
+  const fixturePolicy = { ...content, publication };
+  const draft = { ...fixturePolicy, publication: { ...publication, status: 'draft', effectiveOn: null, updatedOn: null } };
+  assert.equal(content.getPolicyPublication(draft.publication), null);
+  assert.ok(releaseIssues(publishedRelease, draft).some(issue => issue.startsWith('status')));
+  const fixtureRelease = { ...publishedRelease, approvalReference: 'Local rendering fixture only' };
   try {
     assert.deepEqual(releaseIssues(fixtureRelease, fixturePolicy), []);
     buildSite(dir, fixtureRelease, fixturePolicy);
@@ -126,7 +136,6 @@ test('REL-01-FINAL approved dates preserve draft rejection and original publicat
     }
     const invalid = { ...fixturePolicy, publication: { ...fixturePolicy.publication, originalEffectiveOn: '2026-12-03' } };
     assert.ok(releaseIssues(fixtureRelease, invalid).some(issue => issue.includes('actual Hong Kong launch date')));
-    assert.equal(content.publication.status, 'approved');
-    assert.equal(release.approvedPolicyVersion, '1.3');
+    assert.equal(publishedRelease.approvedPolicyVersion, '1.3');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -1,11 +1,11 @@
 {
-  "reviewedOn": "2026-12-04",
+  "reviewedOn": "2026-12-10",
   "publication": {
-    "version": "1.3",
-    "effectiveOn": "2026-12-04",
+    "version": "1.4",
+    "effectiveOn": "2026-12-10",
     "originalEffectiveOn": "2026-11-20",
     "status": "approved",
-    "updatedOn": "2026-12-04",
+    "updatedOn": "2026-12-10",
     "siteAndSupportPrivacy": {
       "zh-HK": "KongDaily 的公開網站由 Vercel 託管。瀏覽網站時，託管商可處理 IP 位址等連線資料，以傳送網頁、營運及保護服務。網站本身沒有帳戶、聯絡表格或分析追蹤程式。",
       "en": "KongDaily uses Vercel to host its public website. When you visit, the hosting provider may process connection information such as your IP address to serve pages and operate and protect the service. The site itself has no accounts, contact forms or analytics trackers."
@@ -25,7 +25,7 @@
   "locales": {
     "zh-HK": {
       "reviewStatus": "審閱版",
-      "reviewNotice": "私隱政策 v1.3 正文待批准。計劃於香港時間 2026 年 12 月 4 日公開並生效，部署完成後核對實際日期。",
+      "reviewNotice": "這是供審閱的副本。正式私隱政策以公開頁面所示的版本及日期為準。",
       "draftReviewDate": "審閱日期",
       "reviewDate": "更新日期",
       "effectiveDate": "生效日期",
@@ -90,14 +90,17 @@
           {
             "id": "scope",
             "title": "適用範圍",
-            "paragraphs": ["本說明涵蓋 KongDaily 的 iOS 版本、公開網站及支援電郵。KongDaily 由個人開發者 {operatorName} 以 Lenny Studio 品牌提供。查看公共交通、天氣、附近設施或精選地點，以及使用收藏，均毋須建立帳戶。"]
+            "paragraphs": [
+              "本說明涵蓋 KongDaily 的 iOS 版本、公開網站及支援電郵。KongDaily 由個人開發者 {operatorName} 以 Lenny Studio 品牌提供。查看公共交通、天氣、附近設施或精選地點，以及使用收藏，均毋須建立帳戶。",
+              "有關港鐵巴士、巴士服務分類及時間表、特別交通消息、提醒已讀紀錄及餐廳名錄的說明，適用於 App 1.5.0 及其後版本提供的相應功能。"
+            ]
           },
           {
             "id": "location",
             "title": "定位與權限",
             "paragraphs": [
-              "首次開啟需要定位的「附近生活設施」或「附近交通」時，如你尚未作出選擇，iOS 會要求前台定位授權。授權後，App 在使用相關功能時讀取位置，以尋找附近設施及巴士、港鐵、輕鐵、專線小巴站點及港九小輪碼頭、計算直線距離，以及在設施地圖標示位置。App 不會在背景定位或保存位置歷史。",
-              "你可在 iOS 設定管理定位授權及「精確位置」。拒絕授權或位置精度不足時，仍可手動選擇地標或搜尋地點。你也可在設施地圖選用地圖中心。iOS 定位服務及 Apple 地圖有各自的資料處理方式。"
+              "首次開啟需要定位的「附近生活設施」或「附近交通」時，如你尚未作出選擇，iOS 會要求前台定位授權。授權後，App 在使用相關功能時讀取位置，以尋找附近設施（包括餐廳）、巴士（包括港鐵巴士）、港鐵、輕鐵、專線小巴和電車站點，以及港九小輪碼頭。App 會計算直線距離，並可在設施地圖標示你的位置。App 不會在背景定位或保存位置歷史。",
+              "你可在 iOS 設定管理定位授權及「精確位置」。拒絕授權或位置精度不足時，仍可手動選擇地標或搜尋地點。你也可在設施地圖選用地圖中心。App 可在前台重新確認定位權限後，重用符合時效及精度要求的定位資料，並可短暫重用附近交通結果。篩選附近交通消息只使用已取得的參考位置，毋須另行定位。iOS 定位服務及 Apple 地圖有各自的資料處理方式。"
             ],
             "links": [
               { "label": "Apple 定位服務與私隱", "url": "https://www.apple.com/legal/privacy/data/zh-hk/location-services/" },
@@ -108,11 +111,12 @@
             "id": "local-data",
             "title": "本機儲存與搜尋",
             "paragraphs": [
-              "App 在裝置的 SQLite 資料庫保存巴士、港鐵、輕鐵、專線小巴、港九小輪及設施收藏、首頁交通置頂與排序、語言偏好、最多八筆巴士最近搜尋，以及官方巴士及天氣資料的快取。App 沒有帳戶或收藏同步服務。搜尋可比對本機資料。巴士目錄刷新不包含搜尋字詞。符合格式的專線小巴路線編號查詢會向運輸署發送編號和地區。",
-              "App 亦在裝置上保存已驗證港九小輪時間表的本地快取、資料獲取時間及核驗記錄。港鐵、輕鐵及渡輪收藏可記錄所選方向；1.3.0 的五種交通共用最多四個首頁置頂位置，並保存在本機。簡繁中文轉換在裝置上離線進行，不使用網上翻譯服務；線上地點搜尋仍依下述方式傳送查詢。",
+              "App 在裝置的 SQLite 資料庫保存巴士、港鐵、輕鐵、專線小巴、電車、港九小輪及設施收藏、首頁交通置頂與排序、語言偏好、最多八筆巴士最近搜尋，以及官方巴士及天氣資料的快取。App 沒有帳戶或收藏同步服務。搜尋可比對本機資料。巴士目錄刷新不包含搜尋字詞。符合格式的專線小巴路線編號查詢會向運輸署發送編號和地區。",
+              "App 亦在裝置上保存已驗證港九小輪時間表的本地快取、資料獲取時間及核驗記錄。港鐵、輕鐵及渡輪收藏可記錄所選方向。所有支援首頁置頂的公共交通共用最多四個首頁置頂位置，置頂與排序均保存在本機。簡繁中文轉換在裝置上離線進行，不使用網上翻譯服務；線上地點搜尋仍依下述方式傳送查詢。",
               "目前位置與附近搜尋結果可暫存在 App 記憶體。若你啟用了 iOS 備份，App 的本機資料可能隨裝置備份及還原。",
-              "由 1.4.0 起，附近交通亦支援電車。App 可在前台重新確認定位權限後，重用符合時效及精度要求的定位資料，並可短暫重用附近交通結果。這些位置及查詢結果保留在記憶體，App 不會另存位置歷史。",
-              "由 1.4.0 起，電車收藏與置頂同樣保存在本機，六種交通共用最多四個首頁置頂位置。全域搜尋在裝置上保存最多 30 筆最近使用的搜尋字詞及使用時間。重複搜尋會更新次序。搜尋記錄不會上傳或同步；使用線上查詢功能時，仍會按下述方式向相應服務發送查詢。"
+              "全域搜尋在裝置上保存最多 30 筆最近使用的搜尋字詞及使用時間。重複搜尋會更新次序。搜尋記錄不會上傳或同步；使用線上查詢功能時，仍會按下述方式向相應服務發送查詢。",
+              "港鐵巴士路線及站點、運輸署巴士服務分類及總站時間表，以及食物環境衞生署持牌食肆名錄與空間數據共享平台的餐廳座標，均隨 App 一併提供，可離線使用。持牌名錄不代表餐廳目前正在營業。餐廳名稱及地址搜尋、地圖篩選和距離計算均在裝置完成；餐廳收藏與其他設施收藏一同儲存在本機。App 不會將餐廳搜尋字詞、位置或收藏傳送給食環署或營運者。",
+              "天氣警告與特別交通消息的已讀紀錄分開儲存在裝置，包括消息識別資料、內容版本及查看時間。紀錄用於判斷是否在首頁再次提示，設有保存期限及容量上限。App 在讀取已讀紀錄時清理過期或超出上限的資料。已讀紀錄不會傳送給營運者或資料供應者。"
             ]
           },
           {
@@ -121,11 +125,13 @@
             "paragraphs": [
               "App 向九巴／龍運、城巴及嶼巴的官方服務查詢路線、站點及到站時間，向港鐵公司的資料服務查詢港鐵和輕鐵預報，並向運輸署查詢綠色專線小巴路線、站序及到站預報。交通請求按服務需要包含公開路線、方向、站點或停靠序號，以及小巴路線查詢的地區和編號。交通預報請求不附送裝置 GPS 座標或收藏清單。天氣查詢向香港天文台傳送資料類型和語言。",
               "渡輪航線、碼頭、計劃開航時間表及船舶預計抵達資料來自港九小輪有限公司透過 DATA.GOV.HK 公布的官方開放資料服務。App 向 www.hkkfeta.com 查詢相關資料；請求包含公開航線、方向或碼頭識別資料，不附送裝置 GPS 座標或收藏清單。計劃開航時間表可在裝置持久快取，並按有效期及使用需要重新獲取及核驗。船舶抵達預報與計劃開航時間分開處理，兩者均不代表可登船時間。",
-              "由 1.4.0 起，電車路線及站點使用運輸署開放資料。查閱支援的站點、路線內所選上車站或首頁置頂站牌時，App 會直接向 api.hktramways.com 查詢，傳送營辦商站牌編號及行車方向，不附送裝置 GPS 座標或收藏清單。相關畫面在前台可見時可以自動更新；離開畫面或 App 進入背景會停止自動更新。預報只短暫保存在 App 記憶體。",
-              "由 1.4.0 起，App 亦向香港天文台取得公開的紫外線及分區氣溫觀測，並按天氣功能需要在裝置快取資料。這些查詢不會傳送你的裝置位置。",
+              "電車路線及站點使用運輸署開放資料。查閱支援的站點、路線內所選上車站或首頁置頂站牌時，App 會直接向 api.hktramways.com 查詢，傳送營辦商站牌編號及行車方向，不附送裝置 GPS 座標或收藏清單。相關畫面在前台可見時可以自動更新；離開畫面或 App 進入背景會停止自動更新。預報只短暫保存在 App 記憶體。",
+              "App 亦向香港天文台取得公開的紫外線及分區氣溫觀測，並按天氣功能需要在裝置快取資料。這些查詢不會傳送你的裝置位置。",
+              "港鐵巴士到站預報由 App 直接向 DATA.GOV.HK 上的港鐵巴士官方服務查詢。請求資料為公開路線編號及語言；站點及行車方向在裝置上配對。預報只短暫保存在 App 記憶體。App 不會附送 GPS 座標、收藏清單或搜尋字詞。",
+              "App 直接向運輸署讀取公開的特別交通消息，並將回應短暫保存在 App 記憶體。相關畫面在前台可見時可更新；離開相關畫面或 App 進入背景後停止自動更新。附近消息篩選只在裝置上使用已取得的參考位置；請求不附送位置、搜尋字詞或已讀紀錄。",
               "服務供應者可接收 IP 位址等網絡連線資料，以及處理請求所需的查詢欄位。各交通或天氣服務的日誌及留存期以其各自安排為準。",
-              "在「附近」搜尋地點時，符合條件的文字會自動透過 HTTPS 送往地政總署地點搜尋服務，可能包括你輸入的地址。App 不會在該請求附送裝置 GPS 座標。服務端可接收 IP 位址等連線資訊，並可能按其適用政策處理查詢及連線資料。地政總署公開的 API 文件沒有說明查詢是否記入日誌或日誌會保留多久。",
-              "App 內地圖由 Apple MapKit 提供。Apple 的定位和地圖服務可依你的設定及其私隱政策處理位置及連線資料。你選擇開啟 Apple 地圖或 Google Maps 導航時，App 會交付選定目的地和步行模式。外部地圖或網站依其政策及權限處理資料。",
+              "當你主動使用「附近」的線上地標搜尋時，符合條件的文字會自動透過 HTTPS 送往地政總署地點搜尋服務，可能包括你輸入的地址。裝置上的餐廳名稱及地址搜尋不會使用這項線上服務。App 不會在地標搜尋請求附送裝置 GPS 座標。服務端可接收 IP 位址等連線資訊，並可能按其適用政策處理查詢及連線資料。地政總署公開的 API 文件沒有說明查詢是否記入日誌或日誌會保留多久。",
+              "App 內地圖由 Apple MapKit 提供。Apple 的定位和地圖服務可依你的設定及其私隱政策處理位置及連線資料。你選擇開啟 Apple 地圖或 Google Maps 導航時，App 會交付選定目的地和步行模式，包括你選擇的餐廳座標。外部地圖或網站依其政策及權限處理資料。",
               "如你主動發送支援或私隱查詢電郵，營運者會透過郵件服務接收你提供的姓名、電郵地址、問題描述及附件，以處理和回覆查詢。"
             ],
             "links": [
@@ -162,7 +168,7 @@
               "你可個別移除收藏或取消置頂，並在巴士頁清除最近搜尋。官方資料快取會按功能需要更新。刪除 App 可移除本機 App 資料；卸載 App 會保留文件和資料。",
               "iOS 備份須另從系統管理。第三方服務留存的資料依服務商適用政策及程序處理。",
               "一般支援電郵及相關附件於個案解決後最多保留 12 個月，適用法律要求保留更長時間者除外。你可透過下方的私隱電郵地址提出刪除要求。",
-              "在 1.4.0，你可以長按全域搜尋記錄移除單筆，或清除全部。記錄會保留於裝置，直至刪除、被較新的記錄取代或移除 App 資料。"
+              "你可以長按全域搜尋記錄移除單筆，或清除全部。記錄會保留於裝置，直至刪除、被較新的記錄取代或移除 App 資料。"
             ]
           },
           {
@@ -199,7 +205,7 @@
     },
     "en": {
       "reviewStatus": "Review draft",
-      "reviewNotice": "Privacy Policy v1.3 awaits approval of its text. Publication and effect are planned for December 4, 2026, Hong Kong time. The actual date will be verified after deployment.",
+      "reviewNotice": "This is a review copy. See the public Privacy Policy for the official version and dates.",
       "draftReviewDate": "Review date",
       "reviewDate": "Last updated",
       "effectiveDate": "Effective date",
@@ -264,14 +270,17 @@
           {
             "id": "scope",
             "title": "Scope",
-            "paragraphs": ["This notice covers KongDaily’s iOS app, public website and support email. KongDaily is provided by {operatorName}, an individual developer operating under the Lenny Studio brand. You can use public transport information, weather, Nearby, Explore and bookmarks without creating an account."]
+            "paragraphs": [
+              "This notice covers KongDaily’s iOS app, public website and support email. KongDaily is provided by {operatorName}, an individual developer operating under the Lenny Studio brand. You can use public transport information, weather, Nearby, Explore and bookmarks without creating an account.",
+              "The disclosures about MTR Bus, bus service classifications and timetables, Special Traffic News, alert read records and the restaurant directory apply to the corresponding features in app version 1.5.0 and later."
+            ]
           },
           {
             "id": "location",
             "title": "Location and permissions",
             "paragraphs": [
-              "When you first open a Nearby Facilities or Nearby Transport screen that needs your location, iOS asks for foreground location permission if you have not made a choice. If you allow access, the app uses your location while you use those features to find nearby facilities and bus, MTR, Light Rail and green minibus stops, and HKKF ferry piers, calculate straight-line distances and show your position on the facilities map. The app does not track your location in the background or keep a location history.",
-              "You can manage access and Precise Location in iOS Settings. If you deny access or your position is not accurate enough, you can still choose a landmark or search for a place. In Nearby Facilities you can also use the centre of the map. Apple’s Location Services and Apple Maps explain their own data handling."
+              "When you first open a Nearby Facilities or Nearby Transport screen that needs your location, iOS asks for foreground location permission if you have not made a choice. If you allow access, the app uses your location while you use those features to find nearby facilities, including restaurants, as well as bus stops including MTR Bus stops, MTR and Light Rail stations, green minibus and tram stops, and HKKF ferry piers. The app calculates straight-line distances and can show your position on the facilities map. It does not track your location in the background or keep a location history.",
+              "You can manage access and Precise Location in iOS Settings. If you deny access or your position is not accurate enough, you can still choose a landmark or search for a place. In Nearby Facilities you can also use the centre of the map. After rechecking location permission in the foreground, the app can reuse a recent, sufficiently accurate location and briefly reuse recent Nearby Transport results. Nearby traffic news filtering uses an existing reference location without requesting a new location. Apple’s Location Services and Apple Maps explain their own data handling."
             ],
             "links": [
               { "label": "Apple Location Services & Privacy", "url": "https://www.apple.com/legal/privacy/data/en/location-services/" },
@@ -282,11 +291,12 @@
             "id": "local-data",
             "title": "Local storage and search",
             "paragraphs": [
-              "The app uses on-device SQLite databases for bus, MTR, Light Rail, green minibus, HKKF and facility favourites, Home transport pins and their order, your language preference, up to eight recent bus searches, and cached public bus and weather data. The app has no account or favourite sync service. Search can match on-device data. A bus catalogue refresh does not include search text. For supported green minibus route-number searches, the app sends the route number and region to the Transport Department.",
-              "The app also stores a local cache of validated HKKF timetables, including acquisition and validation records, on your device. MTR, Light Rail and ferry favourites can retain your selected direction. In version 1.3.0 the five transport types share up to four Home pins stored locally. Simplified and Traditional Chinese conversion runs offline on your device without an online translation service; online place searches still send queries as described below.",
+              "The app uses on-device SQLite databases for bus, MTR, Light Rail, green minibus, tram, HKKF and facility favourites, Home transport pins and their order, your language preference, up to eight recent bus searches, and cached public bus and weather data. The app has no account or favourite sync service. Search can match on-device data. A bus catalogue refresh does not include search text. For supported green minibus route-number searches, the app sends the route number and region to the Transport Department.",
+              "The app also stores a local cache of validated HKKF timetables, including acquisition and validation records, on your device. MTR, Light Rail and ferry favourites can retain your selected direction. All public transport services that support Home pins share up to four Home pins. The pins and their order are stored on your device. Simplified and Traditional Chinese conversion runs offline on your device without an online translation service; online place searches still send queries as described below.",
               "Your current location and Nearby results may be kept temporarily in app memory. If you use iOS backups, local app data may be included in a device backup and restored later.",
-              "Starting in version 1.4.0, Nearby Transport also supports trams. After rechecking location permission in the foreground, the app can reuse a recent, sufficiently accurate location and briefly reuse recent Nearby Transport results. These locations and results are held in memory. The app does not create a separate location history.",
-              "Starting in version 1.4.0, tram favourites and pins are also stored on your device. Six transport types share up to four Home pins. Global search stores up to 30 recent search terms and their last-used times on your device. Repeating a search moves it to the top. The app does not upload or sync the history itself. Using an online search feature still sends queries to the relevant service as described below."
+              "Global search stores up to 30 recent search terms and their last-used times on your device. Repeating a search moves it to the top. The app does not upload or sync the history itself. Using an online search feature still sends queries to the relevant service as described below.",
+              "The app bundles MTR Bus routes and stops, bus service classifications and terminus timetables from the Transport Department, and a licensed restaurant directory from the Food and Environmental Hygiene Department with restaurant coordinates from the CSDI Portal. These are available offline. A licence entry does not indicate that a restaurant is open now. Restaurant name and address searches, map filtering and distance calculations run on your device. Restaurant favourites are stored alongside other facility favourites on the device. The app does not send restaurant search terms, your location or favourites to FEHD or the operator.",
+              "Read records for weather warnings and Special Traffic News are stored separately on your device. They include the alert identifier, content version and when it was viewed. The app uses these records to decide whether to show an alert again on Home. The records have retention and storage limits. When the app reads them, it removes expired records or records that exceed the limits. It does not send the records to the operator or data providers."
             ]
           },
           {
@@ -295,11 +305,13 @@
             "paragraphs": [
               "The app requests route, stop and arrival information from official KMB and Long Win, Citybus and New Lantao Bus services, MTR and Light Rail predictions from MTR Corporation’s data services, and green minibus routes, stops and predictions from the Transport Department. Depending on the service, requests may include public route, direction, stop or stop sequence identifiers, or the region and route number for green minibus lookups. The app does not attach device GPS coordinates or your list of favourites to transport prediction requests. Hong Kong Observatory weather requests include the data type and language.",
               "Ferry routes, piers, scheduled departure timetables and estimated vessel arrivals come from Hong Kong & Kowloon Ferry Limited (HKKF) through its official open data services listed on DATA.GOV.HK. The app requests this information from www.hkkfeta.com. Requests include public route, direction or pier identifiers, without attaching device GPS coordinates or your list of favourites. Departure timetables can persist in an on-device cache and be fetched and validated again according to freshness and use. Estimated vessel arrivals and scheduled departures are handled separately; neither represents a boarding time.",
-              "Starting in version 1.4.0, tram routes and stops use Transport Department open data. When you view a supported stop, a selected boarding stop on a route, or a pinned stop on Home, the app sends the operator’s stop code and travel direction directly to api.hktramways.com. It does not attach device GPS coordinates or your list of favourites. Predictions can refresh automatically while the relevant screen is visible in the foreground. Automatic refresh stops when you leave that screen or the app goes into the background. Predictions are cached briefly in app memory.",
-              "Starting in version 1.4.0, the app also retrieves public UV and regional temperature observations from the Hong Kong Observatory and caches them on your device as needed for weather features. These requests do not send your device location.",
+              "Tram routes and stops use Transport Department open data. When you view a supported stop, a selected boarding stop on a route, or a pinned stop on Home, the app sends the operator’s stop code and travel direction directly to api.hktramways.com. It does not attach device GPS coordinates or your list of favourites. Predictions can refresh automatically while the relevant screen is visible in the foreground. Automatic refresh stops when you leave that screen or the app goes into the background. Predictions are cached briefly in app memory.",
+              "The app also retrieves public UV and regional temperature observations from the Hong Kong Observatory and caches them on your device as needed for weather features. These requests do not send your device location.",
+              "The app requests MTR Bus predictions directly from the official MTR Bus service on DATA.GOV.HK. The request contains the public route number and language. The app matches the stop and direction on your device and holds the predictions briefly in app memory. It does not attach GPS coordinates, your list of favourites or search terms.",
+              "The app requests the public Special Traffic News feed directly from the Transport Department and holds the response briefly in app memory. The feed can refresh while a relevant screen is visible in the foreground. Automatic refresh stops when you leave those screens or the app goes into the background. Nearby filtering uses an existing reference location on your device. The request does not include your location, search terms or read records.",
               "Service providers can receive network connection information such as your IP address and the fields needed to answer a request. Each transport or weather provider handles its service logs and retention under its own arrangements.",
-              "In Nearby place search, eligible text is sent automatically over HTTPS to the Lands Department’s Location Search API. This may include an address you type. The app does not attach your device’s GPS coordinates to this request. The service can receive connection information such as an IP address and may handle the query and connection data under its applicable policies. The published API documentation does not say whether queries are logged or how long any logs are kept.",
-              "Apple MapKit supplies the maps in the app. Apple’s Location Services and Apple Maps may process location and connection data according to your settings and Apple’s privacy policies. If you open directions in Apple Maps or Google Maps, the app passes the chosen destination and walking mode. External map services and websites handle data under their own policies and permissions.",
+              "When you choose to use online landmark search in Nearby, eligible text is sent automatically over HTTPS to the Lands Department’s Location Search API. This may include an address you type. On-device restaurant name and address searches do not use this online service. The app does not attach your device’s GPS coordinates to landmark search requests. The service can receive connection information such as an IP address and may handle the query and connection data under its applicable policies. The published API documentation does not say whether queries are logged or how long any logs are kept.",
+              "Apple MapKit supplies the maps in the app. Apple’s Location Services and Apple Maps may process location and connection data according to your settings and Apple’s privacy policies. If you open directions in Apple Maps or Google Maps, the app passes the chosen destination and walking mode, including the coordinates of a restaurant you select. External map services and websites handle data under their own policies and permissions.",
               "If you choose to send a support or privacy email, the operator receives the name, email address, description of the issue and any attachments you provide through the mail service to handle and respond to your request."
             ],
             "links": [
@@ -336,7 +348,7 @@
               "You can remove bookmarks or pins individually and clear recent searches on the Bus page. The app refreshes cached public data as features need it. Deleting the app removes its local app data. Offloading the app keeps its documents and data.",
               "Manage iOS backups separately in system settings. External providers handle any data they retain under their applicable policies and procedures.",
               "The operator keeps ordinary support emails and related attachments for up to 12 months after the case is resolved, unless applicable law requires longer retention. You can request deletion using the privacy email address below.",
-              "In version 1.4.0, touch and hold a recent global search to remove it, or clear all recent searches. History stays on your device until you remove it, newer entries replace it, or the app’s data is deleted."
+              "Touch and hold a recent global search to remove it, or clear all recent searches. History stays on your device until you remove it, newer entries replace it, or the app’s data is deleted."
             ]
           },
           {

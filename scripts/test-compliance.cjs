@@ -287,7 +287,7 @@ async function checkWebsite() {
   assert.match(retention.en, /email provider manages its own backups, logs and retention arrangements.*cannot guarantee/);
   assert.match(JSON.stringify(content.locales['zh-HK'].privacy), /姓名、電郵地址、問題描述及附件/);
   assert.match(JSON.stringify(content.locales.en.privacy), /name, email address, description of the issue and any attachments/);
-  assert.match(JSON.stringify(content.locales['zh-HK'].privacy), /不會在該請求附送裝置 GPS 座標.*沒有說明查詢是否記入日誌或日誌會保留多久/);
+  assert.match(JSON.stringify(content.locales['zh-HK'].privacy), /不會在地標搜尋請求附送裝置 GPS 座標.*沒有說明查詢是否記入日誌或日誌會保留多久/);
   assert.match(JSON.stringify(content.locales.en.privacy), /does not attach your device’s GPS coordinates.*does not say whether queries are logged or how long any logs are kept/);
   for (const language of ['zh-HK', 'en']) {
     const sections = content.getPrivacyDocument(language, null).sections;
@@ -604,6 +604,34 @@ function checkActualSharedPolicy() {
       const view = elements(screen.type(screen.props));
       const html = readFileSync(join(directory, locale === 'en' ? 'en/privacy/index.html' : 'privacy/index.html'), 'utf8');
       const labels = content.locales[locale];
+      const { paragraphs: scope } = screen.props.sections.find(({ id }) => id === 'scope');
+      const { paragraphs: location } = screen.props.sections.find(({ id }) => id === 'location');
+      const { paragraphs: localData } = screen.props.sections.find(({ id }) => id === 'local-data');
+      const { paragraphs: onlineServices } = screen.props.sections.find(({ id }) => id === 'online-services');
+      assert.match(scope.join('\n'), locale === 'en' ? /app version 1\.5\.0 and later/ : /App 1\.5\.0 及其後版本/);
+      assert.match(location.join('\n'), locale === 'en' ? /restaurants.*MTR Bus stops.*tram stops/ : /餐廳.*港鐵巴士.*電車站點/);
+      assert.match(localData.join('\n'), locale === 'en'
+        ? /All public transport services that support Home pins share up to four Home pins/
+        : /所有支援首頁置頂的公共交通共用最多四個首頁置頂位置/);
+      assert.doesNotMatch(localData.join('\n'), /1\.[34]\.0|five transport types|Six transport types|五種交通|六種交通/);
+      assert.match(localData.join('\n'), locale === 'en'
+        ? /does not indicate that a restaurant is open now.*run on your device/
+        : /不代表餐廳目前正在營業.*均在裝置完成/);
+      assert.match(localData.join('\n'), locale === 'en'
+        ? /Read records for weather warnings and Special Traffic News are stored separately on your device/
+        : /天氣警告與特別交通消息的已讀紀錄分開儲存在裝置/);
+      assert.match(localData.join('\n'), locale === 'en'
+        ? /When the app reads them, it removes expired records or records that exceed the limits/
+        : /在讀取已讀紀錄時清理過期或超出上限的資料/);
+      assert.match(onlineServices.join('\n'), locale === 'en'
+        ? /When you choose to use online landmark search.*On-device restaurant name and address searches do not use this online service/
+        : /當你主動使用「附近」的線上地標搜尋.*裝置上的餐廳名稱及地址搜尋不會使用這項線上服務/);
+      assert.match(onlineServices.join('\n'), locale === 'en'
+        ? /official MTR Bus service on DATA\.GOV\.HK.*route number and language/
+        : /港鐵巴士官方服務.*路線編號及語言/);
+      assert.match(onlineServices.join('\n'), locale === 'en'
+        ? /Special Traffic News feed.*The request does not include your location, search terms or read records/
+        : /公開的特別交通消息.*請求不附送位置、搜尋字詞或已讀紀錄/);
       assert.equal(view.some(({ props }) => props.children === labels.reviewStatus), !publication);
       assert.equal(html.includes(`<strong>${labels.reviewStatus}</strong>`), !publication);
       const dates = publication
