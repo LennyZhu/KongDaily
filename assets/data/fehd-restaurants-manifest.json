@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "source": "fehd-restaurants",
+  "snapshotDate": "2026-12-08",
+  "spatialRevisionDate": "2026-12-07",
+  "fetchedAt": "2026-12-08T11:31:00+00:00",
+  "recordCount": 17259,
+  "coordinateCount": 17213,
+  "bytes": 17960960,
+  "sha256": "aee587c1284837cfdcb6add07028e7e8305e936590aed2c0a24a6f37e15665c3",
+  "datasetUrl": "https://data.gov.hk/tc-data/dataset/hk-fehd-fehdlmis-restaurant-licences",
+  "sourceUrls": {
+    "restaurants-en.xml": "https://www.fehd.gov.hk/english/licensing/license/text/LP_Restaurants_EN.XML",
+    "restaurants-tc.xml": "https://www.fehd.gov.hk/tc_chi/licensing/license/text/LP_Restaurants_TC.XML",
+    "restaurants.geojson": "https://portal.csdi.gov.hk/csdi-webpage/file-api?dataset_id=fehd_rcd_1630036390312_58893&format=geojson&layer_name=FEHD_RL",
+    "restaurant-count.json": "https://portal.csdi.gov.hk/server/rest/services/common/fehd_rcd_1630036390312_58893/FeatureServer/0/query?where=1%3D1&returnCountOnly=true&f=json",
+    "restaurant-ids.json": "https://portal.csdi.gov.hk/server/rest/services/common/fehd_rcd_1630036390312_58893/FeatureServer/0/query?where=1%3D1&returnIdsOnly=true&f=json",
+    "restaurant-sample.json": "https://portal.csdi.gov.hk/server/rest/services/common/fehd_rcd_1630036390312_58893/FeatureServer/0/query?where=OBJECTID%3D1&outFields=*&outSR=4326&f=json",
+    "restaurant-layer.json": "https://portal.csdi.gov.hk/server/rest/services/common/fehd_rcd_1630036390312_58893/FeatureServer/0?f=json",
+    "csdi-metadata.html": "https://portal.csdi.gov.hk/csdi-webpage/metadata/fehd_rcd_1630036390312_58893/html"
+  },
+  "sourceHashes": {
+    "restaurants-en.xml": "1665d0e36af39baaa99cda96e26703fc1f4a68b8aea0609380b75e632f8ceaa6",
+    "restaurants-tc.xml": "0dd725b99a58f165441f64561f8af19c8dd257c0395987a079b5ffe19cbb46b0",
+    "restaurants.geojson": "daa5f8b35ca465dc9b6eab9246137cae4b781d0b54d01cc130cf19b39d22f719",
+    "restaurant-count.json": "55013908a97ae292d80460cc3ec39be3efcd4154d2709a8d488cb8d0b893d60c",
+    "restaurant-ids.json": "731b8fa0763a574078bd07242fc1054b6cefdce98932d2747a147cd567d30e09",
+    "restaurant-sample.json": "198651c5f1b42b2fce7bfab7cea3f4887f4218983603de4e5fc6d5c37ef71d1f",
+    "restaurant-layer.json": "954f7ff2f22aaa733ec60f7f8e6bd1c8d7bbd085a0729a9cc33b6d396b15d827",
+    "csdi-metadata.html": "bf8e919f2e98c655ba28b07033ffabf89ca20cf432cca13ca7a6a5ec0f97ce50"
+  },
+  "typeCounts": {
+    "MR": 5,
+    "RL": 12588,
+    "RR": 4666
+  },
+  "typeLabels": {
+    "MR": {
+      "zh-HK": "水上食肆牌照",
+      "en": "Marine Restaurant Licence"
+    },
+    "RL": {
+      "zh-HK": "普通食肆牌照",
+      "en": "General Restaurant Licence"
+    },
+    "RR": {
+      "zh-HK": "小食食肆牌照",
+      "en": "Light Refreshment Restaurant Licence"
+    }
+  },
+  "audit": {
+    "withCoordinate": 17213,
+    "updatedTradeNameSameLicenceAndAddress": 130,
+    "missingSpatialLicence": 20,
+    "spatialAddressOrTypeConflict": 26,
+    "spatialRecords": 17258,
+    "spatialOnlyExcluded": 19,
+    "bilingualPairs": 17259,
+    "duplicateLicences": 0
+  },
+  "attribution": "Data © HKSAR Government, Food and Environmental Hygiene Department and CSDI Portal. Derived offline directory; not live opening status.",
+  "terms": [
+    "https://data.gov.hk/tc/terms-and-conditions",
+    "https://portal.csdi.gov.hk/csdi-webpage/doc/TNC"
+  ]
+}

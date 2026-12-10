@@ -2,6 +2,7 @@ import { getDatabase } from '@/database';
 import { resolveFacilityIdentity, resolveStableFacilityIdentity,
   type FacilityDisplayIdentity, type FacilityFavoriteIdentity, type FacilityIdentityResolution } from '@/facility-identity';
 import type { Facility, FacilityCategory } from '@/facilities';
+import { ensureRestaurants } from '@/restaurants';
 
 export type FacilityFavorite = FacilityFavoriteIdentity & {
   nameSnapshot: Facility['name'];
@@ -69,6 +70,10 @@ export async function listFacilityFavorites(): Promise<FacilityFavorite[]> {
   const rows = await database.getAllAsync<FavoriteRow>(
     `${selectFavorites} ORDER BY created_at DESC, source, stable_facility_id`,
   );
+  if (rows.some(row => row.source === 'fehd-restaurants')) {
+    // An unavailable restaurant asset must not hide any existing saved facilities.
+    await ensureRestaurants().catch(() => {});
+  }
   return rows.map(rowToFavorite);
 }
 

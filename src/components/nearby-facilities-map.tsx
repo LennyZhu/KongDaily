@@ -5,7 +5,8 @@ import MapView, { Marker, type Region } from 'react-native-maps';
 
 import { MapBoundary } from '@/components/map-boundary';
 import { AppText, Icon, type IconName } from '@/components/ui';
-import { facilityText, hitsFacilityMarker, petFacilityType, visibleFacilityMarkers, type FacilityCategory, type NearbyFacility } from '@/facilities';
+import { facilityText, hitsFacilityMarker, petFacilityType, visibleFacilityMarkers, type FacilityCategory, type FacilityMarker, type NearbyFacility } from '@/facilities';
+import { equivalentFacilityViewport, facilityInViewport } from '@/facility-browse';
 import { useLanguage } from '@/language';
 import type { Coordinates } from '@/nearby-bus-data';
 import type { NearbyLocationTrace } from '@/nearby-location-diagnostics';
@@ -16,19 +17,22 @@ export const facilityVisuals = {
   toilets: { icon: 'figure.dress.line.vertical.figure', color: colors.primary, surface: colors.tint },
   pets: { icon: 'pawprint', color: colors.primarySoft, surface: colors.tint },
   parks: { icon: 'tree', color: colors.primary, surface: colors.tint },
+  restaurants: { icon: 'fork.knife', color: colors.primary, surface: colors.tint },
 } satisfies Record<FacilityCategory, { icon: IconName; color: string; surface: string }>;
 
 export type NearbyFacilitiesMapHandle = { moveTo: (region: Region) => void };
 
-export function NearbyFacilitiesMap({ mapRef, initialRegion, devicePoint, placePin, items, selectedId, emptyMessage, areaPending,
+export function NearbyFacilitiesMap({ mapRef, initialRegion, devicePoint, placePin, items, clusters, selectedId, emptyMessage, areaPending, dataNotice,
   unresolvedContent, trace, deviceApproximate = false, locating, onLocate, onViewportChange, onCameraMove, onMapInteraction, onAreaBrowsed, onSearchArea, onSelect, onDismiss, onShowList }: {
   mapRef?: RefObject<NearbyFacilitiesMapHandle | null>;
   initialRegion: Region;
   devicePoint?: Coordinates;
   placePin?: { point: Coordinates; name: string };
   items: NearbyFacility[];
+  clusters?: Extract<FacilityMarker, { kind: 'cluster' }>[];
   selectedId?: string;
   emptyMessage: string;
+  dataNotice?: { message: string; retry?: () => void };
   areaPending?: boolean;
   unresolvedContent?: ReactNode;
   trace?: NearbyLocationTrace;
@@ -65,7 +69,10 @@ export function NearbyFacilitiesMap({ mapRef, initialRegion, devicePoint, placeP
   const observing = useRef(false);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [motion] = useState(() => createNearbyMapMotion(initialRegion));
-  const markers = useMemo(() => visibleFacilityMarkers(items, region, size, selectedId), [items, region, size, selectedId]);
+  const markers = useMemo(() => {
+    const visibleClusters = clusters?.filter(cluster => facilityInViewport(cluster.coordinate, region)) ?? [];
+    return [...visibleFacilityMarkers(items, region, size, selectedId, 100-visibleClusters.length), ...visibleClusters];
+  }, [items, clusters, region, size, selectedId]);
   const hasClusters = markers.some((marker) => marker.kind === 'cluster');
   const hasVisibleSelection = markers.some((marker) => marker.kind === 'facility' && marker.item.id === selectedId);
   const showSearchArea = onSearchArea && areaPending && !isMoving;
@@ -161,7 +168,7 @@ export function NearbyFacilitiesMap({ mapRef, initialRegion, devicePoint, placeP
     if (!change) return;
     onViewportChange?.(next);
     clearTimeout(settleTimer.current);
-    if (complete) setRegion(next);
+    if (complete) setRegion(previous => equivalentFacilityViewport(previous, next) ? previous : next);
     else setIsMoving(true);
     settleTimer.current = setTimeout(() => {
       clearSettling();
@@ -272,7 +279,7 @@ export function NearbyFacilitiesMap({ mapRef, initialRegion, devicePoint, placeP
         : !referenceAligned && status !== 'error' ? <View style={[styles.overlay, { backgroundColor: colors.surface }]}><ActivityIndicator color={colors.primary} /></View>
         : status === 'ready' ? (
         <>
-          {(showSearchArea || showPlace || hasClusters || !markers.length) && (
+          {(showSearchArea || showPlace || dataNotice || hasClusters || (!markers.length && !!emptyMessage)) && (
             <View pointerEvents="box-none" style={styles.markerNotice}>
               {showSearchArea && (
                 <Pressable accessibilityRole="button" accessibilityHint={labels.searchAreaHint} onPress={() => {
@@ -288,7 +295,16 @@ export function NearbyFacilitiesMap({ mapRef, initialRegion, devicePoint, placeP
                   <AppText variant="caption" tone="primary" style={styles.markerNoticeText}>{labels.showingNear(placePin.name)}</AppText>
                 </View>
               )}
-              {(hasClusters || !markers.length) && (
+              {dataNotice && (dataNotice.retry ? (
+                <Pressable accessibilityRole="button" onPress={dataNotice.retry} style={styles.action}>
+                  <AppText variant="caption" tone="error">{dataNotice.message}</AppText>
+                </Pressable>
+              ) : (
+                <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite" style={styles.markerNoticeText}>
+                  {dataNotice.message}
+                </AppText>
+              ))}
+              {!dataNotice && (hasClusters || (!markers.length && !!emptyMessage)) && (
                 <View pointerEvents="none">
                   <AppText variant="caption" tone="muted" style={styles.markerNoticeText}>
                     {hasClusters ? labels.zoomForFacilities : emptyMessage}

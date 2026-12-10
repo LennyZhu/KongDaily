@@ -17,6 +17,7 @@ import {
 import { searchResultDestination } from '@/global-search-navigation';
 import { useGmbSearch } from '@/gmb-query-hooks';
 import { useHkkfRoutes } from '@/hkkf-query-hooks';
+import { useRestaurantSearch } from '@/restaurant-hooks';
 import type { Messages } from '@/i18n';
 import { useLanguage } from '@/language';
 import { useGlobalSearchHistory } from '@/search-history-hooks';
@@ -58,6 +59,7 @@ export default function SearchScreen() {
   const searching = prepared.status === 'ready' && settledId !== draft.id;
   const canSearch = prepared.status === 'ready' && !searching;
   const canSearchNames = canSearch && prepared.terms.matchNames;
+  const restaurants = useRestaurantSearch(draft.text, canSearchNames && (category === 'all' || category === 'facility'));
   const needsCatalogue = canSearch && (category === 'all' || category === 'transport_route');
   const gmb = useGmbSearch(draft.text, needsCatalogue);
   const ferry = useHkkfRoutes(needsCatalogue);
@@ -85,9 +87,9 @@ export default function SearchScreen() {
   }, [busStops.status]);
 
   const result = useMemo(() => canSearch ? searchGlobal(draft.text, {
-    category, busStops, gmb: gmb.state, ferry: ferry.state, requestId: draft.id, additionalBusRoutes,
+    category, busStops, gmb: gmb.state, ferry: ferry.state, restaurants, requestId: draft.id, additionalBusRoutes,
     busCatalogue: catalogueRequested ? { feeds, failed, loading: catalogueLoading } : undefined,
-  }) : undefined, [canSearch, draft, category, busStops, gmb.state, ferry.state, catalogueRequested, feeds, failed, catalogueLoading, additionalBusRoutes]);
+  }) : undefined, [canSearch, draft, category, busStops, gmb.state, ferry.state, restaurants, catalogueRequested, feeds, failed, catalogueLoading, additionalBusRoutes]);
   const groups = result?.queryStatus === 'ready'
     ? result.groups.filter(({ kind }) => kind === 'transport_route' || canSearchNames) : [];
   const rows = resultRows(groups, category);
@@ -236,6 +238,7 @@ export default function SearchScreen() {
               onRemove={history.remove} onClear={history.clear} />}
             <GmbSearchNotice state={gmb.state} retry={gmb.retry} />
             <HkkfSearchNotice state={ferry.state} retry={ferry.retry} />
+            {restaurants.failed && <Feedback text={copy.nearby.restaurantFailed} retryLabel={copy.bus.retry} onRetry={restaurants.retry} />}
             {groups.map((group) => (
               <SourceNotice key={group.kind} group={group} labels={labels} retryLabel={copy.bus.retry}
                 catalogueLoading={catalogueLoading} retryCatalogue={retryCatalogue}

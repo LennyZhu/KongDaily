@@ -168,7 +168,7 @@ test('Bounded read metadata has retention and topic namespaces, without v16 sche
  const restart=createAlertReadStore('traffic',{clock:()=>at});await restart.hydrate();assert(restart.getState().marks[sample.key]);assert(!restart.getState().marks.warning);
  assert(!weather.getState().marks[sample.key]);
  assert.deepEqual(await db.getAllAsync("SELECT sql FROM sqlite_master ORDER BY name"),before);
- assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version,16);
+ assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 17);
  assert.equal((await db.getFirstAsync('SELECT payload FROM weather_cache WHERE api_type=?','warnsum')).payload,'{"weather":"untouched"}');
  const many=Object.fromEntries(Array.from({length:400},(_,i)=>['id'+i,{version:'v',readAt:at-i}]));assert.equal(Object.keys(pruneAlertReadMarks(many,at)).length,256);
  assert.deepEqual(pruneAlertReadMarks({old:{version:'v',readAt:at-31*86400000}},at),{});

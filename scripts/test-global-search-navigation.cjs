@@ -61,6 +61,7 @@ const react = {
   useRef: (current) => ({ current }),
   useEffect: (fn) => effects.push(fn),
   useImperativeHandle() {},
+  useSyncExternalStore: (_subscribe, snapshot) => snapshot(),
 };
 const nativeViews = Object.fromEntries(['FlatList', 'ScrollView', 'Pressable', 'View', 'ActivityIndicator']
   .map((name) => [name, name]));

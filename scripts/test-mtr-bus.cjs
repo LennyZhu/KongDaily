@@ -46,7 +46,7 @@ test('FB-08 original v15 schema upgrades in place with every old column, all fav
   const file=temp(t),h=harness({file,version15:true});t.after(h.close);seed(h.db);
   const before=snapshot(h.db),oldSchema=clean(h.db.prepare("SELECT sql FROM sqlite_master WHERE name='home_transport_pins'").get());
   await h.load('database').getDatabase();
-  assert.equal(h.db.prepare('PRAGMA user_version').get().user_version,16);
+  assert.equal(h.db.prepare('PRAGMA user_version').get().user_version, 17);
   const after=snapshot(h.db);
   for(const name of Object.keys(before)) assert.deepEqual(after[name].map(row=>Object.fromEntries(Object.keys(before[name][0]??row).map(k=>[k,row[k]]))),before[name],name);
   assert(h.db.prepare('SELECT * FROM bus_favorites').all().every(r=>r.mtr_reference_id===null&&r.mtr_line_ref===null));
@@ -71,14 +71,14 @@ for(const failAt of ['DROP TABLE nearby_bus_stops;','DROP TABLE bus_favorites;',
     assert.deepEqual(clean(raw.prepare('SELECT type,name,sql FROM sqlite_master ORDER BY name').all()),schema);
     assert.deepEqual(raw.prepare('PRAGMA foreign_key_check').all(),[]);raw.close();
     const retry=harness({file});t.after(retry.close);await retry.load('database').getDatabase();
-    assert.equal(retry.db.prepare('PRAGMA user_version').get().user_version,16);
+    assert.equal(retry.db.prepare('PRAGMA user_version').get().user_version, 17);
     assert.equal(retry.db.prepare('SELECT count(*) n FROM home_transport_pins').get().n,4);
   });
 }
 
 test('FB-08 fresh v16 enforces MTR identity, original foreign keys and the existing four-pin rules',async t=>{
   const h=harness();t.after(h.close);await h.load('database').getDatabase();
-  assert.equal(h.db.prepare('PRAGMA user_version').get().user_version,16);
+  assert.equal(h.db.prepare('PRAGMA user_version').get().user_version, 17);
   assert.deepEqual(h.db.prepare('PRAGMA foreign_key_check').all(),[]);
   assert.equal(h.db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
   assert.throws(()=>h.db.exec("INSERT INTO home_transport_pins(position,mode,bus_id) VALUES(1,'bus','missing')"),/Missing/);

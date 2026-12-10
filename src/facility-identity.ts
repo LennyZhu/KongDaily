@@ -6,6 +6,7 @@ import petGardens from '../assets/data/lcsd-pet-garden-identity-registry.json';
 
 import { facilityId, facilityText, nearbyFacilities, type Facility, type FacilityCategory } from '@/facilities';
 import { isNearHongKong } from '@/nearby-bus-data';
+import { findRestaurant } from '@/restaurants';
 
 export type FacilityDisplayIdentity = Pick<Facility, 'source' | 'officialId'>;
 export type FacilityFavoriteIdentity = { source: string; stableFacilityId: string };
@@ -30,6 +31,7 @@ function sameText(first: Facility['address'], second: Facility['address']) {
 }
 
 function matchesAnchor(facility: Facility, { anchor, category, source }: Registration) {
+  if (!facility.coordinate || !anchor.coordinate) return false;
   const { latitude, longitude } = facility.coordinate;
   const officialTypeMatches = source === 'lcsd-pet-gardens'
     ? facility.officialType === 'PET GARDEN' || facility.officialType === 'DOG GARDENS/PET GARDENS'
@@ -108,5 +110,12 @@ const registrations: Registration[] = [
 ];
 
 const resolver = createFacilityIdentityResolver(nearbyFacilities, registrations);
-export const resolveFacilityIdentity = resolver.resolveCurrent;
-export const resolveStableFacilityIdentity = resolver.resolveStable;
+export function resolveFacilityIdentity(current: FacilityDisplayIdentity): FacilityIdentityResolution {
+  if (current.source === 'fehd-restaurants') return resolveStableFacilityIdentity({ source: current.source, stableFacilityId: current.officialId });
+  return resolver.resolveCurrent(current);
+}
+export function resolveStableFacilityIdentity(identity: FacilityFavoriteIdentity): FacilityIdentityResolution {
+  if (identity.source !== 'fehd-restaurants') return resolver.resolveStable(identity);
+  const facility = findRestaurant(identity.stableFacilityId);
+  return facility ? { status: 'available', identity, facility } : { status: 'unavailable' };
+}

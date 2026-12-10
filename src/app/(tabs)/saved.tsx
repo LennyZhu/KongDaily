@@ -445,7 +445,9 @@ function SavedFacilities() {
               {facility && issue !== 'read' ? (
                 <Pressable accessibilityRole="button" accessibilityHint={labels.locateHint} disabled={pending}
                   style={({ pressed }) => [styles.facilityRow, pressed && styles.pressed]}
-                  onPress={() => router.navigate({
+                  onPress={() => router.navigate(facility.category === 'restaurants' ? {
+                    pathname: '/search/facility-map', params: { source: favorite.source, stableFacilityId: favorite.stableFacilityId },
+                  } : {
                     pathname: '/(tabs)/nearby',
                     params: {
                       view: 'map', category: facility.category,

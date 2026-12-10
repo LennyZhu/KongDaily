@@ -20,7 +20,7 @@ for (const locale of ['zh-HK', 'en']) {
     assert.deepEqual(map.devicePoint, point);
     assert.equal(map.initialRegion.latitude, point.latitude);
     assert.ok(map.items.length > 0);
-    const expected = h.load('facilities').indexNearbyFacilities(h.load('facilities').nearbyFacilities, 'all', point);
+    const expected = h.load('facilities').indexNearbyFacilities(h.load('facilities').nearbyFacilities, 'toilets', point);
     assert.deepEqual(map.items, expected);
     h.press(h.labels().nearby.list); await h.settle();
     const list = h.nodes().find(node => node.type === 'FlatList');

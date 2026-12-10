@@ -16,6 +16,7 @@ import { readBusStopsForSearch } from '@/nearby-bus-data';
 import { indexSearchFields, normalizeSearchText, rankSearchFields, searchQuery, warmSearchFields,
   type SearchFields, type SearchQuery, type SearchRank } from '@/search-normalization';
 import { tramFeatureEnabled } from '@/tram-feature';
+import type { RestaurantSearch } from '@/restaurants';
 import { readTramCatalogue, type TramRouteSearchResult, type TramStopSearchResult } from '@/tram-search';
 
 export const globalSearchKinds = ['transport_route', 'transport_stop', 'facility', 'explore_place'] as const;
@@ -84,6 +85,7 @@ export type GlobalBusStopsState =
   | { status: 'ready'; index: readonly IndexedResult<BusStopSearchResult>[] };
 
 export type GlobalSearchOptions = {
+  restaurants?: { data?: RestaurantSearch; loading: boolean; failed?: boolean };
   category?: GlobalSearchCategory;
   busCatalogue?: CatalogueState;
   busStops?: GlobalBusStopsState;
@@ -429,10 +431,20 @@ function facilityIndex() {
   return facilities;
 }
 
-export function searchFacilities(query: PreparedSearch, scope: SearchScope = 'category'): SearchGroup<FacilitySearchResult> {
+export function searchFacilities(query: PreparedSearch, scope: SearchScope = 'category', restaurants?: GlobalSearchOptions['restaurants']): SearchGroup<FacilitySearchResult> {
   const matches = query.status === 'ready' && query.terms.matchNames
     ? page(facilityIndex(), query.terms, limitFor('facility', scope)) : emptyPage();
-  return { kind: 'facility', status: 'ready', ...matches };
+  if (query.status !== 'ready' || !query.terms.matchNames || !restaurants) return { kind: 'facility', status: 'ready', ...matches };
+  const added = (restaurants.data?.facilities ?? []).map(facility => {
+    const identity = { source: facility.source, stableFacilityId: facility.officialId };
+    const typeLabel = { 'zh-HK': facilityType(facility, 'zh-HK', messages['zh-HK'].nearby), en: facilityType(facility, 'en', messages.en.nearby) };
+    return indexResult<FacilitySearchResult>({ kind: 'facility', key: `facility:${facilityFavoriteKey(identity)}`, identity, facility, typeLabel },
+      bilingual(facility.name), [...bilingual(facility.address), ...bilingual(facility.district)]);
+  });
+  const combined = page([...facilityIndex(), ...added], query.terms, limitFor('facility', scope));
+  const totalMatches = matches.totalMatches + (restaurants.data?.total ?? 0);
+  return { kind: 'facility', status: restaurants.loading ? 'loading' : restaurants.failed ? 'partial' : 'ready',
+    results: combined.results, totalMatches, hasMore: totalMatches > combined.results.length };
 }
 
 let places: IndexedResult<ExploreSearchResult>[] | undefined;
@@ -454,7 +466,7 @@ export function searchExplorePlaces(query: PreparedSearch, scope: SearchScope = 
 }
 
 export function searchGlobal(input: string, { category = 'all', busCatalogue, busStops, gmb, ferry, requestId, now,
-  additionalBusRoutes }: GlobalSearchOptions = {}) {
+  additionalBusRoutes, restaurants }: GlobalSearchOptions = {}) {
   const prepared = prepareGlobalSearchQuery(input);
   const query: PreparedSearch = category !== 'all' && category !== 'transport_route' && prepared.status === 'ready' && !prepared.terms.matchNames
     ? { status: 'too_short', text: prepared.text } : prepared;
@@ -464,7 +476,7 @@ export function searchGlobal(input: string, { category = 'all', busCatalogue, bu
   const searches: Record<GlobalSearchKind, () => GlobalSearchGroup> = {
     transport_route: () => transport.routes,
     transport_stop: () => transport.stops,
-    facility: () => searchFacilities(query, scope),
+    facility: () => searchFacilities(query, scope, restaurants),
     explore_place: () => searchExplorePlaces(query, scope),
   };
   const kinds = category === 'all' ? globalSearchKinds : [category];

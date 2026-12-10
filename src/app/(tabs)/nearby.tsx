@@ -12,17 +12,19 @@ import { TabSwipeRegion } from '@/components/tab-swipe';
 import { AppText, Icon } from '@/components/ui';
 import { loadFacilityFavorites } from '@/facility-favorite-hooks';
 import { resolveStableFacilityIdentity } from '@/facility-identity';
-import { facilityCategories, facilityFilter, facilityId, facilityText, facilityTextUsesFallback, facilityType, indexNearbyFacilities, nearbyFacilities, nearbyFacilitySources, petFacilityType,
-  type FacilityFilter, type NearbyFacility } from '@/facilities';
+import { facilityCategories, nearbyFacilityCategory, facilityId, facilitySelection, facilityText, facilityTextUsesFallback, facilityType, indexNearbyFacilities, isLocatedFacility, nearbyFacilities, nearbyFacilitySources, petFacilityType,
+  type FacilityFilter, type FacilitySelection, type NearbyFacility } from '@/facilities';
 import type { Messages } from '@/i18n';
 import { useLanguage } from '@/language';
-import { isNearHongKong, type Coordinates } from '@/nearby-bus-data';
+import { distanceBetween, isNearHongKong, type Coordinates } from '@/nearby-bus-data';
 import { nearbyBusLandmarks } from '@/nearby-bus-landmarks';
 import { locateNearbyBusStops, resetNearbyLocationAuthorization, type NearbyLocationIssue } from '@/nearby-bus-location';
 import { nearbyLocationTrace } from '@/nearby-location-diagnostics';
 import { regionAroundFacility } from '@/nearby-map-motion';
 import type { NearbySearchResult } from '@/nearby-place-search';
 import { colors, floatingTab, homeLayout, radius, space, touchTarget } from '@/theme';
+import { restaurantSource } from '@/restaurants';
+import { useRestaurantCatalogue, useRestaurantList, useRestaurantMap } from '@/restaurant-hooks';
 
 type SearchCenter = (NearbySearchResult & { point: Coordinates }) | { kind: 'default' | 'device' | 'map'; point: Coordinates; approximate?: boolean };
 type NearbyParams = {
@@ -33,7 +35,6 @@ type NearbyParams = {
   savedFacilityRequest?: string;
 };
 const defaultCenter = { kind: 'default', point: nearbyBusLandmarks.central } satisfies SearchCenter;
-const categories = ['all', ...facilityCategories] as const;
 const modes = [{ key: 'map', icon: 'map' }, { key: 'list', icon: 'list.bullet' }] as const;
 
 export default function NearbyScreen() {
@@ -45,12 +46,13 @@ export default function NearbyScreen() {
   const { height } = useWindowDimensions();
   const { bottom } = useSafeAreaInsets();
   const params = useLocalSearchParams<NearbyParams>();
-  const category = facilityFilter(params.category);
+  const category = nearbyFacilityCategory(params.category);
+  const [active, setActive] = useState(navigation.isFocused());
   const mode = params.view === 'list' ? 'list' : 'map';
   const [committedSearchCenter, setCommittedSearchCenter] = useState<SearchCenter>(defaultCenter);
   const [deviceLocation, setDeviceLocation] = useState<Coordinates>();
   const [areaPending, setAreaPending] = useState(false);
-  const [selectedFacilityKey, setSelectedFacilityKey] = useState<string>();
+  const [selection, setSelection] = useState<FacilitySelection>();
   const [picking, setPicking] = useState(false);
   const [locating, setLocating] = useState(true);
   const [slowLocation, setSlowLocation] = useState(false);
@@ -61,6 +63,9 @@ export default function NearbyScreen() {
   const [listRevision, setListRevision] = useState(0);
   const locationRequest = useRef<{ controller: AbortController; manual: boolean; fromSearch: boolean } | null>(null);
   const locationActive = useRef(false);
+  const authorizedRef = useRef(false);
+  const locatedAt = useRef(0);
+  authorizedRef.current = currentAuthorized;
   const centerRef = useRef<SearchCenter>(defaultCenter);
   const mapBrowsed = useRef(false);
   const trace = useRef(nearbyLocationTrace('facilities'));
@@ -71,24 +76,39 @@ export default function NearbyScreen() {
   const currentOffsets = listOffsets.current;
 
   const { point } = committedSearchCenter;
+  const centerConfirmed = committedSearchCenter.kind !== 'default' && (committedSearchCenter.kind !== 'device' || currentAuthorized);
+  const selected = selection?.item.facility.category === category ? selection.item : undefined;
+  const restaurantMapSelected = category === 'restaurants' && mode === 'map' && centerConfirmed;
+  const catalogue = useRestaurantCatalogue(restaurantMapSelected && active);
+  const restaurantMap = useRestaurantMap(visibleRegion.current, point,
+    restaurantMapSelected && active && catalogue.status === 'ready',
+    category === 'restaurants' ? selected?.facility.officialId : undefined);
+  const restaurantList = useRestaurantList(point, category === 'restaurants' && mode === 'list' && centerConfirmed && active);
   const centerName = committedSearchCenter.kind === 'landmark' ? copy.nearbyBus.landmarks[committedSearchCenter.landmark]
     : committedSearchCenter.kind === 'place' ? facilityText(committedSearchCenter.place.name, locale)
     : committedSearchCenter.kind === 'facility' ? facilityText(committedSearchCenter.facility.name, locale)
     : committedSearchCenter.kind === 'device' ? (committedSearchCenter.approximate ? copy.location.approximate : copy.nearbyBus.currentLocation)
     : committedSearchCenter.kind === 'map' ? labels.mapCenter : copy.nearbyBus.landmarks.central;
-  const centerConfirmed = committedSearchCenter.kind !== 'default' && (committedSearchCenter.kind !== 'device' || currentAuthorized);
   const placePin = committedSearchCenter.kind === 'landmark' || committedSearchCenter.kind === 'place'
     ? { point, name: centerName } : undefined;
   const items = useMemo(() => {
     if (!centerConfirmed) return [];
+    if (category === 'restaurants') return mode === 'map' ? restaurantMap.data?.items ?? [] : restaurantList.items;
     const start = Date.now();
     const result = indexNearbyFacilities(nearbyFacilities, category, point);
     trace.current.mark('facilities', { durationMs: Date.now() - start, count: result.length });
     return result;
-  }, [category, centerConfirmed, point]);
+  }, [category, centerConfirmed, point, mode, restaurantMap.data, restaurantList.items]);
 
 
-  const selected = items.find(({ id }) => id === selectedFacilityKey);
+  const restaurantRequest = mode === 'map' ? restaurantMap : restaurantList;
+  const restaurantPending = category === 'restaurants' && centerConfirmed && restaurantRequest.pending;
+  const restaurantFailed = category === 'restaurants' && restaurantRequest.failed;
+  const queryMessage = restaurantPending ? labels.restaurantLoading : restaurantFailed ? labels.restaurantFailed : undefined;
+  const mapDataNotice = !restaurantMapSelected ? undefined : catalogue.status === 'error'
+    ? { message: labels.restaurantFailed, retry: catalogue.retry }
+    : catalogue.status !== 'ready' ? { message: labels.restaurantLoading }
+      : restaurantMap.failed ? { message: labels.restaurantFailed, retry: restaurantMap.retry } : undefined;
 
   const cancelLocation = useCallback(() => {
     if (!locationRequest.current) return;
@@ -97,12 +117,16 @@ export default function NearbyScreen() {
     setLocating(false);
   }, []);
 
-  const recordViewport = useCallback((region: Region) => { visibleRegion.current = region; }, []);
+  const recordViewport = useCallback((region: Region) => {
+    visibleRegion.current = region;
+    restaurantMap.move(region);
+  }, [restaurantMap.move]);
 
   const recordCameraMove = useCallback((region: Region) => {
-    recordViewport(region);
+    visibleRegion.current = region;
+    restaurantMap.move(region, true);
     setAreaPending(false);
-  }, [recordViewport]);
+  }, [restaurantMap.move]);
 
   const moveCamera = useCallback((target: Coordinates) => {
     const region = regionAroundFacility(target);
@@ -145,6 +169,7 @@ export default function NearbyScreen() {
     setLocating(false);
     if (result.kind === 'position') {
       setCurrentAuthorized(true);
+      locatedAt.current = Date.now();
       setDeviceLocation(result.point);
       setDeviceApproximate(result.approximate);
       confirmCenter({ kind: 'device', point: result.point, approximate: result.approximate });
@@ -166,14 +191,15 @@ export default function NearbyScreen() {
     const resolved = typeof latest.savedFacilitySource === 'string' && typeof latest.savedFacilityId === 'string'
       ? resolveStableFacilityIdentity({ source: latest.savedFacilitySource, stableFacilityId: latest.savedFacilityId }) : undefined;
     const params: NearbyParams = { savedFacilityRequest: undefined, savedFacilitySource: undefined, savedFacilityId: undefined };
-    if (resolved?.status === 'available' && isNearHongKong(resolved.facility.coordinate)) {
+    if (resolved?.status === 'available' && isLocatedFacility(resolved.facility)) {
       cancelLocation();
       if (centerRef.current.kind === 'default') confirmCenter({ kind: 'facility', facility: resolved.facility, point: resolved.facility.coordinate });
       else if (centerRef.current.kind === 'device') confirmCenter({ kind: 'map', point: centerRef.current.point });
+      setSelection(facilitySelection({ id: facilityId(resolved.facility), facility: resolved.facility,
+        distance: distanceBetween(centerRef.current.point, resolved.facility.coordinate) }));
       mapBrowsed.current = true;
       setPicking(false);
       setLocationIssue(undefined);
-      setSelectedFacilityKey(facilityId(resolved.facility));
       moveCamera(resolved.facility.coordinate);
       params.view = 'map';
       params.category = resolved.facility.category;
@@ -186,22 +212,26 @@ export default function NearbyScreen() {
   }, [focusSavedFacility, navigation, params.savedFacilityRequest]);
 
   useFocusEffect(useCallback(() => {
+    setActive(true);
     focusSavedFacility();
     void loadFacilityFavorites();
     function locateInitially() {
       locationActive.current = true;
       if (locationRequest.current || !['default', 'device'].includes(centerRef.current.kind)) return;
+      if (authorizedRef.current && Date.now()-locatedAt.current < 300_000) return;
       void requestLocation(false);
     }
     if (AppState.currentState === 'active' || AppState.currentState == null) locateInitially();
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'background') {
+        setActive(false);
         locationActive.current = false;
         resetNearbyLocationAuthorization();
         setCurrentAuthorized(false);
         setDeviceLocation(undefined);
         cancelLocation();
       } else if (state === 'active') {
+        setActive(true);
         locateInitially();
         void loadFacilityFavorites();
       }
@@ -209,12 +239,16 @@ export default function NearbyScreen() {
     return () => {
       subscription.remove();
       locationActive.current = false;
+      setActive(false);
       cancelLocation();
-      setCurrentAuthorized(false);
-      setDeviceLocation(undefined);
+      // Leaving the tab starts a new category entry; a pushed detail leaves this tab active.
+      const state = navigation.getState();
+      if (state?.routes[state.index]?.key !== routeKey) {
+        navigation.dispatch({ type: 'SET_PARAMS', source: routeKey, payload: { params: { category: 'toilets' } } });
+      }
       setPicking(false);
     };
-  }, [cancelLocation, focusSavedFacility, requestLocation]));
+  }, [cancelLocation, focusSavedFacility, requestLocation, navigation, routeKey]));
 
   useEffect(() => {
     if (!locating || locationCycle === 0) { setSlowLocation(false); return; }
@@ -235,9 +269,14 @@ export default function NearbyScreen() {
   }
 
   function chooseResult(result: NearbySearchResult) {
+    if (result.kind === 'facility' && !isLocatedFacility(result.facility)) {
+      setPicking(false);
+      router.push({ pathname: '/search/facility-map', params: { source: result.facility.source, stableFacilityId: result.facility.officialId } });
+      return;
+    }
     const point = result.kind === 'facility' ? result.facility.coordinate
       : result.kind === 'place' ? result.place.point : nearbyBusLandmarks[result.landmark];
-    if (!isNearHongKong(point)) {
+    if (!point || !isNearHongKong(point)) {
       Alert.alert(labels.outsideSearchArea);
       return;
     }
@@ -245,10 +284,12 @@ export default function NearbyScreen() {
     setPicking(false);
     mapBrowsed.current = true;
     if (result.kind === 'facility') {
-      if (category !== 'all' && category !== result.facility.category) router.setParams({ category: result.facility.category });
-      setSelectedFacilityKey(facilityId(result.facility));
+      if (category !== result.facility.category) router.setParams({ category: result.facility.category });
+      if (isLocatedFacility(result.facility)) setSelection(facilitySelection({
+        id: facilityId(result.facility), facility: result.facility, distance: 0,
+      }, items));
     } else {
-      setSelectedFacilityKey(undefined);
+      setSelection(undefined);
     }
     confirmCenter({ ...result, point });
     moveCamera(point);
@@ -266,9 +307,14 @@ export default function NearbyScreen() {
     setAreaPending(false);
   }
 
-  function selectFacility(id?: string) {
+  function selectFacility(item: NearbyFacility) {
     cancelLocation();
-    setSelectedFacilityKey(id);
+    setSelection(current => current?.item.id === item.id ? current : facilitySelection(item, [...(current?.site ?? []), ...items]));
+  }
+
+  function closeFacility() {
+    cancelLocation();
+    setSelection(undefined);
   }
 
   return (
@@ -298,15 +344,15 @@ export default function NearbyScreen() {
           </View>
         )}
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-          {categories.map((key) => {
+        <ScrollView horizontal accessibilityRole="tablist" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+          {facilityCategories.map((key) => {
             const active = category === key;
-            const icon = key === 'all' ? undefined : facilityVisuals[key].icon;
+            const icon = facilityVisuals[key].icon;
             return (
-              <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: active }}
+              <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: active }}
                 onPress={() => {
                   if (key !== category) {
-                    if (selected && key !== 'all' && selected.facility.category !== key) setSelectedFacilityKey(undefined);
+                    setSelection(undefined);
                     router.setParams({ category: key });
                   }
                 }}
@@ -317,6 +363,7 @@ export default function NearbyScreen() {
             );
           })}
         </ScrollView>
+        {category === 'restaurants' && <AppText variant="caption" tone="muted" style={styles.directoryNote}>{labels.restaurantNotice}</AppText>}
       </ScrollView>
 
       <View style={styles.modeSwitch} accessibilityRole="tablist">
@@ -337,19 +384,23 @@ export default function NearbyScreen() {
       </View>
 
       <View style={styles.body}>
+        {mode === 'list' && restaurantFailed && <Pressable accessibilityRole="button" onPress={restaurantRequest.retry} style={styles.queryStatus}><AppText tone="error">{labels.restaurantFailed}</AppText></Pressable>}
         {centerConfirmed && committedSearchCenter.kind === 'device' && committedSearchCenter.approximate &&
           <AppText variant="caption" tone="muted">{copy.location.approximateDistances}</AppText>}
         {mode === 'map' ? (
           <NearbyFacilitiesMap mapRef={mapRef} initialRegion={visibleRegion.current} items={items}
+            clusters={category === 'restaurants' ? restaurantMap.data?.clusters : undefined}
             devicePoint={deviceLocation} deviceApproximate={deviceApproximate} placePin={placePin} selectedId={selected?.id} areaPending={areaPending}
             unresolvedContent={!centerConfirmed ? <NearbyLocationFeedback locating={locating} slow={slowLocation} issue={locationIssue}
               onRetry={() => void requestLocation(true)} onChoose={() => setPicking(true)}
               onSettings={() => void Linking.openSettings().catch(() => Alert.alert(copy.nearbyBus.issues.blocked))} /> : undefined}
             trace={trace.current} locating={locating} onLocate={() => void requestLocation(true)}
-            emptyMessage={items.length ? labels.noFacilitiesInView : facilityEmptyMessage(category, labels)}
+            dataNotice={mapDataNotice}
+            emptyMessage={restaurantMapSelected && restaurantMap.pending ? ''
+              : items.length ? labels.noFacilitiesInView : facilityEmptyMessage(category, labels)}
             onViewportChange={recordViewport} onCameraMove={recordCameraMove} onMapInteraction={() => { mapBrowsed.current = true; cancelLocation(); }}
             onAreaBrowsed={() => setAreaPending(true)} onSearchArea={searchThisArea}
-            onSelect={({ id }) => selectFacility(id)} onDismiss={() => selectFacility()}
+            onSelect={selectFacility} onDismiss={closeFacility}
             onShowList={() => {
               router.setParams({ view: 'list' });
             }} />
@@ -358,12 +409,14 @@ export default function NearbyScreen() {
           onSettings={() => void Linking.openSettings().catch(() => Alert.alert(copy.nearbyBus.issues.blocked))} /> : (
           <TabSwipeRegion enabled={!picking} style={styles.listSwipeRegion}>
             <NearbyFacilitiesList key={`${category}:${listRevision}`} items={items} category={category} selectedId={selected?.id}
+              queryMessage={queryMessage}
+              onLoadMore={category === 'restaurants' ? restaurantList.loadMore : undefined}
+              hasMore={category === 'restaurants' && restaurantList.hasMore} loadingMore={restaurantPending}
               initialOffset={currentOffsets[category] ?? 0} centerName={centerName}
               onScroll={(offset) => { currentOffsets[category] = offset; }}
               onSelect={(item) => {
-                cancelLocation();
-                setSelectedFacilityKey((current) => current === item.id ? undefined : item.id);
-                if (selected?.id !== item.id) moveCamera(item.facility.coordinate);
+                if (selected?.id === item.id) closeFacility();
+                else { selectFacility(item); moveCamera(item.facility.coordinate); }
               }} />
           </TabSwipeRegion>
         )}
@@ -372,13 +425,17 @@ export default function NearbyScreen() {
           <AppText variant="caption" tone="muted" style={styles.areaStatus}>{labels.browsingMap}</AppText>
         )}
 
-        {mode === 'map' && selected && (
-          <FacilitySelectionCard selected={selected} items={items} distance={selected.distance}
-            onSelect={selectFacility} onClose={() => selectFacility()} />
+        {mode === 'map' && centerConfirmed && selected && selection && (
+          <FacilitySelectionCard selected={selected} items={category === 'restaurants' ? selection.site : items}
+            distance={distanceBetween(point, selected.facility.coordinate)}
+            onSelect={id => {
+              const item = selection?.site.find(candidate => candidate.id === id) ?? items.find(candidate => candidate.id === id);
+              if (item) selectFacility(item);
+            }} onClose={closeFacility} />
         )}
       </View>
 
-      {picking && <NearbySearchSheet onChoose={chooseResult} onClose={closeSearch} onEdit={editSearch}
+      {picking && <NearbySearchSheet category={category} onChoose={chooseResult} onClose={closeSearch} onEdit={editSearch}
         onLocate={() => void requestLocation(true, true)} locating={locating} locationIssue={locationIssue} />}
     </SafeAreaView>
   );
@@ -401,15 +458,20 @@ function facilityEmptyMessage(category: FacilityFilter, labels: Messages['nearby
   if (category === 'toilets') return labels.noToilets;
   if (category === 'parks') return labels.noParks;
   if (category === 'pets') return labels.noPetParks;
+  if (category === 'restaurants') return labels.noRestaurants;
   return nearbyFacilities.length ? labels.noMatches : labels.empty;
 }
 
-function NearbyFacilitiesList({ items, category, selectedId, initialOffset, centerName, onScroll, onSelect }: {
+function NearbyFacilitiesList({ items, category, selectedId, initialOffset, centerName, queryMessage, onLoadMore, hasMore, loadingMore, onScroll, onSelect }: {
   items: NearbyFacility[];
   category: FacilityFilter;
   selectedId?: string;
   initialOffset: number;
   centerName: string;
+  queryMessage?: string;
+  onLoadMore?: () => void;
+  hasMore?: boolean;
+  loadingMore?: boolean;
   onScroll: (offset: number) => void;
   onSelect: (item: NearbyFacility) => void;
 }) {
@@ -420,6 +482,8 @@ function NearbyFacilitiesList({ items, category, selectedId, initialOffset, cent
 
   return (
     <FlatList data={items} extraData={selectedId} keyExtractor={({ id }) => id} contentOffset={contentOffset}
+      initialNumToRender={10} maxToRenderPerBatch={10} windowSize={5}
+      onEndReached={hasMore && !loadingMore ? onLoadMore : undefined} onEndReachedThreshold={0.5}
       scrollEventThrottle={32} onScroll={({ nativeEvent }) => onScroll(nativeEvent.contentOffset.y)}
       contentContainerStyle={items.length ? styles.list : styles.emptyList}
       ListHeaderComponent={(
@@ -431,10 +495,15 @@ function NearbyFacilitiesList({ items, category, selectedId, initialOffset, cent
       ListEmptyComponent={(
         <View style={styles.empty}>
           <View style={[styles.emptyIcon, { backgroundColor: visual.surface }]}><Icon name={visual.icon} color={visual.color} size={28} /></View>
-          <AppText variant="homeHeading" accessibilityRole="header" style={styles.centered}>{facilityEmptyMessage(category, labels)}</AppText>
+          <AppText variant="homeHeading" accessibilityRole="header" style={styles.centered}>{queryMessage ?? facilityEmptyMessage(category, labels)}</AppText>
           <AppText variant="detail" tone="muted" style={styles.centered}>{labels.emptyDetail}</AppText>
         </View>
       )}
+      ListFooterComponent={hasMore && onLoadMore ? <Pressable accessibilityRole="button" disabled={loadingMore}
+        accessibilityState={{ busy: loadingMore }} onPress={onLoadMore} style={styles.queryStatus}>
+        {loadingMore && <ActivityIndicator size="small" color={colors.primary} />}
+        <AppText variant="detail" tone="primary">{loadingMore ? labels.restaurantLoading : labels.restaurantMore}</AppText>
+      </Pressable> : undefined}
       renderItem={({ item }) => <FacilityListRow item={item} expanded={item.id === selectedId} onPress={() => onSelect(item)} />}
     />
   );
@@ -459,7 +528,8 @@ function FacilitySourceInfo() {
       return lines.join('\n');
     });
     const details = [
-      ...datasets, labels.inclusivePetParkRules, labels.sourceNote, labels.navigation.coordinateNote,
+      ...datasets, `${labels.source('FEHD / CSDI Portal')}\n${labels.snapshotDate(restaurantSource.snapshotDate)}\n${labels.restaurantNotice}`,
+      labels.inclusivePetParkRules, labels.sourceNote, labels.navigation.coordinateNote,
       labels.navigation.parkCoordinateNote, labels.navigation.petGardenCoordinateNote, labels.csdiCredit,
       labels.placeSearch.credit,
     ];
@@ -469,6 +539,7 @@ function FacilitySourceInfo() {
       });
     }
     Alert.alert(labels.sourceInformation, details.join('\n\n'), [
+      { text: labels.openOfficialSource(labels.categories.restaurants), onPress: () => openSource(restaurantSource.datasetUrl) },
       ...nearbyFacilitySources.map(({ source, sourceUrl }) => ({
         text: source === 'lcsd-pet-gardens' ? labels.openPetGardenSource
           : source === 'lcsd-inclusive-pet-parks' ? labels.openInclusivePetParkSource
@@ -499,14 +570,16 @@ function FacilityListRow({ item: { facility, distance }, expanded, onPress }: {
   const isAfcd = facility.source === 'afcd';
   const isPark = facility.category === 'parks';
   const isPetGarden = facility.category === 'pets';
-  const source = facility.source === 'fehd' ? labels.fehdShort
+  const restaurant = facility.category === 'restaurants';
+  const distanceLabel = facility.coordinate ? facilityDistance(distance, copy.nearbyBus) : undefined;
+  const source = restaurant ? undefined : facility.source === 'fehd' ? labels.fehdShort
     : isAfcd || isPark || isPetGarden ? undefined : facility.sourceName ? facilityText(facility.sourceName, locale) : facility.source;
   const usesFallback = [facility.name, facility.area ?? facility.district, facility.address]
     .some((field) => facilityTextUsesFallback(field, locale));
   const type = facilityType(facility, locale, labels);
   const showSpecialType = !expanded && facility.category === 'toilets' && facility.officialType !== 'toilet' && facility.typeName;
   const compactType = isAfcd ? labels.countryParkToilet : (isPark || showSpecialType) && type;
-  const caption = [!expanded && compactType, !expanded && source, labels.straightLineDistance, usesFallback && labels.originalLanguageShort]
+  const caption = [!expanded && compactType, !expanded && source, !restaurant && labels.straightLineDistance, usesFallback && labels.originalLanguageShort]
     .filter(Boolean).join(' · ');
 
   return (
@@ -520,19 +593,22 @@ function FacilityListRow({ item: { facility, distance }, expanded, onPress }: {
           <View style={styles.listNameLine}>
             <AppText variant="homeCardTitle" style={styles.listName}>{facilityText(facility.name, locale)}</AppText>
             <View style={styles.listDistance}>
-              <AppText variant="caption" tone="primary" style={styles.shrink}>{facilityDistance(distance, copy.nearbyBus)}</AppText>
+              {distanceLabel && <AppText variant="caption" tone="primary" style={styles.shrink}
+                accessibilityLabel={restaurant ? labels.directDistance(distanceLabel) : undefined}>
+                {restaurant ? labels.restaurantDistance(distanceLabel) : distanceLabel}
+              </AppText>}
               <Icon name={expanded ? 'chevron.up' : 'chevron.down'} size={13} />
             </View>
           </View>
           {place !== '' && <AppText variant="detail" tone="muted" numberOfLines={expanded ? undefined : 2}>{place}</AppText>}
           {isPetGarden && <PetGardenTypeBadge label={type} />}
           {!expanded && facility.petAccess && <SharedPetRules access={facility.petAccess} />}
-          <AppText variant="caption" tone="muted">{caption}</AppText>
+          {!!caption && <AppText variant="caption" tone="muted">{caption}</AppText>}
           {!expanded && facility.serviceNotice && <FacilityServiceNotice />}
         </View>
       </Pressable>
       {expanded && (
-        <View style={styles.listDetails}>
+        <View style={[styles.listDetails, restaurant && styles.restaurantListDetails]}>
           <FacilityDetails facility={facility} mode="list" type={facility.officialType === 'toilet' || isPetGarden ? undefined : type}
             usesFallback={!usesFallback && [facility.openingHours, facility.remarks, facility.details, facility.phone]
               .some((field) => facilityTextUsesFallback(field, locale))} />
@@ -546,6 +622,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   headerScroll: { flexGrow: 0, flexShrink: 1 },
   header: { paddingTop: space.md, gap: space.sm },
+  directoryNote: { paddingHorizontal: homeLayout.gutter },
+  queryStatus: { minHeight: touchTarget, paddingHorizontal: homeLayout.gutter, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   heading: {
     flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingHorizontal: homeLayout.gutter,
     paddingBottom: space.xs,
@@ -610,6 +688,7 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
     padding: space.sm, marginHorizontal: space.sm, gap: space.xs,
   },
+  restaurantListDetails: { paddingVertical: 0 },
   activeLandmark: { backgroundColor: colors.tint, borderColor: colors.primary },
   pressed: { opacity: 0.72 },
 });

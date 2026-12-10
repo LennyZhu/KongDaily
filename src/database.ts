@@ -2,8 +2,9 @@ import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
 import { type LanguagePreference } from '@/i18n';
 import { migrateMtrBusSchema } from '@/database-mtr-bus-migration';
+import { migrateRestaurantFavorites } from '@/database-restaurant-migration';
 
-const schemaVersion = 16;
+const schemaVersion = 17;
 let databasePromise: Promise<SQLiteDatabase> | undefined;
 
 async function openAppDatabase() {
@@ -653,6 +654,7 @@ async function openAppDatabase() {
         `);
       }
       if (version.user_version < 16) await migrateMtrBusSchema(transaction);
+      if (version.user_version < 17) await migrateRestaurantFavorites(transaction);
     });
     return database;
   } catch (error) {

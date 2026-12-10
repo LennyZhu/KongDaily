@@ -1,10 +1,11 @@
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useState, type ReactElement } from 'react';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { facilityVisuals } from '@/components/nearby-facilities-map';
 import { AppText, Icon } from '@/components/ui';
 import { useFacilityFavorite } from '@/facility-favorite-hooks';
 import { showFacilityDirections } from '@/facility-navigation';
-import { facilityText, facilityTextUsesFallback, facilityType, type Facility, type FacilityLocale, type NearbyFacility } from '@/facilities';
+import { facilityId, facilityText, facilityTextUsesFallback, facilityType, type Facility, type FacilityLocale, type NearbyFacility } from '@/facilities';
 import type { Messages } from '@/i18n';
 import { useLanguage } from '@/language';
 import { colors, homeColors, homeLayout, radius, space, touchTarget } from '@/theme';
@@ -23,7 +24,7 @@ export function FacilitySelectionCard({ selected, items, distance, onSelect, onC
     id !== selected.id && coordinate.latitude === latitude && coordinate.longitude === longitude);
   return (
     <View style={[styles.selectedCard, { maxHeight: height * 0.3 }]}>
-      <ScrollView contentContainerStyle={styles.selectedContents}>
+      <ScrollView contentContainerStyle={selected.facility.category === 'restaurants' ? styles.restaurantContents : styles.selectedContents}>
         <FacilitySummary facility={selected.facility} distance={distance} onClose={onClose} />
         {samePointFacilities.length > 0 && (
           <View>
@@ -79,20 +80,21 @@ function isAllDayOpeningHours(hours: string) {
   return /^(?:(?:每日 ?)?24 ?小時(?: ?開放)?|全日 ?開放|(?:open )?24 (?:hours|hrs)(?: daily)?)$/.test(text);
 }
 
-function FacilityDirections({ facility }: { facility: Facility }) {
+function FacilityDirections({ facility, compact = false }: { facility: Facility; compact?: boolean }) {
   const { copy, locale } = useLanguage();
   const labels = copy.nearby.navigation;
   const isOfficialToilet = facility.category === 'toilets' && (facility.source === 'fehd' || facility.source === 'afcd');
   const isLcsdPark = facility.category === 'parks' && facility.source === 'lcsd-parks';
   const isLcsdPetFacility = facility.category === 'pets'
     && (facility.source === 'lcsd-pet-gardens' || facility.source === 'lcsd-inclusive-pet-parks');
-  if (!isOfficialToilet && !isLcsdPark && !isLcsdPetFacility) return null;
+  if ((!isOfficialToilet && !isLcsdPark && !isLcsdPetFacility && facility.category !== 'restaurants') || !facility.coordinate) return null;
 
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={labels.directions}
       onPress={() => void showFacilityDirections(facility, locale, labels)}
-      style={({ pressed }) => [styles.roundAction, pressed && styles.pressed]}>
-      <Icon name="location" size={18} />
+      style={({ pressed }) => [compact ? styles.compactDirections : styles.roundAction, pressed && styles.pressed]}>
+      <Icon name="location" size={compact ? 15 : 18} />
+      {compact && <AppText variant="caption" tone="primary" style={styles.actionText}>{copy.nearby.restaurantDirections}</AppText>}
     </Pressable>
   );
 }
@@ -118,6 +120,51 @@ export function FacilityDetails({ facility, distance, type, usesFallback, mode }
   const favoriteLabel = favorite.busy && favorite.saved === undefined ? favoriteLabels.loading
     : favorite.issue === 'read' ? favoriteLabels.retry
     : favorite.saved ? favoriteLabels.remove : favoriteLabels.add;
+  const compactRestaurant = facility.category === 'restaurants' && mode === 'list';
+  const actions = (
+    <View style={compactRestaurant ? styles.compactActions : styles.facilityActions}>
+      <Pressable accessibilityRole="button" accessibilityLabel={favoriteLabel}
+        accessibilityState={{ selected: favorite.saved, disabled: !favorite.onPress, busy: favorite.busy }}
+        disabled={!favorite.onPress} onPress={favorite.onPress}
+        style={({ pressed }) => [styles.roundAction, compactRestaurant && styles.compactFavorite, pressed && styles.pressed]}>
+        {favorite.busy ? <ActivityIndicator accessible={false} size="small" color={colors.primary} />
+          : <Icon name={favorite.issue === 'read' ? 'arrow.clockwise' : favorite.saved ? 'bookmark.fill' : 'bookmark'}
+            color={favorite.issue === 'unavailable' ? colors.muted : colors.primary} size={18} />}
+      </Pressable>
+      {favorite.facility && <FacilityDirections facility={favorite.facility} compact={compactRestaurant} />}
+    </View>
+  );
+  const favoriteIssue = favorite.issue && (
+    <AppText variant="caption" tone={favorite.issue === 'unavailable' ? 'muted' : 'error'} accessibilityRole="alert">
+      {favoriteLabels[favorite.issue]}
+    </AppText>
+  );
+  if (facility.category === 'restaurants') {
+    // Only use a single, dialable phone number from the existing official record.
+    const phone = facility.phone && facilityText(facility.phone, locale);
+    const dial = phone?.replace(/[\s()-]/g, '');
+    return (
+      <>
+        {!compactRestaurant && <View style={styles.restaurantActionsRow}>
+          {distance !== undefined && (
+            <AppText variant="caption" tone="primary" style={styles.grow}>{labels.directDistance(facilityDistance(distance, copy.nearbyBus))}</AppText>
+          )}
+          {actions}
+        </View>}
+        {compactRestaurant && <RestaurantSourceDetails key={facilityId(facility)} facility={facility} actions={actions} />}
+        {favoriteIssue}
+        {phone && dial && /^(?:\+852)?[2-9]\d{7}$/.test(dial) && (
+          <Pressable accessibilityRole="button" accessibilityLabel={labels.callRestaurant(phone)}
+            onPress={() => { void Linking.openURL(`tel:${dial}`).catch(() => Alert.alert(labels.callRestaurantFailed)); }}
+            style={({ pressed }) => [styles.officialSource, pressed && styles.pressed]}>
+            <Icon name="phone" size={16} />
+            <AppText variant="detail" tone="primary" style={styles.grow}>{phone}</AppText>
+          </Pressable>
+        )}
+        {!compactRestaurant && <RestaurantSourceDetails key={facilityId(facility)} facility={facility} />}
+      </>
+    );
+  }
   const openingHours = facility.openingHours && facilityText(facility.openingHours, locale);
   const isPetGarden = facility.category === 'pets';
   const hoursLabel = openingHours && (isPetGarden && !facility.serviceNotice
@@ -145,28 +192,44 @@ export function FacilityDetails({ facility, distance, type, usesFallback, mode }
             : isPetGarden && <AppText variant="caption" tone="muted">{labels.petGardenRules}</AppText>}
           {usesFallback && <AppText variant="caption" tone="muted">{labels.originalLanguage}</AppText>}
         </View>
-        <View style={styles.facilityActions}>
-          <Pressable accessibilityRole="button" accessibilityLabel={favoriteLabel}
-            accessibilityState={{ selected: favorite.saved, disabled: !favorite.onPress, busy: favorite.busy }}
-            disabled={!favorite.onPress} onPress={favorite.onPress}
-            style={({ pressed }) => [styles.roundAction, pressed && styles.pressed]}>
-            {favorite.busy ? <ActivityIndicator accessible={false} size="small" color={colors.primary} />
-              : <Icon name={favorite.issue === 'read' ? 'arrow.clockwise' : favorite.saved ? 'bookmark.fill' : 'bookmark'}
-                color={favorite.issue === 'unavailable' ? colors.muted : colors.primary} size={18} />}
-          </Pressable>
-          {favorite.facility && <FacilityDirections facility={favorite.facility} />}
-        </View>
+        {actions}
       </View>
-      {favorite.issue && (
-        <AppText variant="caption" tone={favorite.issue === 'unavailable' ? 'muted' : 'error'} accessibilityRole="alert">
-          {favoriteLabels[favorite.issue]}
-        </AppText>
-      )}
+      {favoriteIssue}
     </>
   );
 }
 
-function FacilitySummary({ facility, distance, onClose }: { facility: Facility; distance?: number; onClose: () => void }) {
+function RestaurantSourceDetails({ facility, actions }: { facility: Facility; actions?: ReactElement }) {
+  const { copy: { nearby: labels }, locale } = useLanguage();
+  const [expanded, setExpanded] = useState(false);
+  const toggle = (
+    <Pressable accessibilityRole="button" accessibilityLabel={labels.restaurantSourceInformation} accessibilityState={{ expanded }}
+      onPress={() => setExpanded(value => !value)} style={({ pressed }) => [styles.officialSource, actions && styles.compactSourceToggle, pressed && styles.pressed]}>
+      <AppText variant={actions ? 'caption' : 'detail'} tone="primary" style={styles.grow}>{labels.restaurantSourceInformation}</AppText>
+      <Icon name={expanded ? 'chevron.up' : 'chevron.down'} size={14} />
+    </Pressable>
+  );
+  return (
+    <View>
+      {actions ? <View style={styles.compactRestaurantBar}>{toggle}{actions}</View> : toggle}
+      {expanded && <View style={styles.restaurantSourceContents}>
+        <AppText variant="caption" tone="muted">{facilityType(facility, locale, labels)}</AppText>
+        <AppText variant="caption" tone="muted">{labels.restaurantLicence(facility.officialId, facility.licenceExpiry ?? '')}</AppText>
+        <AppText variant="caption" tone="muted">{labels.source(facility.sourceName ? facilityText(facility.sourceName, locale) : 'FEHD')}</AppText>
+        {facility.updatedAt && <AppText variant="caption" tone="muted">{labels.snapshotDate(facility.updatedAt)}</AppText>}
+        {facility.coordinateUpdatedAt && <AppText variant="caption" tone="muted">{labels.restaurantCoordinateDate(facility.coordinateUpdatedAt)}</AppText>}
+        <AppText variant="caption" tone="muted">{labels.restaurantNotice}</AppText>
+        <Pressable accessibilityRole="button" style={styles.officialSource}
+          onPress={() => { void Linking.openURL(facility.sourceUrl).catch(() => Alert.alert(labels.openSourceFailed)); }}>
+          <AppText variant="detail" tone="primary" style={styles.grow}>{labels.openOfficialSource('FEHD')}</AppText>
+          <Icon name="arrow.up.right" size={14} />
+        </Pressable>
+      </View>}
+    </View>
+  );
+}
+
+export function FacilitySummary({ facility, distance, onClose }: { facility: Facility; distance?: number; onClose: () => void }) {
   const { copy, locale } = useLanguage();
   const labels = copy.nearby;
   const visual = facilityVisuals[facility.category];
@@ -178,7 +241,7 @@ function FacilitySummary({ facility, distance, onClose }: { facility: Facility; 
   return (
     <>
       <View style={styles.selectedSummary}>
-        <View style={[styles.facilityIcon, { backgroundColor: visual.surface }]}><Icon name={visual.icon} color={visual.color} size={23} /></View>
+        {facility.category !== 'restaurants' && <View style={[styles.facilityIcon, { backgroundColor: visual.surface }]}><Icon name={visual.icon} color={visual.color} size={23} /></View>}
         <View style={styles.grow}>
           <AppText variant="homeCardTitle">{name}</AppText>
           {place !== '' && <AppText variant="detail" tone="muted">{place}</AppText>}
@@ -194,6 +257,13 @@ function FacilitySummary({ facility, distance, onClose }: { facility: Facility; 
 }
 
 const styles = StyleSheet.create({
+  officialSource: { minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  compactRestaurantBar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
+  compactSourceToggle: { flexBasis: 112, flexGrow: 1, flexShrink: 1, minWidth: touchTarget },
+  compactActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', marginLeft: 'auto', maxWidth: '100%' },
+  compactFavorite: { backgroundColor: 'transparent' },
+  compactDirections: { minHeight: touchTarget, minWidth: touchTarget, flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 },
+  actionText: { flexShrink: 1, minWidth: 0 },
   grow: { flex: 1, minWidth: 0, gap: space.xs },
   petGardenType: {
     alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: colors.tint, borderRadius: radius.pill,
@@ -209,6 +279,9 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
   },
   selectedContents: { padding: space.md, gap: space.sm },
+  restaurantContents: { padding: space.sm, gap: space.xs },
+  restaurantActionsRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  restaurantSourceContents: { gap: space.xs },
   selectedSummary: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   samePointChoice: { minHeight: touchTarget, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   roundAction: {

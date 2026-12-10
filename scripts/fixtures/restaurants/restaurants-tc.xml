@@ -1,0 +1,72 @@
+<?xml version='1.0' encoding='utf-8'?>
+<DATA>
+  <DEPARTMENT>食物環境衞生署</DEPARTMENT>
+  <GENERATION_DATE>2026-12-08</GENERATION_DATE>
+  <LINK>http://www.fehd.gov.hk</LINK>
+  <TYPE_CODE>
+    <CODE ID="RL">普通食肆牌照</CODE>
+    <CODE ID="RR">小食食肆牌照</CODE>
+    <CODE ID="MR">水上食肆牌照</CODE>
+  </TYPE_CODE>
+  <DIST_CODE>
+    <CODE ID="11">東區</CODE>
+    <CODE ID="12">灣仔</CODE>
+    <CODE ID="15">南區</CODE>
+    <CODE ID="17">離島</CODE>
+    <CODE ID="18">中西區</CODE>
+    <CODE ID="31">美食車</CODE>
+    <CODE ID="51">觀塘</CODE>
+    <CODE ID="52">九龍城</CODE>
+    <CODE ID="53">黃大仙</CODE>
+    <CODE ID="61">油尖</CODE>
+    <CODE ID="62">旺角</CODE>
+    <CODE ID="63">深水埗</CODE>
+    <CODE ID="91">葵青</CODE>
+    <CODE ID="92">荃灣</CODE>
+    <CODE ID="93">屯門</CODE>
+    <CODE ID="94">元朗</CODE>
+    <CODE ID="95">大埔</CODE>
+    <CODE ID="96">北區</CODE>
+    <CODE ID="97">沙田</CODE>
+    <CODE ID="98">西貢</CODE>
+  </DIST_CODE>
+  <INFO_CODE>
+    <CODE ID="#A">設置露天座位的持牌食肆</CODE>
+    <CODE ID="#B">持有卡拉OK場所豁免命令的持牌食肆</CODE>
+    <CODE ID="#C">持有卡拉OK場所豁免命令的持牌食肆</CODE>
+    <CODE ID="#D">因已實行及獲國際標準化組織簽發ISO 22000證書，而被本署承認納入修訂巡查制度的持牌食物業處所</CODE>
+    <CODE ID="#E">獲准出售不經烹煮而食用的肉類供人在其處所內進食的持牌食肆</CODE>
+    <CODE ID="#F">獲准出售不經烹煮而食用的蠔供人在其處所內進食的持牌食肆</CODE>
+    <CODE ID="#G">獲准出售刺身供人在其處所內進食的持牌食肆</CODE>
+    <CODE ID="#H">獲准出售壽司供人在其處所內進食的持牌食肆</CODE>
+  </INFO_CODE>
+  <LPS>
+    <LP>
+      <TYPE>RL</TYPE>
+      <DIST>18</DIST>
+      <LICNO>2213180074</LICNO>
+      <SS>寶湖海鮮酒家</SS>
+      <ADR>香港中環 租庇利街1號 喜訊大廈地下(部份), 1-3樓</ADR>
+      <INFO />
+      <EXPDATE>2027-10-22</EXPDATE>
+    </LP>
+    <LP>
+      <TYPE>RL</TYPE>
+      <DIST>18</DIST>
+      <LICNO>2218800791</LICNO>
+      <SS>新可樂</SS>
+      <ADR>香港中環昭隆街17號地下</ADR>
+      <INFO />
+      <EXPDATE>2027-12-06</EXPDATE>
+    </LP>
+    <LP>
+      <TYPE>RL</TYPE>
+      <DIST>11</DIST>
+      <LICNO>2211807544</LICNO>
+      <SS>小城滋味</SS>
+      <ADR>香港筲箕灣筲箕灣道57-87號 太安樓地下A47號鋪</ADR>
+      <INFO />
+      <EXPDATE>2027-11-21</EXPDATE>
+    </LP>
+  </LPS>
+</DATA>

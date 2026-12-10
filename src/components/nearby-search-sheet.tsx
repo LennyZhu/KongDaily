@@ -4,7 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { facilityVisuals } from '@/components/nearby-facilities-map';
 import { AppText, Icon, type IconName } from '@/components/ui';
-import { facilityId, facilityText, petFacilityType } from '@/facilities';
+import { facilityId, facilityText, petFacilityType, type FacilityCategory } from '@/facilities';
+import { useRestaurantSearch } from '@/restaurant-hooks';
 import { useLanguage } from '@/language';
 import { canSearchLandsd, LandsdSearchError, normalizePlaceQuery, placeSearchDebounceMs, placeSearchMaxLength,
   searchLandsd, type LandsdSearchIssue, type LandsdSearchResponse } from '@/landsd-location-search';
@@ -14,13 +15,14 @@ import { colors, homeLayout, radius, space, touchTarget, typography } from '@/th
 
 type OnlineSearch = { query: string; attempt: number } & ({ response: LandsdSearchResponse } | { issue: LandsdSearchIssue });
 
-export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locating, locationIssue }: {
+export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locating, locationIssue, category }: {
   onChoose: (result: NearbySearchResult) => void;
   onClose: () => void;
   onEdit: () => void;
   onLocate: () => void;
   locating: boolean;
   locationIssue?: NearbyLocationIssue;
+  category?: FacilityCategory;
 }) {
   const { copy, locale } = useLanguage();
   const { nearby: labels, nearbyBus } = copy;
@@ -30,12 +32,20 @@ export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locatin
   const [attempt, setAttempt] = useState(0);
   const [online, setOnline] = useState<OnlineSearch>();
   const [active, setActive] = useState(AppState.currentState !== 'background');
+  const [onlinePlaces, setOnlinePlaces] = useState(false);
+  const allowOnlinePlaces = category !== 'restaurants' || onlinePlaces;
   const query = normalizePlaceQuery(value);
   const ready = canSearchLandsd(query);
   const current = online?.query === query && online.attempt === attempt ? online : undefined;
   const response = current && 'response' in current ? current.response : undefined;
   const issue = current && 'issue' in current ? current.issue : undefined;
-  const local = useMemo(() => searchNearbyPlaces(query), [query]);
+  const restaurants = useRestaurantSearch(query, category === 'restaurants');
+  const local = useMemo(() => {
+    const all = searchNearbyPlaces(query);
+    const facilities = category === 'restaurants' ? restaurants.data?.facilities ?? []
+      : category ? all.facilities.filter(facility => facility.category === category) : all.facilities;
+    return { ...all, facilities, facilityCount: category === 'restaurants' ? restaurants.data?.total ?? 0 : category ? facilities.length : all.facilityCount };
+  }, [query, category, restaurants.data]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => setActive(state === 'active'));
@@ -43,7 +53,7 @@ export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locatin
   }, []);
 
   useEffect(() => {
-    if (!ready || !active) return;
+    if (!ready || !active || !allowOnlinePlaces) return;
     const controller = new AbortController();
     const { signal } = controller;
     const timer = setTimeout(async () => {
@@ -60,7 +70,7 @@ export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locatin
       clearTimeout(timer);
       controller.abort();
     };
-  }, [active, attempt, query, ready]);
+  }, [active, attempt, query, ready, allowOnlinePlaces]);
 
   function edit(next: string) {
     onEdit();
@@ -106,7 +116,9 @@ export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locatin
           {locationIssue && <AppText variant="detail" tone="muted" accessibilityRole="alert">{nearbyBus.issues[locationIssue]}</AppText>}
           {!!query && (
             <SearchGroup title={text.facilities} count={text.count(local.facilities.length, local.facilityCount)}>
-              {local.facilities.length === 0 && <SearchStatus>{text.noFacilities}</SearchStatus>}
+              {category === 'restaurants' && restaurants.loading && <SearchStatus>{labels.restaurantLoading}</SearchStatus>}
+              {category === 'restaurants' && restaurants.failed && <SearchRow icon="arrow.clockwise" title={labels.restaurantFailed} onPress={restaurants.retry} />}
+              {local.facilities.length === 0 && !(category === 'restaurants' && (restaurants.loading || restaurants.failed)) && <SearchStatus>{text.noFacilities}</SearchStatus>}
               {local.facilities.map((facility) => (
                 <SearchRow key={facilityId(facility)} icon={facilityVisuals[facility.category].icon} title={facilityText(facility.name, locale)}
                   detail={addressLine(facility.area ?? facility.district, facility.address)}
@@ -124,7 +136,8 @@ export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locatin
               ))}
             </SearchGroup>
           )}
-          {!!query && (
+          {!!query && !allowOnlinePlaces && <SearchRow icon="map" title={text.searchOnlinePlaces} onPress={() => setOnlinePlaces(true)} />}
+          {!!query && allowOnlinePlaces && (
             <SearchGroup title={text.places} count={response && text.count(response.places.length, response.total)}>
               {!ready ? <SearchStatus>{text.moreCharacters}</SearchStatus> : issue ? (
                 <View style={styles.status}>

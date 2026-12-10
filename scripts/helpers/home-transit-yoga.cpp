@@ -41,6 +41,9 @@ int main() {
         else if(key=="maxWidth%")YGNodeStyleSetMaxWidthPercent(node,v);
         else if(key=="minWidth")YGNodeStyleSetMinWidth(node,v);
         else if(key=="minHeight")YGNodeStyleSetMinHeight(node,v);
+        else if(key=="maxHeight")YGNodeStyleSetMaxHeight(node,v);
+        else if(key=="maxWidth")YGNodeStyleSetMaxWidth(node,v);
+        else if(key=="justify")YGNodeStyleSetJustifyContent(node,(YGJustify)(int)v);
         else if(key=="absolute")YGNodeStyleSetPositionType(node,YGPositionTypeAbsolute);
         else if(key=="top")YGNodeStyleSetPosition(node,YGEdgeTop,v);
         else if(key=="bottom")YGNodeStyleSetPosition(node,YGEdgeBottom,v);
@@ -51,7 +54,11 @@ int main() {
         else if(key=="rowGap")YGNodeStyleSetGap(node,YGGutterRow,v);
         else if(key=="padding")YGNodeStyleSetPadding(node,YGEdgeAll,v);
         else if(key=="paddingStart")YGNodeStyleSetPadding(node,YGEdgeStart,v);
+        else if(key=="paddingEnd")YGNodeStyleSetPadding(node,YGEdgeEnd,v);
         else if(key=="paddingTop")YGNodeStyleSetPadding(node,YGEdgeTop,v);
+        else if(key=="paddingBottom")YGNodeStyleSetPadding(node,YGEdgeBottom,v);
+        else if(key=="marginStart")YGNodeStyleSetMargin(node,YGEdgeStart,v);
+        else if(key=="marginEnd")YGNodeStyleSetMargin(node,YGEdgeEnd,v);
         else if(key=="border")YGNodeStyleSetBorder(node,YGEdgeAll,v);
         else if(key=="borderTop")YGNodeStyleSetBorder(node,YGEdgeTop,v);
       }

@@ -20,7 +20,7 @@ export const searchGroupIcons: Record<GlobalSearchKind, IconName> = {
 };
 
 const placeIcons = { hiking: 'mountain.2', waterfront: 'water.waves', parks: 'tree', pets: 'pawprint' } as const;
-const facilityIcons = { toilets: 'figure.dress.line.vertical.figure', parks: 'tree', pets: 'pawprint' } as const;
+const facilityIcons = { toilets: 'figure.dress.line.vertical.figure', parks: 'tree', pets: 'pawprint', restaurants: 'fork.knife' } as const;
 
 function resultCopy(result: GlobalSearchResult, { copy, locale }: ReturnType<typeof useLanguage>) {
   switch (result.kind) {

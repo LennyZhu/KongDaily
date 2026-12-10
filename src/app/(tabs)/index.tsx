@@ -31,7 +31,7 @@ const tramHome: typeof import('@/components/home-favorite-tram') | undefined =
 const ferryHome: typeof import('@/components/home-favorite-ferry') | undefined =
   hkkfPreviewEnabled ? require('@/components/home-favorite-ferry') : undefined;
 
-const facilityMap = { pathname: '/nearby', params: { category: 'all', view: 'map' } } satisfies Href;
+const facilityMap = { pathname: '/nearby', params: { category: 'toilets', view: 'map' } } satisfies Href;
 
 type QuickLink = {
   key: keyof Messages['home']['quickLinks'];

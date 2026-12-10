@@ -7,7 +7,7 @@ function sources(stubs={},runtime={}) {
  function load(name) {
   if(modules.has(name))return modules.get(name).exports;
   let file=resolve(root,'src',name+'.ts');if(!existsSync(file))file+='x';
-  const source=readFileSync(file,'utf8');
+  const source=readFileSync(file,'utf8')+(runtime.exports?.[name]?`\nexport { ${runtime.exports[name]} };`:'');
   if(!compiled.has(source))compiled.set(source,ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText);
   const module={exports:{}};modules.set(name,module);
   new Function('module','exports','require','setInterval','clearInterval',compiled.get(source))(module,module.exports,key=>{

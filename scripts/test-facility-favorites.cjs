@@ -274,7 +274,7 @@ async function test() {
   const fresh = join(scratch, 'fresh.db');
   const freshApp = loadApp(fresh);
   const freshDb = await freshApp.load('database').getDatabase();
-  assert.equal((await freshDb.getFirstAsync('PRAGMA user_version')).user_version, 16);
+  assert.equal((await freshDb.getFirstAsync('PRAGMA user_version')).user_version, 17);
   assert.equal(await freshApp.load('database').readLanguage(), 'system');
   freshApp.close();
 
@@ -304,7 +304,7 @@ async function test() {
   assert.equal(rolledBack.prepare("SELECT 1 FROM sqlite_schema WHERE name='facility_favorites'").get(), undefined);
   rolledBack.close();
   assert.deepEqual(inspectV7Data(file), before);
-  assert.equal((await (await db.getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 16);
+  assert.equal((await (await db.getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 17);
   assert.equal(await db.readLanguage(), 'en');
   assertV7DataPreserved(file, before);
 
@@ -455,6 +455,7 @@ async function testNearbyFavoriteButtons() {
       toilets: { icon: 'figure', color: '#246F69', surface: '#E6F3F1' },
       parks: { icon: 'tree', color: '#246F69', surface: '#E6F3F1' },
       pets: { icon: 'pawprint', color: '#246F69', surface: '#E6F3F1' },
+      restaurants: { icon: 'fork.knife', color: '#246F69', surface: '#E6F3F1' },
     } },
     '@/components/nearby-search-sheet': {},
     '@/nearby-bus-location': {},
@@ -708,7 +709,7 @@ async function testSavedFacilityIntegration() {
     '@/components/saved-bus-ui': { FavoriteAction: 'FavoriteAction', FavoriteBusRow: 'FavoriteBusRow', savedBusStyles: { card: {} } },
     '@/components/nearby-facilities-map': {
       NearbyFacilitiesMap: 'NearbyFacilitiesMap',
-      facilityVisuals: { toilets: { icon: 'toilet' }, pets: { icon: 'pawprint' }, parks: { icon: 'tree' } },
+      facilityVisuals: { toilets: { icon: 'toilet' }, pets: { icon: 'pawprint' }, parks: { icon: 'tree' }, restaurants: { icon: 'fork.knife' } },
     },
     '@/components/nearby-search-sheet': { NearbySearchSheet: 'NearbySearchSheet' },
     '@/nearby-bus-location': {
@@ -755,7 +756,8 @@ async function testSavedFacilityIntegration() {
   const map = (tree) => tree.find(({ type }) => type === 'NearbyFacilitiesMap')?.props;
   const list = (tree) => tree.find(({ type }) => typeof type === 'function' && type.name === 'NearbyFacilitiesList')?.props;
   const filters = (tree) => tree.filter(({ type, props }) => type === 'Pressable'
-    && props.accessibilityRole === 'button' && typeof props.accessibilityState?.selected === 'boolean');
+    && props.accessibilityRole === 'tab' && typeof props.accessibilityState?.selected === 'boolean'
+    && elements(props.children).some(n => n.type === 'AppText' && Object.values(copy().nearby.categories).includes(n.props.children)));
   const tapLabel = (tree, label) => {
     const button = tree.find(({ type, props }) => type === 'Pressable'
       && elements(props.children).some(({ type, props }) => type === 'AppText' && props.children === label));
@@ -817,15 +819,14 @@ async function testSavedFacilityIntegration() {
         [language === 'zh-HK' ? '附近生活設施' : 'Nearby Facilities'], 'Only the title remains in the heading');
       assert.ok(headingContent.some(({ type }) => typeof type === 'function' && type.name === 'FacilitySourceInfo'));
       assert.deepEqual(filters(tree).map(({ props }) => elements(props.children).find(({ type }) => type === 'AppText').props.children),
-        language === 'zh-HK' ? ['全部', '公廁', '寵物公園', '公園'] : ['All', 'Toilets', 'Pet gardens', 'Parks']);
+        language === 'zh-HK' ? ['公廁', '寵物公園', '公園', '餐廳'] : ['Toilets', 'Pet gardens', 'Parks', 'Restaurants']);
 
-      for (const category of ['toilets', 'pets', 'parks', 'all']) {
+      for (const category of ['toilets', 'pets', 'parks']) {
         tapLabel(tree, copy().nearby.categories[category]);
         tree = nearby();
         const filtered = map(tree).items;
         assert.ok(!tree.some(({ type }) => type === 'TabSwipeRegion'), 'Map and its controls stay outside the swipe detector');
-        assert.ok(filtered.length > 0);
-        assert.ok(filtered.every(({ facility }) => category === 'all' || facility.category === category));
+        assert.ok(filtered.every(({ facility }) => facility.category === category));
         assert.equal(filters(tree).filter(({ props }) => props.accessibilityState.selected).length, 1);
         tapLabel(tree, copy().nearby.list);
         tree = nearby();
@@ -845,7 +846,7 @@ async function testSavedFacilityIntegration() {
       for (const view of ['map', 'list']) {
         selectTab('nearby', { category: 'bus', view });
         tree = nearby();
-        assert.equal(filters(tree)[0].props.accessibilityState.selected, true, 'Legacy bus selection falls back to All');
+        assert.equal(filters(tree)[0].props.accessibilityState.selected, true, 'Legacy bus/All selection falls back to Toilets');
         assert.deepEqual((map(tree) ?? list(tree)).items, original.items);
       }
       selectTab('nearby', { category: 'all', view: 'map' });
@@ -877,7 +878,8 @@ async function testSavedFacilityIntegration() {
     assert.equal(map(nearby()).selectedId, facilityId(afcd));
     assert.deepEqual(map(nearby()).devicePoint, devicePoint);
     assert.equal(map(nearby()).items.find(({ id }) => id === facilityId(afcd)).distance,
-      original.items.find(({ id }) => id === facilityId(afcd)).distance);
+      original.items.find(({ id }) => id === facilityId(afcd)).distance,
+      'Viewing a saved facility keeps the existing reference distance');
     assert.equal(visibleFacilityMarkers(focused.items, focused.initialRegion, { width: 320, height: 340 }, focused.selectedId)
       .some((marker) => marker.kind === 'facility' && marker.item.id === focused.selectedId), true);
     assert.equal(useFacilityFavorite(afcd).saved, true);
@@ -1252,7 +1254,7 @@ async function testRailwayFavorites() {
   const hasText = (tree, value) => tree.some(({ props }) => props?.children === value || props?.title === value);
   try {
     const db = await app.load('database').getDatabase();
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 16);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 17);
     assert.deepEqual(await db.getAllAsync('SELECT * FROM facility_favorites'), originalFacilities);
     const oldBus = await app.load('bus-favorites').readBusFavorites();
     assert.equal(oldBus[0].id, 'legacy-bus');
@@ -1933,7 +1935,7 @@ async function testHomePinMigration() {
     const store = migrated.load('home-transport-pins');
     assert.deepEqual(await store.readHomePins(), order);
     const db = new DatabaseSync(file);
-    assert.equal(version(db), 16);
+    assert.equal(version(db), 17);
     assert.deepEqual(['bus_favorites', 'railway_favorites'].map((table) => legacyColumns(db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all())), before);
     db.close();
     if (count === 1) {
@@ -2017,7 +2019,7 @@ async function testMinibusV11Migration() {
       assert.deepEqual(await store.readHomePins(), valid);
       const database = await app.load('database').getDatabase();
       const check = new DatabaseSync(file);
-      assert.equal(version(check), 16);
+      assert.equal(version(check), 17);
       assert.deepEqual(readOriginal(check), original);
       check.close();
       assert.deepEqual((await database.getAllAsync('SELECT position FROM home_transport_pins ORDER BY position')).map(({ position }) => position), [1, 2]);
@@ -2159,7 +2161,7 @@ async function testPublishedV8Upgrade() {
       assert.equal((await app.load('bus-favorites').readBusFavorites()).length, 3);
       assert.deepEqual(await app.load('gmb-favorites').listGmbFavorites(), []);
       const after = new DatabaseSync(file);
-      assert.equal(version(after), 16);
+      assert.equal(version(after), 17);
       assert.deepEqual(select(after), before);
       assert.equal(after.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
       after.close();
@@ -2205,7 +2207,7 @@ async function testV12FourPins() {
   const upgraded = loadApp(file);
   const database = await upgraded.load('database').getDatabase();
   const check = new DatabaseSync(file);
-  assert.equal(version(check), 16);
+  assert.equal(version(check), 17);
   assert.deepEqual(contents(check), before);
   check.close();
   const store = upgraded.load('home-transport-pins');
@@ -2458,7 +2460,7 @@ async function testV13RailDirections() {
     const pins = app.load('home-transport-pins');
     const hooks = app.load('railway-favorite-hooks');
     const legacy = await repo.listRailwayFavorites();
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 16);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 17);
     assert.equal(legacy.length, 4);
     assert.ok(legacy.every((favorite) => !favorite.directionId));
     assert.deepEqual((await db.getAllAsync('SELECT direction_id FROM railway_favorites')).map((row) => row.direction_id), Array(4).fill('legacy'));
@@ -2523,7 +2525,7 @@ async function testV13RailDirections() {
       await reopened.setRailwayFavorite(up, false);
       assert.ok((await reopened.listRailwayFavorites()).some((favorite) => reopened.railwayFavoriteId(favorite) === reopened.railwayFavoriteId(down)));
       assert.ok(!(await restarted.load('home-transport-pins').readHomePins()).some((pin) => pins.homePinKey(pin) === pins.homePinKey(up)));
-      assert.equal((await (await restarted.load('database').getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 16);
+      assert.equal((await (await restarted.load('database').getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 17);
     } finally { restarted.close(); }
     console.log('PASS: exact v12→v13, atomic rollback, explicit directions, legacy compatibility/conversion/duplicate merge, pin slots/order, single-direction removal and restart');
   } finally { app.close(); }
@@ -2574,7 +2576,7 @@ async function testFerryPreferencesV14() {
   } });
   const db = await app.load('database').getDatabase();
   const upgraded = new DatabaseSync(file);
-  assert.equal(version(upgraded), 16);
+  assert.equal(version(upgraded), 17);
   assert.deepEqual(oldData(upgraded), before);
   upgraded.close();
   const pins = app.load('home-transport-pins');
@@ -2718,7 +2720,7 @@ async function testTramPreferencesV15() {
   } });
   const db = await app.load('database').getDatabase();
   const upgraded = new DatabaseSync(file);
-  assert.equal(version(upgraded), 16);
+  assert.equal(version(upgraded), 17);
   assert.deepEqual(legacy(upgraded), before);
   upgraded.close();
   const pins = app.load('home-transport-pins');
@@ -2885,14 +2887,17 @@ async function testTramHomeCard() {
   console.log('PASS: rendered Home tram cards, duplicate source rows, three forecasts, cross-date planned departure, disabled and closed fixtures');
 }
 
-test().then(testNearbyFavoriteButtons).then(testSavedFacilityIntegration).then(testRouteStopQuickFavorite).then(testRailwayFavorites).then(testHomePinMigration).then(testMinibusV11Migration)
+const checks = process.argv.includes('--nearby-only')
+  ? Promise.resolve().then(testNearbyFavoriteButtons).then(testSavedFacilityIntegration)
+  : test().then(testNearbyFavoriteButtons).then(testSavedFacilityIntegration).then(testRouteStopQuickFavorite).then(testRailwayFavorites).then(testHomePinMigration).then(testMinibusV11Migration)
   .then(testHomeAddTransit)
   .then(testV13RailDirections)
   .then(testFerryPreferencesV14)
   .then(testTramPreferencesV15)
   .then(testTramHomeCard)
   .then(testV12FourPins)
-  .then(testPublishedV8Upgrade)
-  .then(() => console.log('PASS: registry, SQLite v11, facility favorites, nearby bilingual filters, bus and railway favorites and shared Home pins'))
+  .then(testPublishedV8Upgrade);
+checks.then(() => console.log(process.argv.includes('--nearby-only') ? 'PASS: nearby facility favorite buttons, saved-place navigation and reference distances'
+  : 'PASS: registry, SQLite v11, facility favorites, nearby bilingual filters, bus and railway favorites and shared Home pins'))
   .catch((error) => { console.error(error); process.exitCode = 1; })
   .finally(() => rmSync(scratch, { recursive: true, force: true }));

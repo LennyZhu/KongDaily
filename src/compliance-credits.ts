@@ -8,6 +8,7 @@ import { regionalDatasetUrl } from './weather-regional';
 import { uvDatasetUrl } from './weather-uv';
 import { mtrBusSource } from './mtr-bus-static';
 import photoCredits from '../assets/explore/photos/attribution.json';
+import restaurantMetadata from '../assets/data/fehd-restaurants-manifest.json';
 
 const text = (zh: string, en: string) => ({ 'zh-HK': zh, en });
 const source = (url: string, zh: string, en = zh) => ({ url, label: text(zh, en) });
@@ -44,6 +45,21 @@ const explorePhotoCredits = Object.entries(photoCredits).map(([id, credit]) => {
 });
 
 const sourceGroups = [
+  {
+    id: 'restaurants', title: text('持牌食肆名錄', 'Licensed restaurant directory'),
+    paragraphs: [
+      text('餐廳資料由香港特別行政區政府食物環境衞生署經 DATA.GOV.HK 及空間數據共享平台提供。資料及其知識產權屬政府及相關機構。',
+        'Restaurant data is provided by the Food and Environmental Hygiene Department, HKSAR Government, via DATA.GOV.HK and CSDI Portal. Data and intellectual property rights belong to the Government and relevant organisations.'),
+      text(`隨 App 提供的離線持牌食肆名錄日期為 ${restaurantMetadata.snapshotDate}；空間資料修訂日期為 ${restaurantMetadata.spatialRevisionDate}。牌照紀錄不代表餐廳目前正在營業；名稱、地址、牌照和位置可能其後變更。沒有可靠座標的紀錄只供文字搜尋及詳情查看。`,
+        `The bundled offline licence directory is dated ${restaurantMetadata.snapshotDate}; spatial data was revised on ${restaurantMetadata.spatialRevisionDate}. A licence record does not indicate that a restaurant is open now. Names, addresses, licences and locations may change. Records without verified coordinates support text search and details only.`),
+      text('餐廳搜尋及距離計算於裝置進行，不向食環署傳送你的位置、搜尋字詞或收藏。系統地圖導航由你主動開啟。',
+        'Restaurant search and distance calculations run on device. Your location, queries and saved restaurants are not sent to FEHD. System map directions are opened only at your request.'),
+    ],
+    links: [source('https://data.gov.hk/tc-data/dataset/hk-fehd-fehdlmis-restaurant-licences', '食環署開放數據', 'FEHD open data'),
+      source('https://portal.csdi.gov.hk/geoportal/?datasetId=fehd_rcd_1630036390312_58893', 'CSDI 空間資料', 'CSDI spatial data'),
+      source('https://data.gov.hk/tc/terms-and-conditions', 'DATA.GOV.HK 使用條款', 'DATA.GOV.HK terms'),
+      source('https://portal.csdi.gov.hk/csdi-webpage/doc/TNC', 'CSDI 使用條款', 'CSDI terms')],
+  },
   {
     id: 'special-traffic-news', title: text('特別交通消息', 'Special Traffic News'),
     paragraphs: [text('消息由香港特別行政區政府運輸署經 DATA.GOV.HK 提供，知識產權屬政府及相關機構。KongDaily 按官方狀態呈現，不自行判斷事故嚴重程度或恢復情況。',

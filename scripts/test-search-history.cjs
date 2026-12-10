@@ -201,5 +201,5 @@ test('Snapshots are immutable and persist only keyword identity and usage time, 
   assert.deepEqual(Object.keys(payload), ['version', 'items']);
   assert.deepEqual(Object.keys(payload.items[0]).sort(), ['key', 'lastUsedAt', 'query']);
   const source = readFileSync(join(__dirname, '../src/database.ts'), 'utf8');
-  assert.match(source, /const schemaVersion = 16;/);
+  assert.match(source, /const schemaVersion = 17;/);
 });

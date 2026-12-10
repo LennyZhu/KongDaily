@@ -1,0 +1,72 @@
+<?xml version='1.0' encoding='utf-8'?>
+<DATA>
+  <DEPARTMENT>Food and Environmental Hygiene Department</DEPARTMENT>
+  <GENERATION_DATE>2026-12-08</GENERATION_DATE>
+  <LINK>http://www.fehd.gov.hk</LINK>
+  <TYPE_CODE>
+    <CODE ID="RL">General Restaurant Licence</CODE>
+    <CODE ID="RR">Light Refreshment Restaurant Licence</CODE>
+    <CODE ID="MR">Marine Restaurant Licence</CODE>
+  </TYPE_CODE>
+  <DIST_CODE>
+    <CODE ID="11">Eastern</CODE>
+    <CODE ID="12">Wan Chai</CODE>
+    <CODE ID="15">Southern</CODE>
+    <CODE ID="17">Islands</CODE>
+    <CODE ID="18">Central/Western</CODE>
+    <CODE ID="31">Food Truck</CODE>
+    <CODE ID="51">Kwun Tong</CODE>
+    <CODE ID="52">Kowloon City</CODE>
+    <CODE ID="53">Wong Tai Sin</CODE>
+    <CODE ID="61">Yau Tsim</CODE>
+    <CODE ID="62">Mong Kok</CODE>
+    <CODE ID="63">Sham Shui Po</CODE>
+    <CODE ID="91">Kwai Tsing</CODE>
+    <CODE ID="92">Tsuen Wan</CODE>
+    <CODE ID="93">Tuen Mun</CODE>
+    <CODE ID="94">Yuen Long</CODE>
+    <CODE ID="95">Tai Po</CODE>
+    <CODE ID="96">North</CODE>
+    <CODE ID="97">Sha Tin</CODE>
+    <CODE ID="98">Sai Kung</CODE>
+  </DIST_CODE>
+  <INFO_CODE>
+    <CODE ID="#A">Licensed restaurant with outside seating accommodation</CODE>
+    <CODE ID="#B">Licensed restaurant issued with karaoke establishment permit</CODE>
+    <CODE ID="#C">Licensed restaurant issued with karaoke establishment exemption order</CODE>
+    <CODE ID="#D">Licensed food premises that are recognized by FEHD for the revised inspection regime after fully implemented the food safety system under ISO 22000 and obtained the ISO 22000 Certification</CODE>
+    <CODE ID="#E">Licensed restaurant approved to sell meat to be eaten in raw state for consumption on the premises</CODE>
+    <CODE ID="#F">Licensed restaurant approved to sell oyster to be eaten in raw state for consumption on the premises</CODE>
+    <CODE ID="#G">Licensed restaurant approved to sell sashimi for consumption on the premises</CODE>
+    <CODE ID="#H">Licensed restaurant approved to sell sushi for consumption on the premises</CODE>
+  </INFO_CODE>
+  <LPS>
+    <LP>
+      <TYPE>RL</TYPE>
+      <DIST>18</DIST>
+      <LICNO>2213180074</LICNO>
+      <SS>TREASURE LAKE SEAFOOD RESTAURANT</SS>
+      <ADR>G/F.(PORTION), 1/F.-3/F., HALESON BUILDING, 1 JUBILEE STREET, CENTRAL, HONG KONG</ADR>
+      <INFO />
+      <EXPDATE>2027-10-22</EXPDATE>
+    </LP>
+    <LP>
+      <TYPE>RL</TYPE>
+      <DIST>18</DIST>
+      <LICNO>2218800791</LICNO>
+      <SS>Shikuro Bistro</SS>
+      <ADR>G/F, 17 CHIU LUNG STREET, CENTRAL, HONG KONG</ADR>
+      <INFO />
+      <EXPDATE>2027-12-06</EXPDATE>
+    </LP>
+    <LP>
+      <TYPE>RL</TYPE>
+      <DIST>11</DIST>
+      <LICNO>2211807544</LICNO>
+      <SS>小城滋味</SS>
+      <ADR>SHOP A47, G/F., TAI ON BUILDING, 57-87 SHAU KEI WAN ROAD, SHAU KEI WAN, HONG KONG</ADR>
+      <INFO />
+      <EXPDATE>2027-11-21</EXPDATE>
+    </LP>
+  </LPS>
+</DATA>

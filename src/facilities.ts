@@ -7,7 +7,7 @@ import lcsdPetGardens from '../assets/data/lcsd-pet-gardens.json';
 import type { Messages } from '@/i18n';
 import { distanceBetween, isNearHongKong, type Coordinates } from '@/nearby-bus-data';
 
-export const facilityCategories = ['toilets', 'pets', 'parks'] as const;
+export const facilityCategories = ['toilets', 'pets', 'parks', 'restaurants'] as const;
 export type FacilityCategory = (typeof facilityCategories)[number];
 export type FacilityFilter = 'all' | FacilityCategory;
 
@@ -28,7 +28,9 @@ export type Facility = {
   address?: FacilityText;
   district?: FacilityText;
   area?: FacilityText;
-  coordinate: Coordinates;
+  coordinate?: Coordinates;
+  licenceExpiry?: string;
+  coordinateUpdatedAt?: string;
   updatedAt?: string;
   openingHours?: FacilityText;
   details?: FacilityText;
@@ -38,9 +40,21 @@ export type Facility = {
   petAccess?: { scope: (typeof petAccessScopes)[number]; scopeText: FacilityText; leashRequired: boolean };
 };
 
-export type NearbyFacility = { id: string; facility: Facility; distance: number };
+export type LocatedFacility = Facility & { coordinate: Coordinates };
+export type NearbyFacility = { id: string; facility: LocatedFacility; distance: number };
 
-type FehdRecord = Omit<Facility, 'source' | 'sourceUrl' | 'sourceName' | 'typeName' | 'category'> & { officialType: string };
+export type FacilitySelection = { item: NearbyFacility; site: NearbyFacility[] };
+
+/** Keep the opened card and its same-site choices independent of viewport query results. */
+export function facilitySelection(item: NearbyFacility, items: readonly NearbyFacility[] = []): FacilitySelection {
+  const { latitude, longitude } = item.facility.coordinate;
+  const site = new Map(items.filter(other => other.facility.coordinate.latitude === latitude
+    && other.facility.coordinate.longitude === longitude).map(other => [other.id, other]));
+  site.set(item.id, item);
+  return { item, site: [...site.values()] };
+}
+
+type FehdRecord = Omit<LocatedFacility, 'source' | 'sourceUrl' | 'sourceName' | 'typeName' | 'category'> & { officialType: string };
 const fehdRecords: readonly FehdRecord[] = fehd.records;
 const fehdTypeLabels: Record<string, FacilityText> = fehd.typeLabels;
 const fehdSource = {
@@ -101,13 +115,13 @@ export const nearbyFacilitySources = [
   },
 ] as const;
 
-export const nearbyFacilities: readonly Facility[] = [
+export const nearbyFacilities: readonly LocatedFacility[] = [
   ...fehdRecords.flatMap((record) => Object.hasOwn(fehdTypeLabels, record.officialType)
     ? [{ ...record, ...fehdSource, typeName: fehdTypeLabels[record.officialType] }] : []),
   ...afcd.records.map((record) => ({ ...record, ...afcdSource })),
   ...lcsdParks.records.map((record) => ({ ...record, ...lcsdParkSource })),
   ...lcsdPetGardens.records.map((record) => ({ ...record, ...lcsdPetGardenSource })),
-  ...lcsdInclusivePetParks.records.map(({ petAccess, ...record }): Facility => ({
+  ...lcsdInclusivePetParks.records.map(({ petAccess, ...record }): LocatedFacility => ({
     ...record, ...lcsdInclusivePetParkSource,
     petAccess: { ...petAccess, scope: petAccessScopes.find((scope) => scope === petAccess.scope) ?? 'unknown' },
   })),
@@ -128,6 +142,15 @@ export function facilityType(facility: Facility, locale: FacilityLocale, labels:
 
 export function facilityFilter(value: unknown): FacilityFilter {
   return facilityCategories.find((category) => category === value) ?? 'all';
+}
+
+/** Only the Nearby page removes All; search and saved scopes keep their existing semantics. */
+export function nearbyFacilityCategory(value: unknown): FacilityCategory {
+  return facilityCategories.find(category => category === value) ?? 'toilets';
+}
+
+export function isLocatedFacility(facility: Facility): facility is LocatedFacility {
+  return !!facility.coordinate && isValidPoint(facility.coordinate);
 }
 
 export function facilityId({ source, officialId }: Pick<Facility, 'source' | 'officialId'>) {
@@ -153,7 +176,7 @@ export function indexNearbyFacilities(
   const matches = new Map<string, NearbyFacility>();
   for (const facility of facilities) {
     if (!facility.source.trim() || !facility.officialId.trim() || !facilityText(facility.name, 'zh-HK')
-      || !isValidPoint(facility.coordinate)
+      || !isLocatedFacility(facility)
       || !facilityCategories.includes(facility.category) || (filter !== 'all' && facility.category !== filter)) continue;
     const id = facilityId(facility);
     if (!matches.has(id)) matches.set(id, { id, facility, distance: distanceBetween(point, facility.coordinate) });
@@ -164,7 +187,7 @@ export function indexNearbyFacilities(
 type FacilityViewport = Coordinates & { latitudeDelta: number; longitudeDelta: number };
 type MapSize = { width: number; height: number };
 type FacilitySite = { coordinate: Coordinates; items: NearbyFacility[]; x: number; y: number };
-type FacilityMarker =
+export type FacilityMarker =
   | { kind: 'facility'; item: NearbyFacility; coordinate: Coordinates; count: number }
   | { kind: 'cluster'; id: string; coordinate: Coordinates; count: number; zoomRegion: FacilityViewport };
 
@@ -196,7 +219,7 @@ function groupSites(sites: FacilitySite[], spacing: number) {
 }
 
 export function visibleFacilityMarkers(
-  items: readonly NearbyFacility[], region: FacilityViewport, size: MapSize, selectedId?: string,
+  items: readonly NearbyFacility[], region: FacilityViewport, size: MapSize, selectedId?: string, limit = markerBudget,
 ): FacilityMarker[] {
   if (![region.latitude, region.longitude, region.latitudeDelta, region.longitudeDelta, size.width, size.height].every(Number.isFinite)
     || Math.min(region.latitudeDelta, region.longitudeDelta, size.width, size.height) <= 0) return [];
@@ -228,7 +251,7 @@ export function visibleFacilityMarkers(
   let spacing = Math.max(region.latitudeDelta, region.longitudeDelta) <= 0.00035 ? 0 : clusterSpacing;
   let groups = spacing ? groupSites(remaining, spacing) : remaining.map((site) => [site]);
   // Meet the native marker budget by regrouping, keeping every record represented.
-  const budget = markerBudget - Number(Boolean(selectedSite));
+  const budget = Math.max(2, Math.min(markerBudget, limit)) - Number(Boolean(selectedSite));
   while (groups.length > budget) {
     spacing = spacing ? spacing * 1.5 : clusterSpacing;
     groups = groupSites(remaining, spacing);

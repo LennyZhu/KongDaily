@@ -10,6 +10,7 @@ let slots = [];
 let hookIndex = 0;
 let effects = [];
 let dirty = false;
+let restaurantSearchState = { loading: false, retry() {} };
 const same = (a, b) => a?.length === b?.length && a.every((value, index) => Object.is(value, b[index]));
 const react = {
   useState(initial) {
@@ -110,6 +111,8 @@ const stubs = {
   'expo-linear-gradient': { LinearGradient: 'LinearGradient' },
   '@/language': { useLanguage: () => ({ copy: load('i18n').messages[locale], locale }) },
   '@/components/ui': basicUi, '@/weather-hooks': {}, '@/weather': {},
+  '@/restaurant-hooks': { useRestaurantSearch: () => restaurantSearchState },
+  '@/components/home-alert-region': { HomeAlertRegion: 'HomeAlertRegion' },
   // History persistence has dedicated real SQLite and rendered page coverage.
   '@/search-history-hooks': { useGlobalSearchHistory: () => ({
     items: [], remember: async () => true, remove: async () => true, clear: async () => true,
@@ -305,7 +308,7 @@ async function verify() {
     assert.equal(control.type, 'RefreshControl');
     assert.equal(control.props.accessibilityLabel, locale === 'en' ? 'Refresh frequent transport predictions' : '更新常用交通預報');
     assert(page.some(({ type }) => type === HomeHero));
-    assert(page.some(({ type }) => type === 'WeatherWarningLink'));
+    assert(page.some(({ type }) => type === 'HomeAlertRegion'));
     const pinned = page.find(({ type }) => type === 'HomeFavoriteBus');
     assert.equal(pinned.props.favorite, pinnedB2);
     const frequent = page.find(({ type, props }) => type === HomeSection && props.title === labels().home.buses);
@@ -320,7 +323,7 @@ async function verify() {
       '/explore?category=hiking', '/explore?category=waterfront',
     ]);
     const [transport] = shortcuts;
-    assert.equal(transport.props.label, locale === 'en' ? 'Transport Search' : '交通查詢');
+    assert.equal(transport.props.label, locale === 'en' ? 'Nearby Transport' : '附近交通');
     const transportLink = QuickLinkCard(transport.props);
     assert.deepEqual(nodes(transportLink).filter(({ type }) => type === 'Icon').map(({ props }) => props.name), ['bus', 'tram.fill.tunnel']);
     find(HomeLink(transportLink.props), 'Pressable').props.onPress();
@@ -940,7 +943,16 @@ async function verify() {
   await new Promise(setImmediate);
   assert.deepEqual(remembered.at(-1), ['A34', 'KMB-LWB:A34:O:4']);
 
-  console.log('PASS: bilingual global and dedicated bus results, grouped pagination and exact history/navigation; existing transport, facility and place results');
+  // Feed the real screen one official restaurant result; the repository/identity tests use real SQLite separately.
+  reset(); locale = 'en';
+  const restaurantDb = new (require('node:sqlite').DatabaseSync)(join(root, 'assets/data/fehd-restaurants.db'), { readOnly: true });
+  const official = JSON.parse(restaurantDb.prepare('SELECT payload FROM restaurants ORDER BY id LIMIT 1').get().payload); restaurantDb.close();
+  const restaurant = { ...official, source: 'fehd-restaurants', category: 'restaurants', sourceName: { en: 'FEHD / CSDI Portal' } };
+  restaurantSearchState = { loading: false, data: { facilities: [restaurant], total: 1 }, retry() {} };
+  screen = render(); input(screen).onChangeText(restaurant.name.en); screen = render(); advance(180); screen = await flush();
+  assert(resultItems(screen).some(item => item.kind === 'facility' && item.identity.source === 'fehd-restaurants' && item.identity.stableFacilityId === restaurant.officialId));
+  restaurantSearchState = { loading: false, retry() {} };
+  console.log('PASS: bilingual global and dedicated bus results, grouped pagination and exact history/navigation; existing transport, facilities and restaurant result wiring');
 }
 
 verify().catch((error) => { console.error(error); process.exitCode = 1; }).finally(reset);
