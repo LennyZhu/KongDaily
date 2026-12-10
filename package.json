@@ -7,6 +7,7 @@
     "node": "^22.13.0 || ^24.3.0 || >=26.0.0"
   },
   "scripts": {
+    "postinstall": "node scripts/patch-maps-privacy.cjs",
     "start": "expo start",
     "ios": "expo start --ios",
     "typecheck": "tsc --noEmit"

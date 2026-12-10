@@ -11,7 +11,11 @@
         "image": "macos-tahoe-26.6-xcode-27.2",
         "simulator": false,
         "buildConfiguration": "Release",
-        "autoIncrement": "buildNumber"
+        "autoIncrement": "buildNumber",
+        "env": {
+          "GYM_ARCHIVE_PATH": "./build/KongDaily.xcarchive"
+        },
+        "buildArtifactPaths": ["ios/build/KongDaily.xcarchive"]
       }
     }
   }
