@@ -105,7 +105,7 @@ test('bilingual search preserves duplicate official label identities and source 
 test('radius is inclusive using unrounded distance and results are sorted with stable identities', () => {
   const stop = getTramStop(99304);
   const shifted = (distance) => ({ latitude: stop.latitude + distance / 6_371_008.8 * 180 / Math.PI, longitude: stop.longitude });
-  for (const radius of [300, 500, 1000, 2000]) {
+  for (const radius of [250, 300, 500, 1000, 2000, 3000]) {
     const within = shifted(radius - 0.01);
     const beyond = shifted(radius + 0.01);
     const rows = findNearbyTramStops(within, radius);
@@ -114,7 +114,8 @@ test('radius is inclusive using unrounded distance and results are sorted with s
     assert.ok(rows.every((row, index) => index === 0 || rows[index - 1].distance <= row.distance));
   }
   assert.deepEqual(findNearbyTramStops({ latitude: NaN, longitude: 114.2 }, 500), []);
-  assert.deepEqual(findNearbyTramStops(stop, 250), []);
+  assert.equal(findNearbyTramStops(stop, 0).find(({ key }) => key === stop.key).distance, 0);
+  assert.deepEqual(findNearbyTramStops(stop, 3001), []);
 });
 
 test('known closure stays visible in the catalogue but outside nearby results', () => {

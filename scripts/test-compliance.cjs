@@ -116,8 +116,13 @@ function checkRailwayCredits(sections, language) {
     'light-rail-realtime': ['mtr-lrnt_data-light-rail-nexttrain-data', lightRail.nextTrains.dataset],
   };
   const byId = new Map(sections.map((section) => [section.id, section]));
-  assert.deepEqual([...byId.keys()], ['special-traffic-news', 'mtr-bus', 'bus', 'green-minibus', ...Object.keys(railwayResources), 'tram', 'weather', 'facilities', 'geometry', 'explore', 'terms',
+  assert.deepEqual([...byId.keys()], ['restaurants', 'special-traffic-news', 'mtr-bus', 'bus', 'green-minibus', ...Object.keys(railwayResources), 'tram', 'weather', 'facilities', 'geometry', 'explore', 'terms',
     ...Object.keys(photoCredits), 'other-photos', 'opencc-search', 'hkkf-preview']);
+  const restaurants = byId.get('restaurants');
+  const restaurantSource = require('../assets/data/fehd-restaurants-manifest.json');
+  assert.equal(restaurants.links[0].url, restaurantSource.datasetUrl);
+  assert.ok(restaurants.paragraphs[1].includes(restaurantSource.snapshotDate));
+  assert.match(restaurants.paragraphs[1], language === 'en' ? /does not indicate that a restaurant is open now/ : /牌照紀錄不代表餐廳目前正在營業/);
   assert.deepEqual(byId.get('tram').links.map(({ url }) => url), [
     require('../assets/data/tram-static.json').source.dataset,
     'https://www.hktramways.com/en/schedules-fares/',

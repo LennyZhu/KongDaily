@@ -22,7 +22,7 @@ function seed(db) {
   for(let i=1;i<=4;i++) {
     db.prepare('INSERT INTO bus_favorites(id,source,route_number,direction,service_type,nlb_route_id,stop_id,stop_seq,repeated_stop,station_zh,station_en,destination_zh,destination_en,destination_stop_id,created_at,updated_at,pin_order) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .run('old:'+i,i===2?'citybus':i===3?'nlb':'kmbLwb',i===3?'B2':'A34',i===3?null:'outbound',i===2||i===3?null:String(i),i===3?'37':null,'OLD-STOP-'+i,i,0,'原站'+i,'Old stop '+i,'原終點','Original terminus',null,100+i,200+i,i===1?1:null);
-    db.prepare('INSERT INTO home_transport_pins(position,mode,bus_id) VALUES(?,?,?)').run(i,'bus','old:'+i);
+    if(i<=2) db.prepare('INSERT INTO home_transport_pins(position,mode,bus_id) VALUES(?,?,?)').run(i,'bus','old:'+i);
   }
   db.exec(`INSERT INTO user_settings VALUES(1,'en');
     INSERT INTO bus_search_history VALUES('query:K65','K65',NULL,10);
@@ -34,16 +34,20 @@ function seed(db) {
     INSERT INTO nearby_bus_stops VALUES('kmbLwb','A','舊站','Old stop','','',22.3,114.1);
     INSERT INTO facility_favorites VALUES('fehd','site-1','公廁','Toilet','toilets',5,6);
     INSERT INTO weather_cache VALUES('weather','en',7,8,'{"reading":0}');
+    INSERT INTO weather_cache VALUES('kongdaily:alerts:weather:read:v1','zh-HK',7,8,'{"warning":{"version":"W1","readAt":8}}');
+    INSERT INTO weather_cache VALUES('kongdaily:alerts:traffic:read:v1','zh-HK',9,10,'{"incident":{"version":"T1","readAt":10}}');
     INSERT INTO railway_favorites VALUES('mtr','TML','TIS','UP','屯馬綫','Tuen Ma Line','天水圍','Tin Shui Wai',9,10);
     INSERT INTO gmb_favorites VALUES('1:1:1:1',1,1,1,1,'NT','1','站','Stop','終點','Terminus',11);
     INSERT INTO ferry_favorites VALUES('hkkf:route:1:outbound','hkkf',1,'outbound',12);
     INSERT INTO tram_favorites VALUES('td:tram:stop:1',1,'',13);
+    INSERT INTO home_transport_pins(position,mode,ferry_id) VALUES(3,'ferry','hkkf:route:1:outbound');
+    INSERT INTO home_transport_pins(position,mode,tram_id) VALUES(4,'tram','td:tram:stop:1');
     INSERT INTO home_pin_v11_orphans VALUES(1,'bus','previous-orphan',NULL,NULL,'missing_favorite');`);
 }
 function temp(t) {const dir=mkdtempSync(join(tmpdir(),'kongdaily-fb08-upgrade-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));return join(dir,'db.sqlite');}
 
-test('FB-08 original v15 schema upgrades in place with every old column, all favorites and four positions intact',async t=>{
-  const file=temp(t),h=harness({file,version15:true});t.after(h.close);seed(h.db);
+for(const foreignKeys of [true,false]) test('FB-08 original v15 upgrades with all favorites and four mixed pins intact (foreign_keys='+Number(foreignKeys)+')',async t=>{
+  const file=temp(t),h=harness({file,version15:true,foreignKeys});t.after(h.close);seed(h.db);
   const before=snapshot(h.db),oldSchema=clean(h.db.prepare("SELECT sql FROM sqlite_master WHERE name='home_transport_pins'").get());
   await h.load('database').getDatabase();
   assert.equal(h.db.prepare('PRAGMA user_version').get().user_version, 17);
@@ -52,15 +56,17 @@ test('FB-08 original v15 schema upgrades in place with every old column, all fav
   assert(h.db.prepare('SELECT * FROM bus_favorites').all().every(r=>r.mtr_reference_id===null&&r.mtr_line_ref===null));
   assert.deepEqual(clean(h.db.prepare("SELECT sql FROM sqlite_master WHERE name='home_transport_pins'").get()),oldSchema);
   assert.deepEqual(h.db.prepare('PRAGMA foreign_key_check').all(),[]);
-  assert.equal(h.db.prepare('PRAGMA foreign_keys').get().foreign_keys,1);
+  assert.equal(h.db.prepare('PRAGMA foreign_keys').get().foreign_keys,Number(foreignKeys));
   assert.throws(()=>h.db.exec("UPDATE bus_favorites SET id='changed' WHERE id='old:1'"),/pinned/);
   assert.throws(()=>h.db.exec("INSERT INTO home_transport_pins(position,mode,bus_id) VALUES(5,'bus','old:1')"));
   const complete=snapshot(h.db);h.close();
-  const restart=harness({file});t.after(restart.close);await restart.load('database').getDatabase();
+  const restart=harness({file,foreignKeys});t.after(restart.close);await restart.load('database').getDatabase();
   assert.deepEqual(snapshot(restart.db),complete,'Repeated startup does not recopy or reset data');
+  restart.db.exec("DELETE FROM ferry_favorites WHERE id='hkkf:route:1:outbound'; DELETE FROM tram_favorites WHERE id='td:tram:stop:1'");
+  assert.deepEqual(restart.db.prepare('SELECT position FROM home_transport_pins ORDER BY position').all().map(row=>row.position),[1,2]);
 });
 
-for(const failAt of ['DROP TABLE nearby_bus_stops;','DROP TABLE bus_favorites;','PRAGMA user_version=16;']) {
+for(const failAt of ['DROP TABLE nearby_bus_stops;','DROP TABLE bus_favorites;','PRAGMA user_version=16;','PRAGMA user_version=17;']) {
   test('FB-08 v15 migration failure rolls back all data and DDL at '+failAt,async t=>{
     const file=temp(t),h=harness({file,version15:true,failAt});t.after(h.close);seed(h.db);
     const rows=snapshot(h.db),schema=clean(h.db.prepare('SELECT type,name,sql FROM sqlite_master ORDER BY name').all());

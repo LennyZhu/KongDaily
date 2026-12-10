@@ -45,6 +45,7 @@ const modules = {
   '@/components/ui': { AppText: 'AppText', EmptyState: 'EmptyState', Icon: 'Icon', PageHeading: 'PageHeading', Screen: 'Screen' },
   '@/components/bus-ui': { BusAction: 'BusAction' },
   '@/components/saved-bus-ui': { HomeFavoriteBus: 'HomeFavoriteBus' },
+  '@/components/home-alert-region': { HomeAlertRegion: 'HomeAlertRegion' },
   '@/components/weather-warning-ui': { WeatherWarningLink: 'WeatherWarningLink' },
   '@/bus-favorite-hooks': {
     useBusFavorites: () => ({ items: [], status: 'ready' }), useUnavailableFavorites: () => new Set(),

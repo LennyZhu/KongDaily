@@ -4,16 +4,16 @@ const {resolve,join,dirname}=require('node:path');
 const {tmpdir}=require('node:os');
 const ts=require('typescript');
 const root=resolve(__dirname,'../..'),compiled=new Map();
-function harness({file,version15=false,failAt}={}) {
+function harness({file,version15=false,failAt,foreignKeys=true}={}) {
   const scratch=file?undefined:mkdtempSync(join(tmpdir(),'kongdaily-fb08-'));
   file??=join(scratch,'test.sqlite');
   let db=new DatabaseSync(file),fail=failAt;
-  db.exec('PRAGMA foreign_keys=ON');
   if(version15)db.exec(readFileSync(join(root,'scripts/fixtures/database-v15.sql'),'utf8'));
+  db.exec('PRAGMA foreign_keys=' + (foreignKeys ? 'ON' : 'OFF'));
   const requests=[],modules=new Map();
   function adapter() {return {
     async execAsync(sql) {
-      if(fail&&sql.includes(fail)){const at=sql.indexOf(fail)+fail.length;db.exec(sql.slice(0,at));fail=undefined;throw Error('Injected v16 migration failure');}
+      if(fail&&sql.includes(fail)){const at=sql.indexOf(fail)+fail.length;db.exec(sql.slice(0,at));fail=undefined;throw Error('Injected migration failure');}
       db.exec(sql);
     },
     async getFirstAsync(sql,...args){return db.prepare(sql).get(...args)??null;},
