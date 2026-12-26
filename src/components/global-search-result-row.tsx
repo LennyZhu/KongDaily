@@ -1,3 +1,4 @@
+import { jointOperatorKey } from '@/bus-service-mapping';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { busSearchRouteLabels } from '@/bus-route-groups';
@@ -27,7 +28,7 @@ function resultCopy(result: GlobalSearchResult, { copy, locale }: ReturnType<typ
     case 'bus_route': {
       const { route, group } = result;
       const { heading, terminal, matchedOrigin } = busSearchRouteLabels(route, group, locale, copy.bus.searchTowards);
-      const operator = group.joint ? copy.bus.jointOperation : copy.bus.sources[route.source];
+      const operator = group.joint ? copy.bus[jointOperatorKey(route.number)] : copy.bus.sources[route.source];
       return {
         title: route.number, detail: [copy.transport.modes.bus, operator, heading],
         note: [terminal, matchedOrigin && `${copy.bus.origin} · ${matchedOrigin}`,

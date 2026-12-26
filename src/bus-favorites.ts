@@ -6,6 +6,7 @@ import type { RouteName } from '@/bus-routes';
 import { isStopDataFresh, readRouteStops, routeStopMaxAge } from '@/bus-stop-data';
 import { routeStopKey, stopVisitKey, type RouteStop, type RouteStopIdentity } from '@/bus-stops';
 import { getDatabase } from '@/database';
+import { mtrFavoriteSequence } from '@/mtr-bus-static';
 import { forgetDeletedHomePin, pinSavedHomeService, publishHomePins, queueTransportFavoriteWrite } from '@/home-transport-pins';
 
 export type BusVisitSummary = {
@@ -45,7 +46,9 @@ type FavoriteRow = {
 export type FavoriteChange = { type: 'save'; visit: BusVisitSummary; pinToHome?: boolean } | { type: 'remove'; id: string };
 
 export function busFavoriteId(target: EtaTarget) {
-  return stopVisitKey(target, { seq: target.stopSeq, id: target.stopId });
+  const alias = target.source === 'mtrBus' && mtrFavoriteSequence(target, target.stopId);
+  const seq = alias && target.stopSeq === alias.current ? alias.previous : target.stopSeq;
+  return stopVisitKey(target, { seq, id: target.stopId });
 }
 
 function etaParams(target: EtaTarget) {
@@ -116,6 +119,10 @@ async function readRows(database: SQLiteDatabase): Promise<BusFavorite[]> {
       repeatedStop: String(row.repeated_stop),
     });
     if (!target) return [];
+    if (target.source === 'mtrBus') {
+      const alias = mtrFavoriteSequence(target, target.stopId);
+      if (alias && target.stopSeq === alias.previous) target.stopSeq = alias.current;
+    }
     return [{
       id: row.id,
       target,

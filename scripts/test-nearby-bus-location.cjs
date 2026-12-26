@@ -1462,10 +1462,11 @@ test('a changed GPS ranking keeps a visible station nearby with one layout fallb
   await page.settle();
   const listKey = page.list().key;
   const scrolls = page.attachList({ failIndex: true });
-  const anchorStart = 14;
   const rowKey = page.list().props.keyExtractor;
+  const anchorStart = page.rows().map(rowKey).indexOf('stop-group:citybus:001176');
+  assert.ok(anchorStart > 0);
   const originalVisible = page.rows().slice(anchorStart, anchorStart + 3).map(rowKey);
-  page.showRows([anchorStart, anchorStart + 1, anchorStart + 2], 1400);
+  page.showRows([anchorStart, anchorStart + 1, anchorStart + 2], anchorStart * 100);
   page.expirePosition(); // Exceed the verified 10-second cache window before testing a fresh GPS response.
   page.focus(false);
   page.focus(true);
@@ -1483,7 +1484,7 @@ test('a changed GPS ranking keeps a visible station nearby with one layout fallb
   page.paint();
   assert.deepEqual(scrolls, [
     { method: 'index', index, animated: false },
-    { method: 'offset', offset: Math.max(0, 1400 + (index - anchorStart) * 100), animated: false },
+    { method: 'offset', offset: Math.max(0, anchorStart * 100 + (index - anchorStart) * 100), animated: false },
   ]);
 });
 

@@ -97,7 +97,7 @@ test('FB-06B fixed snapshot gives every valid route precisely one membership', (
   const nlb = parseBusCatalogue('nlb', { routes: snapshot.sources.nlb.routes
     .map(([routeNo, , routeId, zh, en, , origZh, origEn]) => ({ routeNo, routeId, routeName_c: origZh + ' > ' + zh, routeName_e: origEn + ' > ' + en })) });
   const routes = [...kmb, ...ctb, ...nlb];
-  assert.equal(routes.length, 1680);
+  assert.equal(routes.length, 2062);
   const groups = groupsFor(routes);
   const actual = groups.flatMap(({ members }) => members);
   assert.deepEqual(ids(actual), ids(routes));

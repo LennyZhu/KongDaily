@@ -10,6 +10,17 @@ const direction = (value: string): TravelDirection => value === 'O' ? 'outbound'
 const name = (value: string[]): RouteName => ({ zh: value[0], en: value[1] });
 const citybus = new Map<string, DirectionEvidence[]>();
 for (const row of evidence.citybus) citybus.set(row.number, [...citybus.get(row.number) ?? [], row]);
+const jointByNumber = new Map<string, JointEvidence[]>();
+for (const row of evidence.joint) jointByNumber.set(row.number, [...jointByNumber.get(row.number) ?? [], row]);
+
+export function isLongWinJoint(number: string) {
+  return jointByNumber.get(number)?.[0].company === 'LWB+CTB';
+}
+
+export function jointOperatorKey(number: string) {
+  return isLongWinJoint(number) ? 'longWinJointOperation' : 'jointOperation';
+}
+
 const projected = new WeakMap<BusRoute, BusRoute[]>();
 const sequences = new Map<string, readonly RouteStop[]>();
 const sequenceKey = (id: RouteStopIdentity) => id.source === 'nlb' ? `nlb:${id.routeId}`
@@ -46,8 +57,7 @@ export function busRouteIndexKey(route: BusRoute) {
 }
 
 export function jointRouteEvidence(route: BusRoute) {
-  return evidence.joint.find(row => {
-    if (row.number !== route.number) return false;
+  return jointByNumber.get(route.number)?.find(row => {
     if (route.source === 'kmbLwb') return row.kmbBound === bound(route.direction)
       && row.catalogue.some(guard => JSON.stringify(guard) === JSON.stringify([
         route.serviceType, route.origin.zh, route.origin.en, route.destination.zh, route.destination.en]));
@@ -56,9 +66,20 @@ export function jointRouteEvidence(route: BusRoute) {
   });
 }
 
+function publishedVisits(row: DirectionEvidence) {
+  return row.stops.map(([seq, id]) => ({ seq: Number(seq), id: String(id) }));
+}
+
+export function bundledCitybusSequence(identity: RouteStopIdentity, route: BusRoute) {
+  if (identity.source !== 'citybus' || route.source !== 'citybus' || route.number !== identity.number
+    || route.display?.direction !== identity.direction) return;
+  const row = verifiedCitybusDirections(route).find(item => item.bound === bound(identity.direction));
+  if (row?.stops.length) return { stops: publishedVisits(row), fetchedAt: evidence.provenance.directions.capturedAt };
+}
+
 function citybusSequence(identity: Extract<RouteStopIdentity, { source: 'citybus' }>) {
-  return sequences.get(sequenceKey(identity)) ?? citybus.get(identity.number)?.find(row => row.bound === bound(identity.direction))
-    ?.stops.map(([seq, id]) => ({ seq: Number(seq), id: String(id) }));
+  const row = citybus.get(identity.number)?.find(item => item.bound === bound(identity.direction));
+  return sequences.get(sequenceKey(identity)) ?? (row && publishedVisits(row));
 }
 
 /** A provider ETA sequence can differ from its union route-stop list. Never relax repeated visits. */
@@ -68,19 +89,29 @@ export function isUniqueCitybusVisit(target: EtaTarget) {
   return visits?.length === 1 && visits[0].seq === target.stopSeq;
 }
 
+function validVisit(target: EtaTarget) {
+  const current = sequences.get(sequenceKey(target));
+  if (!current) return true;
+  const visits = current.filter(stop => stop.id === target.stopId);
+  return visits.length === 1 && visits[0].seq === target.stopSeq && target.stopSeq !== current.at(-1)?.seq;
+}
+
 function jointVisit(target: EtaTarget) {
-  if (target.source === 'nlb' || target.source === 'mtrBus') return;
-  for (const row of evidence.joint) {
-    if (target.number !== row.number || bound(target.direction) !== (target.source === 'citybus' ? row.citybusBound : row.kmbBound)) continue;
-    const visit = row.stops.find(stop => target.source === 'citybus'
-      ? stop.citybus[0] === target.stopId && Number(stop.citybus[1]) === target.stopSeq
-      : stop.kmb.some(([service, id, seq]) => service === target.serviceType && id === target.stopId && Number(seq) === target.stopSeq));
-    if (!visit || visit.terminal) continue;
-    const current = sequences.get(sequenceKey(target));
-    if (current && (current.filter(stop => stop.id === target.stopId).length !== 1
-      || !current.some(stop => stop.id === target.stopId && stop.seq === target.stopSeq))) continue;
-    return { row, visit };
-  }
+  if (target.repeatedStop || (target.source !== 'citybus' && target.source !== 'kmbLwb')) return;
+  const row = jointByNumber.get(target.number)?.find(r =>
+    bound(target.direction) === (target.source === 'citybus' ? r.citybusBound : r.kmbBound));
+  if (!row || !validVisit(target)) return;
+  const visit = row.stops.find(stop => target.source === 'citybus'
+    ? stop.citybus[0] === target.stopId && Number(stop.citybus[1]) === target.stopSeq
+    : stop.kmb.some(([service, id, seq]) => service === target.serviceType && id === target.stopId && Number(seq) === target.stopSeq));
+  if (!visit || visit.terminal) return;
+  const city: EtaTarget = { source: 'citybus', number: target.number, direction: direction(row.citybusBound),
+    stopId: String(visit.citybus[0]), stopSeq: Number(visit.citybus[1]) };
+  if (!validVisit(city)) return;
+  const partners = visit.kmb.map(([service, id, seq]): EtaTarget => ({ source: 'kmbLwb', number: target.number,
+    direction: direction(row.kmbBound), serviceType: String(service), stopId: String(id), stopSeq: Number(seq) }))
+    .filter(validVisit);
+  if (partners.length) return { row, visit, city, partners };
 }
 
 export function jointBoardingKey(target: EtaTarget) {
@@ -92,19 +123,7 @@ export function jointBoardingKey(target: EtaTarget) {
 export function jointEtaTargets(target: EtaTarget): EtaTarget[] {
   const found = jointVisit(target);
   if (!found) return [target];
-  const { row, visit } = found;
-  if (target.source === 'kmbLwb') {
-    const partner: EtaTarget = { source: 'citybus', number: target.number, direction: direction(row.citybusBound),
-      stopId: String(visit.citybus[0]), stopSeq: Number(visit.citybus[1]) };
-    return isUniqueCitybusVisit(partner) ? [target, partner] : [target];
-  }
-  if (target.source === 'citybus' && isUniqueCitybusVisit(target)) {
-    // More than one KMB path at this boarding point cannot be selected on behalf of a CTB passenger.
-    // Include each actual service explicitly, retaining all individual forecast identities.
-    return [target, ...visit.kmb.map(([service, id, seq]): EtaTarget => ({ source: 'kmbLwb', number: target.number,
-      direction: direction(row.kmbBound), serviceType: String(service), stopId: String(id), stopSeq: Number(seq) }))];
-  }
-  return [target];
+  return target.source === 'kmbLwb' ? [target, found.city] : [target, ...found.partners];
 }
 
 const normalizeDestination = (value: string) => value.normalize('NFKC').replace(/\s+/g, '').toUpperCase();
@@ -112,7 +131,7 @@ export function jointEtaDestinationMatches(target: EtaTarget, destination?: Rout
   const row: JointEvidence | undefined = jointVisit(target)?.row;
   if (!row || !destination) return false;
   const expected = [row.destination];
-  // This operator's actual terminal ETA publishes this destination alias (retained FB-07 response).
+  // Reviewed catalogue, actual terminal and retained provider ETA labels.
   if (row.etaDestinations) expected.push(...row.etaDestinations);
   return expected.some(pair => destination.zh && normalizeDestination(destination.zh) === normalizeDestination(pair[0])
     || destination.en && normalizeDestination(destination.en) === normalizeDestination(pair[1]));

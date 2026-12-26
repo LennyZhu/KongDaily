@@ -64,6 +64,7 @@ function harness(locale = 'zh-HK', actualSequences = false) {
       },
     },
   };
+  if (actualSequences === 'realData') delete stubs['@/bus-stop-data'];
   let sequenceState = {};
   function load(name) {
     if(modules.has(name))return modules.get(name).exports;
@@ -76,6 +77,7 @@ function harness(locale = 'zh-HK', actualSequences = false) {
       mod,mod.exports,key=>{
         if(key==='@/bus-stop-hooks') {
           const real = actualSequences ? load('bus-stop-hooks') : {useRouteSequences:()=>({sequences:sequenceState,retry(){}})};
+          if (actualSequences === 'realData') return real;
           return {...real,useRouteStopNames:()=>({names:allNames,retry(){}})};
         }
         if(key in stubs)return stubs[key];

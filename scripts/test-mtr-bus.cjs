@@ -110,10 +110,10 @@ test('FB-08 exact MTR favorite and Home bus pin round-trip ref/line/stop/seq wit
 
 test('FB-08 all current static patterns retain official IDs, special paths, circular and one-way services',t=>{
   const h=harness();t.after(h.close);const {mtrBusRoutes}=h.load('mtr-bus-static');
-  assert.equal(new Set(mtrBusRoutes.map(r=>r.number)).size,26);assert.equal(mtrBusRoutes.length,56);assert.equal(data.stops.length,675);
-  assert.equal(data.patterns.reduce((n,p)=>n+p.stops.length,0),855);
+  assert.equal(new Set(mtrBusRoutes.map(r=>r.number)).size,27);assert.equal(mtrBusRoutes.length,58);assert.equal(data.stops.length,719);
+  assert.equal(data.patterns.reduce((n,p)=>n+p.stops.length,0),899);
   assert(mtrBusRoutes.every(r=>r.source==='mtrBus'&&r.serviceType===undefined));
-  assert.equal(new Set(mtrBusRoutes.map(r=>r.lineRef)).size,56);
+  assert.equal(new Set(mtrBusRoutes.map(r=>r.lineRef)).size,58);
   const {indexBusRouteGroups,searchGroupedBusRoutes}=h.load('bus-route-groups'),groups=indexBusRouteGroups(mtrBusRoutes);
   const result=searchGroupedBusRoutes(mtrBusRoutes,'K65',groups);
   assert.deepEqual(result.slice(0,2).map(r=>r.route.number),['K65','K65']);assert.equal(result.filter(r=>r.route.number==='K65A').length,2);
@@ -121,8 +121,27 @@ test('FB-08 all current static patterns retain official IDs, special paths, circ
   assert(mtrBusRoutes.some(r=>r.number==='506'&&r.referenceId==='506-1'&&r.lineRef==='506_GG_TMS'));
   assert(mtrBusRoutes.some(r=>r.circular));
   const one=data.patterns.filter(p=>p.referenceId==='506-1');assert.equal(one.length,1);
-  const irregular=data.patterns.find(p=>p.referenceId==='K73'&&p.direction==='inbound');
-  assert(irregular.stops.some((s,i)=>i>0&&s.seq!==irregular.stops[i-1].seq+1),'Official sequence gaps are preserved');
+  const added=data.patterns.filter(p=>p.number==='K66A');
+  assert.deepEqual(added.map(p=>p.lineRef),['K66A_LP_TT','K66A_TT_LP']);
+  assert.equal(added.reduce((n,p)=>n+p.stops.length,0),44);
+});
+
+test('K73 renumbering preserves a legacy pin and resolves its current visit without rewriting SQLite',async t=>{
+  const h=harness();t.after(h.close);await h.load('database').getDatabase();
+  const f=h.load('bus-favorites'),current=target('K73','inbound',6);
+  assert.equal(current.stopId,'K73-D070');
+  const legacy={...current,stopSeq:7};
+  const visit={target:legacy,station:{zh:'',en:''},destination:{zh:'',en:''}};
+  await f.writeBusFavorites({type:'save',visit,pinToHome:true});
+  const [saved]=await f.readBusFavorites();
+  assert.equal(saved.target.stopSeq,6);
+  assert.equal(saved.id,f.busFavoriteId(current));
+  assert.equal(h.db.prepare('SELECT stop_seq FROM bus_favorites').get().stop_seq,7);
+  assert.equal(h.db.prepare('SELECT bus_id FROM home_transport_pins').get().bus_id,saved.id);
+  await f.writeBusFavorites({type:'save',visit:{...visit,target:current}});
+  assert.equal((await f.readBusFavorites()).length,1);
+  assert.equal(f.favoriteEtaHref(saved).params.stopSeq,'6');
+  assert.equal(h.requests.length,0);
 });
 
 test('FB-08 search, exact map and ETA navigation preserve K65 direction and real visit identity',t=>{
@@ -144,7 +163,7 @@ test('FB-08 nearby SQLite source imports once, uses real coordinates and retains
   const first=h.load('mtr-bus-static').mtrBusStop('K65-U010');
   const stops=await n.readNearbyBusStops(first.coordinate,300);
   const own=stops.find(s=>s.source==='mtrBus'&&s.stop_id==='K65-U010');assert(own&&own.distance===0);
-  assert.equal(h.db.prepare("SELECT count(*) n FROM nearby_bus_stops WHERE source='mtrBus'").get().n,675);
+  assert.equal(h.db.prepare("SELECT count(*) n FROM nearby_bus_stops WHERE source='mtrBus'").get().n,719);
   const routes=await r.readNearbyRoutes(stops);assert(routes.some(r=>r.route.target.lineRef==='K65_LFS'&&r.route.target.stopSeq===1));
   const station=await r.readStationRoutes('mtrBus','K65-U010');assert(station.routes.every(r=>r.target.stopId==='K65-U010'));
   const cached=await n.prepareNearbyBusIndex();assert(cached.some(s=>s.source==='mtrBus'));assert.equal(h.requests.length,0);

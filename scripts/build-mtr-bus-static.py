@@ -23,7 +23,10 @@ def build(routes_raw, stops_raw, captured_at, updated_on):
     differences = []
     for row in visits:
         ref, bound, sid = row['REFERENCE_ID'], row['DIRECTION'], row['STATION_ID']
-        assert ref in by_ref and row['ROUTE_ID'] == by_ref[ref]['ROUTE_ID'] and bound in ['O', 'I']
+        # Some stop exports repeat the variant reference in ROUTE_ID (e.g. K66-1).
+        # Only the matching route row supplies the public number and directional lineRef.
+        assert ref in by_ref and bound in ['O', 'I']
+        assert row['ROUTE_ID'] in (by_ref[ref]['ROUTE_ID'], ref), f'Conflicting route identity for {ref}'
         assert re.fullmatch(r'[A-Za-z0-9_-]+', sid)
         stop = dict(id=sid, name=dict(zh=row['STATION_NAME_CHI'], en=row['STATION_NAME_ENG']),
                     coordinate=dict(latitude=float(row['STATION_LATITUDE']), longitude=float(row['STATION_LONGITUDE'])))
@@ -59,15 +62,34 @@ def build(routes_raw, stops_raw, captured_at, updated_on):
                 patterns=patterns, stops=list(stops.values()), metadataDifferences=differences)
 
 
+def favorite_sequences(previous, current):
+    """Keep the first saved key only for proven renumberings of unchanged ordered visits."""
+    old = {p['id']: p for p in previous['patterns']}
+    keys = []
+    for pattern in current['patterns']:
+        before = old.get(pattern['id'])
+        if not before or before['lineRef'] != pattern['lineRef'] or before['number'] != pattern['number']:
+            continue
+        ids = [s['id'] for s in pattern['stops']]
+        if ids != [s['id'] for s in before['stops']]:
+            continue
+        for a, b in zip(before['stops'], pattern['stops']):
+            if a['seq'] != b['seq'] and ids.count(a['id']) == 1:
+                keys.append(dict(pattern=pattern['id'], stopId=a['id'], previous=a['seq'], current=b['seq']))
+    return keys
+
+
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--routes', type=Path, required=True)
     p.add_argument('--stops', type=Path, required=True)
     p.add_argument('--captured-at', required=True)
     p.add_argument('--updated-on', required=True)
+    p.add_argument('--baseline', type=Path, required=True, help='Released 1.5.0 MTR Bus snapshot')
     args = p.parse_args()
     captured = int(datetime.fromisoformat(args.captured_at).timestamp() * 1000)
     data = build(args.routes.read_bytes(), args.stops.read_bytes(), captured, args.updated_on)
+    data['favoriteSequences'] = favorite_sequences(json.loads(args.baseline.read_bytes()), data)
     output = ROOT / 'assets/data/mtr-bus-static.json'
     output.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':'))+'\n')
     print(json.dumps(dict(numbers=len({p['number'] for p in data['patterns']}), patterns=len(data['patterns']), stops=len(data['stops']),

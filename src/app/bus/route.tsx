@@ -25,7 +25,7 @@ import { AppText, EmptyState, Icon, Screen } from '@/components/ui';
 import { useLanguage } from '@/language';
 import { useRouteStopRecommendation } from '@/route-stop-recommendation';
 import { colors, homeLayout, radius, space, touchTarget } from '@/theme';
-import { jointRouteEvidence } from '@/bus-service-mapping';
+import { jointOperatorKey, jointRouteEvidence } from '@/bus-service-mapping';
 import { mtrBusDeparture } from '@/mtr-bus-eta';
 
 type RouteFamily = NonNullable<Awaited<ReturnType<typeof findBusRouteFamily>>>;
@@ -146,7 +146,7 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
   const pending = ({ state }: SequenceEntry) => !state || state.loading;
   const preferred = entries.find(entry => entry.key === selection.routeKey);
   // CTB directory entries have no bound. Only this legacy directory case may choose an available direction.
-  const current = base.source === 'citybus' && !hasBoardingParams && !fromSearch
+  const current = base.source === 'citybus' && !preferred?.catalogueRoute && !hasBoardingParams && !fromSearch
     ? (preferred && (pending(preferred) || available.includes(preferred)) ? preferred : available[0] ?? entries.find(pending))
     : preferred;
   const sequence = current?.state?.snapshot;
@@ -292,7 +292,7 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
             <View style={styles.busBadge}><Icon name="bus" color={colors.onPrimary} size={25} /></View>
             <AppText variant="moduleTitle" accessibilityRole="header" style={styles.grow}>{base.number}</AppText>
             <AppText variant="detail" tone="muted" style={styles.source}>
-              {current?.catalogueRoute && jointRouteEvidence(current.catalogueRoute) ? bus.jointOperation : bus.sources[base.source]}
+              {current?.catalogueRoute && jointRouteEvidence(current.catalogueRoute) ? bus[jointOperatorKey(base.number)] : bus.sources[base.source]}
             </AppText>
           </View>
           {fromSearch && base.source === 'citybus' && !current ? (

@@ -369,15 +369,27 @@ const verified = [
 const approvedMaps = verified.map(([source, number, direction, variant, company, routeId, seq]) => {
   const { choice, stops } = fixture(source, number, direction, variant);
   const map = buildBusMapStops(choice.identity, stops, sourcePoints[source], () => undefined);
-  const lines = readBusRouteGeometry(map);
   const record = geometryPack.records[map.routeKey];
+  // Replay every approved line, and separately enforce the live stop/coordinate guard.
+  const approved = buildBusMapStops(choice.identity,
+    record.visits.map(([seq, id]) => ({ seq, id })),
+    new Map(record.visits.map(([, id, lat, lon]) => [id, { latitude: lat / 1e6, longitude: lon / 1e6 }])),
+    () => undefined);
+  const lines = readBusRouteGeometry(approved);
+  if ((number === '268X' && variant === '3') || (number === '23' && direction === 'I')) {
+    assert.equal(readBusRouteGeometry(map), undefined);
+    assert.equal(map.status, 'stops_only');
+    assert.equal(map.markers.length, record.visits.length);
+  } else {
+    assert.deepEqual(readBusRouteGeometry(map), lines);
+  }
   assert.deepEqual(record.td, [company, routeId, seq]);
   assert.deepEqual(lines.map((line) => line.length), record.parts.map((part) => part.length));
   const [[lon, lat]] = record.parts[0];
   assert.deepEqual(lines[0][0], { latitude: lat / 1_000_000, longitude: lon / 1_000_000 });
   assert.deepEqual(map.markers.map(({ stop }) => stop), stops);
   if (['10', '296A'].includes(number)) assert.equal(stops[0].id, stops.at(-1).id);
-  return map;
+  return approved;
 });
 assert.equal(Object.keys(geometryPack.records).length, approvedMaps.length);
 assert.notDeepEqual(readBusRouteGeometry(approvedMaps[0]), readBusRouteGeometry(approvedMaps[1]));
@@ -897,7 +909,12 @@ function checkAdultFares() {
     assert.deepEqual(readAdultBusFare(target, now), { scope, cents });
     const record = pack.records[routeStopKey(target)];
     for (const [position, boarding] of Object.entries(record.boarding)) {
-      assert.deepEqual(readAdultBusFare(targetFor(line, Number(position)), now), { scope: 'boarding', cents: boarding.cents });
+      const current = targetFor(line, Number(position));
+      assert.deepEqual(readAdultBusFare({ ...current, stopId: boarding.stopId }, now), { scope: 'boarding', cents: boarding.cents });
+      if (current.stopId !== boarding.stopId) {
+        assert.deepEqual([number, variant, position], ['268X', '3', '9']);
+        assert.deepEqual(readAdultBusFare(current, now), { scope: 'full', cents: record.fullCents });
+      }
     }
     assert.deepEqual(readAdultBusFare(target, expires - 1), { scope, cents });
     assert.equal(readAdultBusFare(target, expires), undefined);

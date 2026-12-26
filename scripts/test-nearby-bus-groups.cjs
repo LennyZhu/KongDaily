@@ -49,6 +49,15 @@ function intact(raw, groups) {
   assert.equal(new Set(groups.map(({ key }) => key)).size, groups.length);
   for (const group of groups) {
     assert(group.members.some(({ route, stop }) => route === group.route && stop === group.stop));
+    if (group.key.startsWith('joint:')) {
+      for (const member of group.members) {
+        assert.equal(member.stop.stop_id, member.route.target.stopId);
+        assert.equal(member.stop.source, member.route.target.source);
+        assert.equal(load('bus-service-mapping').jointBoardingKey(member.route.target), group.key);
+        verifyNavigation(member);
+      }
+      continue;
+    }
     assert(group.members.every(({ route, stop }) =>
       route.target.source === group.route.target.source && stop.stop_id === group.stop.stop_id
       && route.target.stopId === group.route.target.stopId && route.target.number === group.route.target.number));

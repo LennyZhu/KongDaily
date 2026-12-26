@@ -29,7 +29,7 @@ test('FB-07 606 uses reviewed opposite operator bounds, two display groups and a
   const unresolved=list.map(r=>r.source==='kmbLwb'?{...r,origin:{zh:'Changed origin',en:'Changed origin'}}:r);
   assert(searchGroupedBusRoutes(unresolved,'606',indexBusRouteGroups(unresolved)).length>2,'Changed evidence never silently joins');
   assert.equal(mapping.jointNumbers.length,90);
-  assert.deepEqual([...new Set(mapping.joint.map(r=>r.number))],['606']);
+  assert.equal(mapping.joint.filter(r=>r.number==='606').length,2);
 });
 
 test('FB-07 verified Citybus directions keep raw IDs, one-way 12A and unrelated route 14 separate',t=>{
@@ -204,5 +204,106 @@ test('FB-07 exact, prefix, contains route ranking is shared across sources befor
     assert.equal(joint.filter(r=>r.kind==='bus_route'&&r.route.number==='606').length,2);
     assert(joint.slice(0,2).every(r=>r.route.number==='606'));
     const next=joint.findIndex(r=>r.kind==='bus_route'&&r.route.number!=='606');assert(next===-1||next>=2);
+  }
+});
+
+test('1.6 TD crosswalk round trips all boarding pairs, directions, service types and sequence numbers', async t=>{
+  const h=setup();t.after(h.close);
+  const m=h.load('bus-service-mapping'), {routeStopKey}=h.load('bus-stops');
+  const evidence=await h.variant.readBusVariantEvidence();
+  const dir=b=>b==='O'?'outbound':'inbound';
+  const numbers=new Set(mapping.joint.map(r=>r.number));
+  assert.deepEqual(mapping.jointNumbers.filter(n=>!numbers.has(n)),['110']);
+  assert.deepEqual(mapping.provenance.crosswalk.unmatchedDirections,[['110','I'],['110','O'],['307P','O'],['980X','I']]);
+  const unique=new Set();
+  let count=0;
+  for(const r of mapping.joint){
+    const cr=mapping.citybus.find(x=>x.number===r.number && x.bound===r.citybusBound);
+    const [orig_tc,orig_en,dest_tc,dest_en]=cr.catalogue;
+    const parse=h.load('bus-routes').parseBusCatalogue;
+    const routes=[...parse('citybus',{data:[{co:'CTB',route:r.number,orig_tc,orig_en,dest_tc,dest_en}]}),
+      ...parse('kmbLwb',{data:r.catalogue.map(([service_type,orig_tc,orig_en,dest_tc,dest_en])=>({
+        route:r.number,bound:r.kmbBound,service_type,orig_tc,orig_en,dest_tc,dest_en}))})];
+    const groups=h.load('bus-route-groups').indexBusRouteGroups(routes);
+    const group=groups.get('CTB:'+r.number+':'+dir(cr.bound));
+    assert.equal(group.members.length,r.catalogue.length+1);
+    for(const route of routes.slice(1)) assert.equal(groups.get(route.id),group);
+    for(const v of r.stops){
+      const city={source:'citybus',number:r.number,direction:dir(r.citybusBound),stopId:v.citybus[0],stopSeq:v.citybus[1]};
+      if(v.terminal){assert.equal(m.jointEtaTargets(city).length,1);continue;}
+      const key=m.jointBoardingKey(city);
+      assert.ok(key && !unique.has(key));unique.add(key);
+      const targets=m.jointEtaTargets(city);
+      assert.equal(targets.length,v.kmb.length+1);
+      for(const target of targets){
+        const stops=evidence.get(routeStopKey(target)).stops;
+        assert.deepEqual(stops.filter(s=>s.id===target.stopId).map(s=>s.seq),[target.stopSeq]);
+        assert.notEqual(target.stopSeq,stops.at(-1).seq);
+        assert.equal(m.jointBoardingKey(target),key);
+        assert.equal(m.jointEtaTargets({...target,stopSeq:target.stopSeq+1}).length,1);
+        if(target.source==='kmbLwb'){
+          assert.deepEqual(m.jointEtaTargets(target),[target,city]);
+          assert.ok(v.kmb.some(([st,id,seq])=>target.serviceType===st&&target.stopId===id&&target.stopSeq===seq));
+          count++;
+        }
+      }
+    }
+  }
+  assert.equal(count,3967);
+  assert.equal(unique.size,3431);
+  assert.equal(h.requests.length,0);
+});
+
+test('1.6 opposite/same bounds, short runs, cyclic LWB and changed partner sequences stay isolated',t=>{
+  const h=setup();t.after(h.close);
+  const m=h.load('bus-service-mapping');
+  const first={source:'kmbLwb',number:'101',direction:'outbound',stopId:'163F0E101B13D8AD',stopSeq:1,serviceType:'1'};
+  const c=m.jointEtaTargets(first)[1];
+  assert.deepEqual(c,{source:'citybus',number:'101',direction:'inbound',stopId:'002977',stopSeq:1});
+  assert.equal(m.jointEtaTargets({...first,serviceType:'2'}).length,1);
+  assert.equal(m.jointEtaTargets({...c,number:'110'}).length,1);
+  assert.equal(m.jointEtaTargets({...c,number:'111P',direction:'outbound',stopId:'003291',stopSeq:3})[1].direction,'outbound');
+  const lwb={...c,number:'R8',direction:'outbound',stopId:'001854',stopSeq:3};
+  assert.deepEqual(m.jointEtaTargets(lwb).slice(1).map(x=>x.stopSeq),[2,3]);
+  assert.equal(m.jointEtaTargets({...lwb,stopSeq:4}).length,1);
+  const copy=h.load('i18n').messages;
+  assert.equal(copy['zh-HK'].bus[m.jointOperatorKey('S1')],'龍運／城巴聯營');
+  assert.match(copy.en.bus[m.jointOperatorKey('R8')],/Long Win/);
+  assert.match(copy.en.bus[m.jointOperatorKey('101')],/KMB/);
+  m.rememberBusSequence(c,[{id:'999999',seq:1}]);
+  assert.deepEqual(m.jointEtaTargets(first),[first]);
+  assert.equal(m.jointBoardingKey(first),undefined);
+  assert.deepEqual(m.jointEtaTargets(c),[c]);
+});
+
+test('1.6 retained CTB and KMB/LWB payloads keep real loop predictions, notes and reject the opposite terminal',t=>{
+  const h=setup();t.after(h.close);
+  const samples=require('./fixtures/joint-eta-20261226.json');
+  const eta=h.load('bus-eta'), m=h.load('bus-service-mapping');
+  const copy=h.load('i18n').messages['zh-HK'].busEta;
+  const incoming={source:'citybus',number:'106',direction:'inbound',stopId:'002980',stopSeq:1};
+  assert.equal(eta.parseEta(incoming,samples['eta-106-c']).entries.length,0);
+  const [,k]=m.jointEtaTargets(incoming);
+  assert.deepEqual(eta.parseEta(k,samples['eta-106-k']).entries.map(e=>e.arrivalAt),
+    [Date.parse('2026-12-26T22:20:00+08:00')], 'Reject the two inbound terminal rows in the same response');
+  assert.equal(eta.parseEta({...incoming,stopId:'001450',stopSeq:2},samples['eta-106-second-c']).entries.length,0);
+  for(const [number,stopId] of [['S1','003588'],['R8','001854']]){
+    const target={source:'citybus',number,direction:'outbound',stopId,stopSeq:3};
+    const response=samples['eta-'+number+'-c'],now=Date.parse(response.generated_timestamp);
+    const targets=m.jointEtaTargets(target);
+    const snapshots=targets.map(member=>{
+      const data=member===target?response:samples['eta-'+number+'-k'];
+      return data?{target:member,snapshot:eta.parseEta(member,data,now)}:{target:member,error:new Error('No sample')};
+    });
+    const merged=eta.mergeJointEta(target,snapshots,now);
+    const arrivals=eta.validEtaPredictions(merged,now);
+    assert.equal(arrivals.filter(e=>e.operator==='citybus').length,number==='S1'?2:1);
+    assert.ok(merged.entries.some(e=>e.remark?.zh==='龍運時段' && e.arrivalAt===undefined));
+    assert.deepEqual(arrivals.map(e=>e.arrivalAt),arrivals.map(e=>e.arrivalAt).sort((a,b)=>a-b));
+    if(number==='S1'){
+      const actual=arrivals.find(e=>e.operator==='kmbLwb');
+      assert.equal(actual.company,'KMB');
+      assert.equal(eta.etaOperatorName(actual,copy),'龍運');
+    }
   }
 });

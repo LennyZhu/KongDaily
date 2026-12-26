@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { describeEta, etaEntryNotes, etaIsStale, etaCompactTag } from '@/bus-eta';
 import { mtrBusDeparture } from '@/mtr-bus-eta';
-import { isJointBusTarget } from '@/bus-service-mapping';
+import { jointOperatorKey, isJointBusTarget } from '@/bus-service-mapping';
 import { groupNearbyBusRoutes, groupStationRoutes, type NearbyBusRouteGroup } from '@/nearby-bus-groups';
 import { useBusCatalogue } from '@/bus-hooks';
 import { busSources, normalizeBusQuery, routePlaceName } from '@/bus-routes';
@@ -1142,7 +1142,7 @@ function RouteCard({ recommendation, distance, record, fallbackError, now, onPre
           {mtrBusDeparture(target) && <AppText variant="brandSubtitle" tone="muted">{eta.mtrDeparture}</AppText>}
           <AppText variant="brandSubtitle" tone="muted">
             {modeLabel && `${modeLabel} · `}
-            {isJointBusTarget(target) ? copy.bus.jointOperation : copy.bus.sources[target.source]}
+            {isJointBusTarget(target) ? copy.bus[jointOperatorKey(target.number)] : copy.bus.sources[target.source]}
           </AppText>
           {!!origin && <AppText variant="brandSubtitle" tone="muted">{copy.busStation.startsFrom(origin)}</AppText>}
           {!!terminal && terminal !== destination && <AppText variant="brandSubtitle" tone="muted">{terminal}</AppText>}

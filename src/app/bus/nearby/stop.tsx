@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BusFeedError } from '@/bus-data';
 import { describeEta, etaEntryNotes, etaIsStale, etaCompactTag } from '@/bus-eta';
 import { mtrBusDeparture } from '@/mtr-bus-eta';
-import { isJointBusTarget } from '@/bus-service-mapping';
+import { jointOperatorKey, isJointBusTarget } from '@/bus-service-mapping';
 import { busStopEtaHref } from '@/bus-favorites';
 import { busSources, routePlaceName, type BusSource, type RouteName } from '@/bus-routes';
 import { BusAction } from '@/components/bus-ui';
@@ -206,7 +206,7 @@ function RouteArrivals({ route, stationName, record, fallbackError, now }: {
       {target.repeatedStop && <AppText variant="brandSubtitle" tone="muted">{eta.repeatedStop}</AppText>}
       <View style={styles.cardFooter}>
         <AppText variant="caption" tone="muted" style={styles.copy}>
-          {isJointBusTarget(target) ? copy.bus.jointOperation : copy.bus.sources[target.source]} · {copy.busDetail.stopOrder(target.stopSeq)}
+          {isJointBusTarget(target) ? copy.bus[jointOperatorKey(target.number)] : copy.bus.sources[target.source]} · {copy.busDetail.stopOrder(target.stopSeq)}
           {target.source === 'kmbLwb' && target.serviceType !== '1' ? ` · ${copy.bus.service(target.serviceType)}` : ''}
         </AppText>
         <View style={styles.detailsLink}>

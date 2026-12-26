@@ -2,7 +2,7 @@ import { BusFeedError, requestBusJson } from '@/bus-data';
 import { routePlaceName, type RouteName } from '@/bus-routes';
 import type { RouteStopIdentity } from '@/bus-stops';
 import type { Messages } from '@/i18n';
-import { isUniqueCitybusVisit, jointEtaDestinationMatches, jointEtaTargets } from '@/bus-service-mapping';
+import { isLongWinJoint, isUniqueCitybusVisit, jointEtaDestinationMatches, jointEtaTargets } from '@/bus-service-mapping';
 import type { BusSource } from '@/bus-routes';
 import { mtrBusEtaEndpoint, parseMtrBusEta, readMtrBusSchedule } from '@/mtr-bus-eta';
 
@@ -298,6 +298,10 @@ export function validEtaPredictions(snapshot: EtaSnapshot, now: number) {
 }
 
 export function etaOperatorName(entry: EtaEntry | undefined, copy?: Messages['busEta']) {
+  // The shared KMB/LWB endpoint reports co=KMB even on TD-confirmed Long Win journeys.
+  if (entry?.operator === 'kmbLwb' && entry.serviceTarget && isLongWinJoint(entry.serviceTarget.number)) {
+    return copy?.operatorNames.LWB ?? 'LWB';
+  }
   return entry?.operator ? entry.company ? copy?.operatorNames[entry.company] ?? entry.company
     : copy?.operatorSources[entry.operator] ?? entry.operator : '';
 }

@@ -144,14 +144,14 @@ async function verify() {
   const busStops = await first;
   const stopInitMs = performance.now() - stopStarted;
   assert.equal(busStops.status, 'ready');
-  assert.equal(busStops.index.length, 8516);
+  assert.equal(busStops.index.length, 10411);
   const seed = require('../assets/data/nearby-stops.json');
   const seedIds = Object.entries(seed.stops).flatMap(([source, stops]) => stops.map(([id, zh, en]) =>
     [source, id, zh, en]));
   seedIds.push(...load('mtr-bus-static').mtrBusStops.map(({ id, name }) => ['mtrBus', id, name.zh, name.en]));
   seedIds.sort();
   assert.deepEqual(busStops.index.map(({ result }) => [result.source, result.stopId, result.name.zh, result.name.en]).sort(), seedIds);
-  assert.equal(new Set(busStops.index.map(({ result }) => result.key)).size, 8516);
+  assert.equal(new Set(busStops.index.map(({ result }) => result.key)).size, 10411);
   assert.equal(db.prepare('PRAGMA user_version').get().user_version, 17);
 
   const stops = (input) => searchBusStops(prepareGlobalSearchQuery(input), busStops);
