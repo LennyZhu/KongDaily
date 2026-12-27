@@ -119,3 +119,25 @@ test('FB-05 refresh uses the same subscription and the new records replace old c
   assert.deepEqual(graphics(h.render('light_rail', favorite)).map(carCount), [1]);
   assert.deepEqual(h.pulls, ['light_rail']);
 });
+
+for (const locale of ['zh-HK', 'en']) test('Light Rail detail pairs each ETA with the home car graphic and spoken length · ' + locale, () => {
+  const h = harness(locale);
+  const { LightRailNextTrains } = h.load('components/light-rail-next-trains');
+  const { LightRailCars } = h.load('components/light-rail-cars');
+  h.state.lightRail = h.rail('430', [platform(3,
+    h.train('友愛', 'Arriving', { train_length: 2 }), h.train('友愛', 5, { train_length: 1 }),
+    h.train('友愛', 8), h.train('友愛', 9, { train_length: 2, stop: 1 }))]);
+  for (const directionService of [h.favorite('light_rail', '430', '2'), undefined]) {
+    const tree = LightRailNextTrains({ stationId: '430', selectedRoute: '751', directionService });
+    const rows = nodes(tree).filter(n => n.props.children?.[0]?.type === LightRailCars);
+    assert.deepEqual(rows.map(r => r.props.children[0].props.length), [2, 1]);
+    const labels = h.labels.lightRail.nextTrains;
+    for (const [i, row] of rows.entries()) {
+      const [icon, eta] = row.props.children;
+      const value = i === 0 ? labels.arriving : labels.minutes(5);
+      assert.equal(text(eta), value);
+      assert.equal(eta.props.accessibilityLabel, value + ' · ' + h.labels.homeRailway.trainLength[icon.props.length]);
+    }
+    assert.ok(text(tree).includes(labels.minutes(8)));
+  }
+});
