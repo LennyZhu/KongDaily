@@ -189,6 +189,12 @@ POINT_REVIEWS += [
 ]
 
 
+# Additional ALS matches checked by building / shopping centre phase.
+# Keep exact original licence details and coordinates as guards on future refreshes.
+with Path(__file__).with_name('restaurant-point-reviews.json').open(encoding='utf-8') as file:
+    POINT_REVIEWS.extend(json.load(file))
+
+
 def apply_point_reviews(db):
     applied = {}
     for review in POINT_REVIEWS:
@@ -201,7 +207,7 @@ def apply_point_reviews(db):
                 or row['address']['zh-HK'] != review['address'] or not row.get('coordinate')):
             continue
         old = row['coordinate']
-        if (old['latitude'], old['longitude']) != review['original']:
+        if (old['latitude'], old['longitude']) != tuple(review['original']):
             continue
         lat, lon = review['point']
         row['coordinate'] = {'latitude': lat, 'longitude': lon}

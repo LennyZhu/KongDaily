@@ -537,7 +537,17 @@ test('reviewed ALS premises keep each licence visible at its indexed point',asyn
   const repo=restaurantApp(t).load('restaurants');
   await repo.ensureRestaurants();
   const reviewed=Object.entries(metadata.coordinateReviews).filter(([,r])=>r.geoAddress);
-  assert.equal(reviewed.length,22);
+  const additional=require('./restaurant-point-reviews.json');
+  assert.equal(reviewed.length,22+additional.length);
+  for(const entry of additional){
+    const facility=repo.findRestaurant(entry.licence);
+    assert.equal(facility.address['zh-HK'],entry.address);
+    assert.equal(facility.coordinateReview.geoAddress,entry.geoAddress);
+    assert.deepEqual(facility.coordinate,{latitude:entry.point[0],longitude:entry.point[1]});
+  }
+  // Same mall name, distinct phases. Never assign phase I to the phase II cluster.
+  assert.deepEqual(repo.findRestaurant('2262800819').coordinate,{latitude:22.31879,longitude:114.15761});
+  assert.deepEqual(repo.findRestaurant('3162806620').coordinate,{latitude:22.31646,longitude:114.16276});
   for(const [licence,review] of reviewed){
     const facility=repo.findRestaurant(licence),point=facility.coordinate;
     assert.equal(facility.coordinateReview.geoAddress,review.geoAddress);
