@@ -342,7 +342,8 @@ function TdDetail({ service, initial }: { service: NonNullable<ReturnType<typeof
     <View style={[styles.card,styles.secondaryCard]}>
       <AppText variant="title">{pathText(p,locale)}</AppText>
       {service.id === 99001 && <AppText variant="detail">{en ? 'Only on Tin Hau Festival and the day before.' : '只於天后誕及前一天提供服務。'}</AppText>}
-      {plan && <AppText variant="title" tone="primary">{plan.label} · {plan.value}</AppText>}
+      {plan && <AppText variant="title" tone="primary">{plan.label} · {plan.value}
+        {typeof plan.minutes === 'number' && ' · ' + ferry.departureIn(plan.minutes)}</AppText>}
       {!!p.fare && <AppText variant="detail">{en ? 'Indicative fare to last pier' : '往尾站參考票價'} · HK$ {p.fare}</AppText>}
       <AppText variant="caption" tone="muted">{en ? 'Fares vary by day, vessel and class. Check the operator before travel.' : '票價因日期、船種及艙等而異，出發前請向營辦商確認。'}</AppText>
     </View>

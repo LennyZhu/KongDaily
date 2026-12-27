@@ -79,7 +79,6 @@ function RouteDirections({ route, initialDirection, initialVisit }: {
   const labels = copy.minibus;
   const first = route.directions.find(({ routeSeq }) => routeSeq === 1) ?? route.directions[0];
   const directionAvailable = route.directions.some(({ routeSeq }) => routeSeq === initialDirection);
-  const [requested, setRequested] = useState(initialVisit);
   const [selected, select] = useState(String(directionAvailable ? initialDirection : first.routeSeq));
   const direction = route.directions.find(({ routeSeq }) => String(routeSeq) === selected) ?? first;
   const description = gmbText(direction.remarks, locale);
@@ -94,13 +93,12 @@ function RouteDirections({ route, initialDirection, initialVisit }: {
         <Filters options={route.directions.map((option) => [String(option.routeSeq), gmbText(option.destination, locale)] as const)}
           selected={selected} onSelect={(value) => {
             if (value === selected) return;
-            setRequested(undefined);
             select(value);
           }} />
       </>}
       {!!description && <AppText variant="detail" tone="muted">{description}</AppText>}
       <DirectionStops key={direction.routeSeq} route={route} direction={direction}
-        initialVisit={direction.routeSeq === initialDirection ? requested : undefined} />
+        initialVisit={direction.routeSeq === initialDirection ? initialVisit : undefined} />
     </View>
   );
 }
@@ -117,23 +115,32 @@ function DirectionStops({ route, direction, initialVisit }: {
   const payload = result?.payload;
   const visits = payload?.kind === 'ready' ? payload.data.visits : undefined;
   const repeated = visits ? gmbRepeatedStopIds(visits) : undefined;
-  const matched = initialVisit && visits?.find((visit) => visit.stopId === initialVisit.stopId && visit.stopSeq === initialVisit.stopSeq);
+  const matched = initialVisit && visits?.find(visit => visit.stopId === initialVisit.stopId
+    && visit.stopSeq === initialVisit.stopSeq && gmbBoardingVisit(visit, visits));
+  const pinned = selected === undefined && matched && !repeated?.has(matched.stopId) ? matched : undefined;
   const activeKey = selected ?? (matched ? gmbVisitKey(matched) : '');
   const showUnmatched = !!initialVisit && !!visits && !matched;
   return (
     <View style={styles.section}>
+      {pinned && <View style={[styles.stopList, styles.forecast]}>
+        <AppText variant="homeCardTitle" tone="primary" accessibilityRole="header">
+          {labels.stopLabel(pinned.stopSeq, gmbText(pinned.name, locale))}
+        </AppText>
+        <StopForecast key={gmbVisitKey(pinned)} visit={pinned} first={pinned === visits?.[0]}
+          favorite={createGmbFavorite(route, direction, pinned)} />
+      </View>}
       <AppText variant="homeHeading" accessibilityRole="header">{labels.stops}</AppText>
       {!payload ? <GmbFeedback text={labels.loadingStops} busy />
         : payload.kind !== 'ready' ? <GmbFeedback text={labels.stopsFailed} onRetry={retry} />
           : !visits?.length ? <EmptyState icon="mappin" title={labels.noStops} />
             : <>
-              <AppText variant="detail" tone="muted">{showUnmatched ? labels.visitChanged : labels.chooseStop}</AppText>
+              {!pinned && <AppText variant="detail" tone="muted">{showUnmatched ? labels.visitChanged : labels.chooseStop}</AppText>}
               <View style={styles.stopList}>
                 {visits.map((visit, index) => {
                   const key = gmbVisitKey(visit);
                   const name = gmbText(visit.name, locale);
                   const open = key === activeKey;
-                  const favorite = open && gmbBoardingVisit(visit, visits) ? createGmbFavorite(route, direction, visit) : undefined;
+                  const favorite = open && !pinned && gmbBoardingVisit(visit, visits) ? createGmbFavorite(route, direction, visit) : undefined;
                   return (
                     <View key={key} style={index > 0 && styles.divider}>
                       <Pressable accessibilityRole="button" accessibilityLabel={labels.stopLabel(visit.stopSeq, name)}
@@ -143,7 +150,7 @@ function DirectionStops({ route, direction, initialVisit }: {
                         <AppText variant="detail" style={styles.flex}>{name}</AppText>
                         <Icon name={open ? 'chevron.up' : 'chevron.down'} size={13} />
                       </Pressable>
-                      {open && <View style={styles.forecast}>
+                      {open && !pinned && <View style={styles.forecast}>
                         {repeated?.has(visit.stopId) ? (
                           <View style={styles.toolbar}>
                             <View style={styles.toolbarTitle}><GmbFeedback text={labels.etaAmbiguous} /></View>

@@ -1,6 +1,7 @@
 import { useHomeTransitRouter } from '@/home-transit-intent';
 import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 
+import { compactRoute, NearbyRouteSummary } from '@/components/nearby-route-summary';
 import { AppText, Icon } from '@/components/ui';
 import { hkkfRouteHref } from '@/global-search-navigation';
 import { hkkfNearbyCopy } from '@/hkkf-nearby-copy';
@@ -22,7 +23,7 @@ export function HkkfNearbyRouteCard({ row: { sailing, distance }, formatDistance
   const operator = direction.operatorId === 'hkkf' ? hkkfSource.owner[locale] : tdOperators[direction.operatorId][locale];
   const range = distance === undefined ? undefined : hkkfNearbyCopy[locale].pierDistance(formatDistance(distance));
   return (
-    <Pressable accessibilityRole="button" style={({ pressed }) => [styles.row, insidePier ? styles.departure : styles.card,
+    <Pressable accessibilityRole="button" style={({ pressed }) => [styles.row, insidePier ? styles.departure : styles.card, !insidePier && compactRoute,
       pressed && styles.pressed]}
       onPress={() => {
         const href = hkkfRouteHref(direction.operatorId, direction.operatorRouteId, direction.directionId);
@@ -30,13 +31,19 @@ export function HkkfNearbyRouteCard({ row: { sailing, distance }, formatDistance
         Keyboard.dismiss();
         router.push(href);
       }}>
-      {!insidePier && <View style={styles.icon}><Icon name="ferry" size={19} /></View>}
+      {!insidePier && <Icon name="ferry" size={19} />}
       <View style={styles.copy}>
-        <AppText variant="homeCardTitle">{title}</AppText>
-        {!insidePier && <AppText variant="caption" tone="muted">{operator}</AppText>}
-        {!!boarding && !insidePier && <AppText variant="detail">{hkkfNearbyCopy[locale].boardingPier(boarding)}</AppText>}
-        {!!destination && <AppText variant="detail">{direction.operatorId === 'hkkf' ? ferry.directionTo(destination) : direction.name[locale]}</AppText>}
-        {!!range && <AppText variant="caption" tone="primary">{range}</AppText>}
+        {!insidePier && boarding && destination && distance !== undefined ? <NearbyRouteSummary
+          title={title} subtitle={operator} distance={formatDistance(distance)}
+          boarding={direction.operatorId === 'hkkf' ? boarding + ' → ' + destination : direction.name[locale]}
+          spoken={[hkkfNearbyCopy[locale].boardingPier(boarding),
+            direction.operatorId === 'hkkf' ? ferry.directionTo(destination) : direction.name[locale], range].join(' · ')} /> : <>
+          <AppText variant="homeCardTitle">{title}</AppText>
+          {!insidePier && <AppText variant="caption" tone="muted">{operator}</AppText>}
+          {!!boarding && !insidePier && <AppText variant="detail">{hkkfNearbyCopy[locale].boardingPier(boarding)}</AppText>}
+          {!!destination && <AppText variant="detail">{direction.operatorId === 'hkkf' ? ferry.directionTo(destination) : direction.name[locale]}</AppText>}
+          {!!range && <AppText variant="caption" tone="primary">{range}</AppText>}
+        </>}
         {forecast}
       </View>
       <Icon name="chevron.right" size={13} />

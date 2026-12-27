@@ -1,6 +1,7 @@
 import { useHomeTransitRouter } from '@/home-transit-intent';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { compactRoute, NearbyRouteSummary } from '@/components/nearby-route-summary';
 import { AppText, Icon } from '@/components/ui';
 import { tramRouteHref, tramStopHref } from '@/global-search-navigation';
 import { useLanguage } from '@/language';
@@ -27,17 +28,18 @@ export function TramNearbyRouteCard({ choice, station, formatDistance, insideSto
     <Pressable accessibilityRole="button"
       accessibilityLabel={forecast ? undefined : [title, directionText, boarding, status, distance,
         affectedTerminus && tram.affectedTerminus].filter(Boolean).join(' · ')}
-      style={({ pressed }) => [styles.row, insideStop ? styles.divider : styles.card, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, insideStop ? styles.divider : styles.card, !insideStop && compactRoute, pressed && styles.pressed]}
       onPress={() => router.push(tramRouteHref(direction.routeId, visit))}>
-      {!insideStop && <View style={styles.icon}><Icon name="tram" size={19} /></View>}
+      {!insideStop && <Icon name="tram" size={19} />}
       <View style={styles.copy}>
-        <AppText variant="homeCardTitle">{title}</AppText>
-        <AppText variant="detail">{directionText}</AppText>
-        <AppText variant="caption" tone="muted">{boarding}</AppText>
-        {!insideStop && <>
-          {status && <AppText variant="caption" tone="error">{status}</AppText>}
-          <AppText variant="caption" tone="primary">{distance}</AppText>
-        </>}
+        {insideStop ? <>
+          <AppText variant="homeCardTitle">{title}</AppText>
+          <AppText variant="detail">{directionText}</AppText>
+          <AppText variant="caption" tone="muted">{boarding}</AppText>
+        </> : <NearbyRouteSummary title={title} direction={directionText}
+          boarding={visit.stop.localizedStopNames[locale]} distance={formatDistance(station.distance)}
+          spoken={boarding + ' · ' + distance} />}
+        {!insideStop && status && <AppText variant="caption" tone="error">{status}</AppText>}
         {affectedTerminus && <AppText variant="caption" tone="error">{tram.affectedTerminus}</AppText>}
         {forecast}
       </View>

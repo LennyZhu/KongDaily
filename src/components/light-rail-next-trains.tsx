@@ -26,12 +26,12 @@ export function lightRailTimeText(train: LightRailTrain, labels: Labels) {
   }
 }
 
-export function LightRailNextTrains({ stationId, selectedRoute, directionService, onViewAll }: {
-  stationId: string; selectedRoute?: string; directionService?: RailwayFavoriteIdentity; onViewAll?: () => void;
+export function LightRailNextTrains({ stationId, selectedRoute, directionService, onViewAll, autoRefresh = false }: {
+  stationId: string; autoRefresh?: boolean; selectedRoute?: string; directionService?: RailwayFavoriteIdentity; onViewAll?: () => void;
 }) {
   const { copy, locale } = useLanguage();
   const labels = copy.lightRail.nextTrains;
-  const { reading, now, busy, refresh } = useLightRailNextTrains(stationId);
+  const { reading, now, busy, refresh } = useLightRailNextTrains(stationId, autoRefresh);
   const view = reading ? lightRailDirectionView(lightRailForecastView(reading, now), directionService) : undefined;
   const kind = view?.kind ?? 'loading';
   const updatedAt = view && 'updatedAt' in view ? view.updatedAt : undefined;

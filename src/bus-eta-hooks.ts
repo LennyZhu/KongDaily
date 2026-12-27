@@ -3,10 +3,21 @@ import { useCallback, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { BusFeedError } from '@/bus-data';
-import { etaUrl, fallbackNlbEtaText, fetchEta, fetchMtrBusEta, type EtaLocale, type EtaSnapshot, type EtaTarget } from '@/bus-eta';
+import { stopVisitKey } from '@/bus-stops';
+import { etaIsStale, etaUrl, fallbackNlbEtaText, fetchEta, fetchMtrBusEta, type EtaLocale, type EtaSnapshot, type EtaTarget } from '@/bus-eta';
 
 export const etaPollInterval = 60_000;
 export const etaManualInterval = 10_000;
+
+// A single, short-lived handoff for returning from a detail screen. A URL
+// alone omits direction, sequence and (for MTR Bus) even the route.
+let lastDetail: { id: string; locale: EtaLocale; snapshot: EtaSnapshot } | undefined;
+
+export function recentBusDetail(locale: EtaLocale, now: number) {
+  if (lastDetail?.locale !== locale || now < lastDetail.snapshot.receivedAt
+    || now - lastDetail.snapshot.receivedAt >= etaPollInterval || etaIsStale(lastDetail.snapshot, now)) return;
+  return lastDetail;
+}
 
 export function useBusEta(target: EtaTarget, locale: EtaLocale, enabled = true, cooldowns?: Map<string, number>) {
   const [result, setResult] = useState<{ url: string; snapshot: EtaSnapshot }>();
@@ -47,6 +58,9 @@ export function useBusEta(target: EtaTarget, locale: EtaLocale, enabled = true, 
     const done = (target.source === 'mtrBus' ? fetchMtrBusEta(target, locale, controller.signal) : fetchEta(target, requestUrl, controller.signal)).then(
       (snapshot) => {
         if (controller.signal.aborted) return;
+        if (!etaIsStale(snapshot, Date.now())) {
+          lastDetail = { id: stopVisitKey(target, { id: target.stopId, seq: target.stopSeq }), locale, snapshot };
+        }
         nextPoll.current = Math.max(nextPoll.current, snapshot.refreshAfter ?? 0);
         setResult((previous) => ({
           url, snapshot: previous && previous.url !== url ? fallbackNlbEtaText(snapshot, previous.snapshot) : snapshot,

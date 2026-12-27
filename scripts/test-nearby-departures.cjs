@@ -52,3 +52,13 @@ for (const locale of ['zh-HK','en']) {
     assert.doesNotMatch(td('7005'),/\d\d:\d\d/);
   });
 }
+
+test('East Rail lines sharing UP keep their own destinations while station mode keeps both', () => {
+  const { mtrDirectionView } = harness().load('railway-directions');
+  const service = { mode:'mtr', lineId:'EAL', stationId:'SHS', directionId:'UP' };
+  const view = {kind:'ready',groups:[{direction:'UP',trains:[{destination:'LOW'},{destination:'LMC'}]}]};
+  const destinations = pattern => mtrDirectionView(view,service,pattern).groups[0].trains.map(train=>train.destination);
+  assert.deepEqual(destinations('UT'),['LOW']);
+  assert.deepEqual(destinations('LMC-UT'),['LMC']);
+  assert.deepEqual(destinations(),['LOW','LMC']);
+});

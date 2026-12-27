@@ -352,7 +352,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
     : showBuses && mode === 'routes' && Array.isArray(routeResult) ? routeResult : emptyRoutes,
   [transport, nearbyActive, searching, directoryBrowsing, cachedPosition, displayed?.key, queryKey, liveRows, showBuses, mode, routeResult]);
   const etaRoutes = useMemo(() => routeRows.map(({ route }) => route), [routeRows]);
-  const { records, now, rateLimits, setVisible } = useStationEta(etaRoutes, locale);
+  const { records, now, rateLimits, refreshing, setVisible } = useStationEta(etaRoutes, locale, true);
   const [visibleBoardings, setVisibleBoardings] = useState<ReadonlySet<string>>(() => new Set());
   const departuresEnabled = transport && nearbyActive && !searching && !directoryBrowsing && !cachedPosition
     && !!displayed && displayed.key === queryKey;
@@ -396,7 +396,9 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
     setLocating(true);
     setLocationIssue(undefined);
     if (allowPermissionPrompt) setPicking(false);
-    if (transport) {
+    // A passive detail return keeps the mounted list at its native offset.
+    // Revocation, backgrounding and explicit relocation still invalidate the fix.
+    if (transport && allowPermissionPrompt) {
       setAuthorized(false);
       setCurrentConfirmed(false);
     }
@@ -423,6 +425,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
       setCurrentConfirmed(true);
       updateReference({ kind: 'current', point: location.point, approximate: location.approximate, locatedAt: Date.now() }, allowPermissionPrompt);
     } else if (location.kind !== 'cancelled') {
+      if (transport) setCurrentConfirmed(false);
       if (transport && (!authorizedForRequest || location.kind === 'outside')) {
         clearNearbyLocationSnapshots();
         setTransitResult(undefined);
@@ -756,13 +759,14 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
             }} />;
         }
         if ('kind' in item && item.kind === 'nearby-railway') {
-          const distance = (item.location.position.kind === 'entrance' ? copy.transport.entranceDistance : copy.transport.referenceDistance)(
-            formatDistance(item.location.distance));
+          const range = formatDistance(item.location.distance);
+          const entrance = item.location.position.kind === 'entrance';
+          const distance = (entrance ? copy.transport.entranceDistance : copy.transport.referenceDistance)(range);
           const row = item.boarding.kind === 'mtr-station' && (item.entry.kind === 'mtr-line' || item.entry.kind === 'mtr-station')
-            ? <MtrEntryRow entry={item.entry} nearby={{ boarding: item.boarding, distance, forecast: showDeparture && <RailwayDepartures row={item} /> }} />
+            ? <MtrEntryRow entry={item.entry} nearby={{ boarding: item.boarding, distance, range, entrance, forecast: showDeparture && <RailwayDepartures row={item} /> }} />
             : item.boarding.kind === 'light-rail-stop' && (item.entry.kind === 'light-rail-route' || item.entry.kind === 'light-rail-stop')
-              ? <LightRailEntryRow entry={item.entry} nearby={{ boarding: item.boarding, distance, forecast: showDeparture && <RailwayDepartures row={item} /> }} /> : null;
-          return mixedNearby ? <View style={styles.mixedRailRow}>{row}</View> : row;
+              ? <LightRailEntryRow entry={item.entry} nearby={{ boarding: item.boarding, distance, range, entrance, forecast: showDeparture && <RailwayDepartures row={item} /> }} /> : null;
+          return mixedNearby && view === 'stops' ? <View style={styles.mixedRailRow}>{row}</View> : row;
         }
         if ('kind' in item) {
           const row = item.kind === 'light-rail-route' || item.kind === 'light-rail-stop'
@@ -772,7 +776,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
         if ('route' in item) {
           return <RouteCard recommendation={item} distance={formatDistance(item.stop.distance)}
             modeLabel={mixedNearby ? copy.transport.modes.bus : undefined}
-            record={cachedPosition ? undefined : records[item.route.id]}
+            record={cachedPosition ? undefined : records[item.route.id]} refreshing={refreshing?.has(item.route.id)}
             fallbackError={cachedPosition ? undefined : rateLimits[item.route.target.source]} now={now}
             showEta={!cachedPosition}
             onPress={() => router.push(nearbyRouteHref(item.route.target))} />;
@@ -1111,10 +1115,11 @@ function StopChoice({ stop, distance, onPress }: { stop: NearbyBusStop; distance
   );
 }
 
-function RouteCard({ recommendation, distance, record, fallbackError, now, onPress, modeLabel, showEta = true }: {
+function RouteCard({ recommendation, distance, record, refreshing, fallbackError, now, onPress, modeLabel, showEta = true }: {
   recommendation: NearbyBusRouteGroup;
   distance: string;
   record?: StationEtaRecord;
+  refreshing?: boolean;
   fallbackError?: StationEtaRecord['error'];
   now: number;
   onPress: () => void;
@@ -1125,8 +1130,9 @@ function RouteCard({ recommendation, distance, record, fallbackError, now, onPre
   const { route, stop } = recommendation;
   const { target } = route;
   const eta = copy.busEta;
-  const snapshot = record?.snapshot;
   const error = record?.error ?? fallbackError;
+  const snapshot = refreshing && !error && record?.snapshot && etaIsStale(record.snapshot, now)
+    ? undefined : record?.snapshot;
   const view = describeEta(snapshot, error, now, !snapshot && !error, locale, eta);
   const [next, later] = view.upcoming;
   const destination = routePlaceName(next?.destination ?? route.destination, locale);

@@ -14,7 +14,7 @@ import { findLightRailRoute, findLightRailStop, lightRailSource, type LightRailR
 import { space, touchTarget } from '@/theme';
 
 export default function LightRailDetailsScreen() {
-  const { kind, id, route, direction } = useLocalSearchParams();
+  const { kind, id, route, direction, boardingStop } = useLocalSearchParams();
   const { copy } = useLanguage();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const labels = copy.lightRail;
@@ -22,13 +22,15 @@ export default function LightRailDetailsScreen() {
   if (!entry) return <Screen hasHeader><EmptyState icon="train.side.front.car" title={labels.unavailable} /></Screen>;
 
   const isRoute = entry.kind === 'light-rail-route';
+  const station = isRoute ? findLightRailStop(boardingStop) : undefined;
+  const boarding = station?.routes.includes(entry.id) ? station : undefined;
   return (
     <Screen hasHeader contentStyle={styles.section} scrollRef={scrollRef}>
       {isRoute && <PageHeading title={labels.route(entry.id)} description={entry.circular ? labels.circular : undefined} />}
       {!isRoute && <LightRailStationServices key={JSON.stringify([entry.id, route, direction])} station={entry}
         initialRoute={typeof route === 'string' ? route : undefined}
         initialDirection={typeof direction === 'string' ? direction : undefined} scrollRef={scrollRef} />}
-      {isRoute ? <LightRailRouteStops key={entry.id} route={entry} /> : (
+      {isRoute ? <LightRailRouteStops key={JSON.stringify([entry.id, boarding?.id])} route={entry} boarding={boarding} /> : (
         <View style={styles.rows}>
           <AppText variant="homeHeading" accessibilityRole="header">{labels.lines}</AppText>
           {entry.routes.map((id) => {
@@ -37,7 +39,7 @@ export default function LightRailDetailsScreen() {
           })}
         </View>
       )}
-      <LightRailSources forecast={!isRoute} />
+      <LightRailSources forecast={!isRoute || !!boarding} />
     </Screen>
   );
 }
@@ -80,10 +82,16 @@ function LightRailStationServices({ station, initialRoute, initialDirection, scr
   );
 }
 
-function LightRailRouteStops({ route }: { route: LightRailRoute }) {
+function LightRailRouteStops({ route, boarding }: { route: LightRailRoute; boarding?: LightRailStop }) {
   const { copy, locale } = useLanguage();
   const labels = copy.lightRail;
-  const [direction, setDirection] = useState(route.patterns[0].direction);
+  const service = boarding && { mode: 'light_rail' as const, lineId: route.id, stationId: boarding.id };
+  const [direction, setDirection] = useState(() => {
+    const initial = service && route.patterns.find(item => railwayPatternDirection(service, item.direction)
+      && item.visits.slice(0, -1).some(visit => visit.stopId === service.stationId));
+    return (initial ?? route.patterns[0]).direction;
+  });
+  const directionId = service && railwayPatternDirection(service, direction);
   const pattern = route.patterns.find((candidate) => candidate.direction === direction);
   const options = route.patterns.map((item) => [
     item.direction,
@@ -95,10 +103,18 @@ function LightRailRouteStops({ route }: { route: LightRailRoute }) {
       <AppText variant="homeHeading" accessibilityRole="header">{labels.stationOrder}</AppText>
       {route.circular && <AppText variant="detail" tone="muted">{labels.circularNote}</AppText>}
       <Filters options={options} selected={direction} onSelect={setDirection} />
-      {pattern?.visits.map(({ stopId, sequence }) => {
+      {boarding && service && directionId && <>
+        <AppText variant="homeCardTitle" tone="primary" accessibilityRole="header">
+          {copy.transport.boardingAt(locale === 'en' ? boarding.en : boarding.zh)}
+        </AppText>
+        <LightRailNextTrains stationId={boarding.id} selectedRoute={route.id} autoRefresh
+          directionService={{ ...service, directionId }} />
+      </>}
+      {pattern?.visits.map(({ stopId, sequence }, index) => {
         const stop = findLightRailStop(stopId);
         // The same station may occur more than once in a published direction.
         return stop && <LightRailEntryRow key={`${direction}:${sequence}`} entry={stop} sequence={sequence} routeId={route.id}
+          selected={!!directionId && boarding?.id === stopId && index < pattern.visits.length - 1}
           directionId={railwayPatternDirection({ mode: 'light_rail', lineId: route.id, stationId: stopId }, direction)} />;
       })}
     </View>

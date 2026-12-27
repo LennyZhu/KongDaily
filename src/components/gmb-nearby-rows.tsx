@@ -1,6 +1,7 @@
 import { useHomeTransitRouter } from '@/home-transit-intent';
 import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 
+import { compactRoute, NearbyRouteSummary } from '@/components/nearby-route-summary';
 import { AppText, Icon } from '@/components/ui';
 import { gmbRouteHref } from '@/global-search-navigation';
 import { gmbText, gmbVisitKey } from '@/gmb-search';
@@ -22,17 +23,16 @@ export function GmbNearbyRouteCard({ row, distance, forecast }: { row: GmbNearby
   const subtitle = [copy.minibus.regions[region], hasVariants && copy.minibus.serviceId(visit.routeId)].filter(Boolean).join(' · ');
   const boarding = copy.transport.boardingAt(gmbText(visit.name, locale));
   const direction = description(visit, locale);
+  const spoken = [boarding, copy.transport.straightLineDistance + ' ' + distance].join(' · ');
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={forecast ? undefined : [title, subtitle, direction, boarding, distance].join(' · ')}
-      onPress={() => router.push(gmbRouteHref(visit.routeId, visit.routeSeq))}
-      style={({ pressed }) => [styles.card, styles.row, pressed && styles.pressed]}>
-      <View style={styles.icon}><Icon name="bus.fill" size={19} /></View>
+    <Pressable accessibilityRole="button" accessibilityLabel={forecast ? undefined : [title, subtitle, direction, spoken].join(' · ')}
+      onPress={() => router.push(gmbRouteHref(visit.routeId, visit.routeSeq, visit))}
+      style={({ pressed }) => [styles.card, styles.row, compactRoute, pressed && styles.pressed]}>
+      <Icon name="bus.fill" size={19} />
       <View style={styles.copy}>
-        <AppText variant="homeCardTitle">{title}</AppText>
-        <AppText variant="caption" tone="muted">{subtitle}</AppText>
-        <AppText variant="detail">{direction}</AppText>
-        <AppText variant="caption" tone="muted">{boarding}</AppText>
-        <AppText variant="caption" tone="primary">{distance}</AppText>
+        <NearbyRouteSummary title={title} subtitle={subtitle} direction={direction}
+          boarding={gmbText(visit.name, locale)} distance={distance}
+          spoken={spoken} />
         {forecast}
       </View>
       <Icon name="chevron.right" size={13} />
