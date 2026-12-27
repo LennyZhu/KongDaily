@@ -32,13 +32,42 @@ def classification_flags(routes):
  flags={(r.get('SERVICE_MODE'),r.get('SPECIAL_TYPE') in ['1','3']) for r in routes}
  return next(iter(flags)) if len(flags)==1 else None
 
+EVIDENCE=Path(__file__).with_name('bus-timetable-stop-evidence.json')
+def stop_evidence():
+ # Operator, API stop, TD stop, both original labels and rounded separation.
+ rows=read(EVIDENCE)
+ evidence={tuple(row[:-1]):row[-1] for row in rows}
+ assert len(rows)==len(evidence) and all(0<=d<=200 for d in evidence.values())
+ return evidence
+
+def match_proof(source,stops,visits,geo,evidence,approved=False):
+ if len(stops)!=len(visits) or len(stops)<2:return None
+ direct=offsets=0
+ for s,v in zip(stops,visits):
+  tid=v['STOP_ID']
+  if None in s[4:6] or tid not in geo:return None
+  metres=distance(s[4:6],geo[tid])
+  named=same_stop_name(s,v)
+  if named and (metres<=100 or approved):
+   direct+=1
+   continue
+  expected=evidence.get((source,s[1],tid,s[2],v['STOP_NAMEC']))
+  if expected is None or abs(metres-expected)>2 or metres>200:return None
+  offsets+=int(metres>100)
+ if direct==len(stops):return 'baseline'
+ # Never match a path from aliases alone, even if all IDs are known.
+ if direct>=max(2,len(stops)*0.6) and offsets<=max(1,len(stops)//5):return 'stopEvidence'
+ return None
+
 def build(args):
+ evidence=stop_evidence()
  z=zipfile.ZipFile(args.gtfs)
  def gtfs_rows(n):return csv.DictReader(io.TextIOWrapper(z.open(n),encoding='utf-8-sig'))
  geo={r['stop_id']:(float(r['stop_lat']),float(r['stop_lon'])) for r in gtfs_rows('stops.txt')}
  tdroot=ET.parse(args.td/'td-routes.xml').getroot();td={r.findtext('ROUTE_ID'):{c.tag:c.text for c in r} for r in tdroot}
  visits=defaultdict(list)
- for r in ET.parse(args.td/'td-visits.xml').getroot():visits[r.findtext('ROUTE_ID'),r.findtext('ROUTE_SEQ')].append({c.tag:c.text for c in r})
+ visitroot=ET.parse(args.td/'td-visits.xml').getroot()
+ for r in visitroot:visits[r.findtext('ROUTE_ID'),r.findtext('ROUTE_SEQ')].append({c.tag:c.text for c in r})
  for ss in visits.values():ss.sort(key=lambda s:int(s['STOP_SEQ']))
  index=read(DATA/'nearby-stop-routes.json');rawnames=read(DATA/'nearby-stops.json')['stops'];apps={}
  def add(source,number,bound,variant,ss,destination,line=None):
@@ -51,12 +80,22 @@ def build(args):
  for source,table in index['sources'].items():
   nm={s[0]:(s[1],s[2],s[3],s[4]) for s in rawnames[source]};ss=defaultdict(list)
   for sid,rows in table['stops'].items():
-   for i,seq in rows:ss[i].append((seq,sid,*nm[sid]))
+   for i,seq in rows:ss[i].append((seq,sid,*nm.get(sid,('','',None,None))))
   for i,row in enumerate(table['routes']):add(source,row[0],'outbound' if row[1]=='O' else 'inbound',row[2],sorted(ss[i]),row[3:5])
  for p in read(DATA/'mtr-bus-static.json')['patterns']:add('mtrBus',p['number'],p['direction'],p['referenceId'],[(s['seq'],s['id'],s['name']['zh'],s['name']['en'],s['coordinate']['latitude'],s['coordinate']['longitude']) for s in p['stops']],[p['destination']['zh'],p['destination']['en']],p['lineRef'])
- # Reuse the reviewed FB-07 Citybus direction sequences, including union paths that may remain unmapped.
- for p in read(DATA/'bus-service-mapping.json')['citybus']:
-  nm={s[0]:(s[1],s[2],s[3],s[4]) for s in rawnames['citybus']}
+ # Joint mappings can veto an inconsistent direction, never supply a missing timetable.
+ mapping=read(DATA/'bus-service-mapping.json')
+ joint={}
+ for row in mapping['joint']:
+  pairs=row.get('tdServices',[])
+  if not pairs:continue
+  number=row['number']
+  for variant,rid,bound in pairs:
+   joint[key('kmbLwb',number,'outbound' if row['kmbBound']=='O' else 'inbound',variant)]={(rid,bound)}
+  joint[key('citybus',number,'outbound' if row['citybusBound']=='O' else 'inbound',None)]={(r,b) for _,r,b in pairs}
+ # Citybus union paths may remain unmapped.
+ nm={s[0]:(s[1],s[2],s[3],s[4]) for s in rawnames['citybus']}
+ for p in mapping['citybus']:
   add('citybus',p['number'],'outbound' if p['bound']=='O' else 'inbound',None,[(int(n),str(sid),*nm.get(str(sid),('','',None,None))) for n,sid in p['stops']],p['destination'])
  approved={k:(str(v['td'][1]),str(v['td'][2])) for k,v in read(DATA/'nearby-bus-fares.json')['records'].items()}
  approved.update({k:(str(v['td'][1]),str(v['td'][2])) for k,v in read(DATA/'bus-route-geometry-approvals.json')['approvals'].items()})
@@ -82,16 +121,20 @@ def build(args):
   if proof=='full-sequence':
    services[k]['signature']=signature(a['stops'])
    if a.get('destinationAliases'):services[k]['destinationAliases']=a['destinationAliases']
- matches={}
+ matches={};proofs={};reasons={};reverse=Counter()
  for k,a in apps.items():
-  ss=a['stops'];found=[]
-  if len(ss)<2:continue
-  for rid,bound,vv in candidates[a['source'],a['number'],len(ss)]:
-   same_names=all(same_stop_name(s,v) for s,v in zip(ss,vv))
-   same_points=all(s[4] is not None and v['STOP_ID'] in geo and distance(s[4:6],geo[v['STOP_ID']])<=100 for s,v in zip(ss,vv))
-   if same_names and (same_points or approved.get(k)==(rid,bound)):found.append((rid,bound))
+  ss=a['stops'];found={}
+  options=candidates[a['source'],a['number'],len(ss)]
+  for rid,bound,vv in options:
+   proof=match_proof(a['source'],ss,vv,geo,evidence,approved.get(k)==(rid,bound))
+   if proof:found[rid,bound]=proof
+  reverse.update((a['source'],pair) for pair in found)
+  if k in joint and found and not joint[k].issuperset(found):
+   reasons[k]='jointConflict';continue
   if found:service(k,a,[td[rid] for rid,bound in found],'full-sequence')
-  if len(found)==1:matches[k]=found[0]
+  if len(found)==1:
+   matches[k],proofs[k]=next(iter(found.items()))
+  else:reasons[k]='ambiguous' if found else 'stopMismatch' if options else 'noCandidate'
  # Classification can use a verified catalogue endpoint pair independently of GTFS trips.
  # All published TD variants in that operator/number family must agree on the flags.
  catalogues={}
@@ -120,7 +163,8 @@ def build(args):
   verified=any((same_endpoint(origin,[r.get('LOC_START_NAMEC'),r.get('LOC_START_NAMEE')]) and same_endpoint(destination,[r.get('LOC_END_NAMEC'),r.get('LOC_END_NAMEE')])) or (same_endpoint(destination,[r.get('LOC_START_NAMEC'),r.get('LOC_START_NAMEE')]) and same_endpoint(origin,[r.get('LOC_END_NAMEC'),r.get('LOC_END_NAMEE')])) for r in rs)
   if verified:service(k,{'destination':apps[k]['destination'] if k in apps else destination},rs,'catalogue-endpoints-and-family-consensus')
  # Identical station sequences do not prove which API service variant owns the departures.
- reverse=Counter((apps[k]['source'],v) for k,v in matches.items())
+ for k,v in matches.items():
+  if reverse[apps[k]['source'],v]!=1:reasons[k]='sharedVariant'
  matches={k:v for k,v in matches.items() if reverse[apps[k]['source'],v]==1}
  routes={r['route_id']:r for r in gtfs_rows('routes.txt')};wanted=set(matches.values());trips={}
  for r in gtfs_rows('trips.txt'):
@@ -146,7 +190,7 @@ def build(args):
  records={};used=set()
  for k,(rid,bound) in matches.items():
   a=apps[k];r=td[rid];days={sid:{'fixed':sorted(v['fixed']),'frequency':sorted(v['frequency'])} for sid,v in schedules[rid,bound].items() if v['fixed'] or v['frequency']}
-  if not days:continue
+  if not days:reasons[k]='noSchedule';continue
   used.update(days)
   records[k]={'td':[r['COMPANY_CODE'],rid,bound],'number':a['number'],'signature':signature(a['stops']),'destination':a['destination'],'mode':r.get('SERVICE_MODE'),'special':r.get('SPECIAL_TYPE'),'days':days,'partial':bool(excluded[rid,bound]),'links':{lang:r[field] for lang,field in [('zh','HYPERLINK_C'),('en','HYPERLINK_E')] if re.match(r'https://(?:search\.kmb\.hk|mobile\.citybus\.com\.hk|www\.nlb\.com\.hk|www\.mtr\.com\.hk)/',r.get(field) or '')}}
  calendars={r['service_id']:{'week':[int(r[n]) for n in ['monday','tuesday','wednesday','thursday','friday','saturday','sunday']],'start':r['start_date'],'end':r['end_date'],'exceptions':[]} for r in gtfs_rows('calendar.txt') if r['service_id'] in used}
@@ -156,13 +200,18 @@ def build(args):
  assert used<=set(calendars),'Missing GTFS service calendar'
  fallback={k:{lang:next(iter(urls)) for lang,urls in v.items() if len(urls)==1} for k,v in links.items()}
  date_rows=list(csv.reader(args.date.open(encoding='utf-8-sig')));updated=date.fromisoformat(date_rows[1][0]).isoformat()
- assert updated==tdroot.attrib['generated'][:10],'XML/GTFS revision differs; obtain a matching TD revision'
+ assert updated==tdroot.attrib['generated'][:10]==visitroot.attrib['generated'][:10],'XML/GTFS revision differs; obtain a matching TD revision'
  result={'version':1,'updatedOn':updated,'credit':'Transport Department, HKSAR Government, via DATA.GOV.HK. Rights belong to the Government and relevant organisations.','sources':{'xml':'https://data.gov.hk/tc-data/dataset/hk-td-tis_14-routes-fares-xml','gtfs':'https://data.gov.hk/tc-data/dataset/hk-td-tis_11-pt-headway-en'},'sha256':{p.name:sha256(p.read_bytes()).hexdigest() for p in [args.td/'td-routes.xml',args.td/'td-visits.xml',args.gtfs,args.date]},'calendars':calendars,'records':records,'links':fallback,'coverage':{'candidates':dict(Counter(a['source'] for a in apps.values())),'mapped':dict(Counter(apps[k]['source'] for k in records)),'companies':dict(Counter(r['td'][0] for r in records.values())),'unmapped':[k for k in apps if k not in records]}}
  for name in ['nearby-stop-routes.json','nearby-stops.json','mtr-bus-static.json','bus-service-mapping.json','nearby-bus-fares.json','bus-route-geometry-approvals.json']:result['sha256'][name]=sha256((DATA/name).read_bytes()).hexdigest()
  result['services']=services
  result['serviceUpdatedOn']=tdroot.attrib['generated'][:10]
  for filename in ['kmb-routes.json','ctb-routes.json','nlb-routes.json']:result['sha256'][filename]=sha256((args.td/filename).read_bytes()).hexdigest()
- result['matching']='Operator and route, unique full ordered stop names (including exact English word sets), all stop coordinates within 100m or prior reviewed identity; reverse-unique API variants; exact GTFS TD stop IDs and order'
- (DATA/'bus-timetables.json').write_text(json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n');print(json.dumps(result['coverage']|{'unmapped':len(result['coverage']['unmapped'])},ensure_ascii=False))
+ assert set(reasons)==set(result['coverage']['unmapped'])
+ result['coverage']['proofs']=dict(Counter(proofs[k] for k in records))
+ result['coverage']['excluded']=dict(Counter(reasons.values()))
+ result['sha256'][EVIDENCE.name]=sha256(EVIDENCE.read_bytes()).hexdigest()
+ result['matching']='Operator and route, unique ordered stops with names and coordinates or pinned stop-pair evidence, reverse-unique API variants, exact GTFS TD stop IDs and order'
+ args.output.write_text(json.dumps(result,ensure_ascii=False,separators=(',',':'))+'\n')
+ print(json.dumps(result['coverage']|{'unmapped':len(reasons)},ensure_ascii=False))
 if __name__=='__main__':
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('--td',type=Path,required=True);p.add_argument('--gtfs',type=Path,required=True);p.add_argument('--date',type=Path,required=True);build(p.parse_args())
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--td',type=Path,required=True);p.add_argument('--gtfs',type=Path,required=True);p.add_argument('--date',type=Path,required=True);p.add_argument('--output',type=Path,default=DATA/'bus-timetables.json');build(p.parse_args())

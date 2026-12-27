@@ -52,7 +52,7 @@ export function readBusTimetable(identity: RouteStopIdentity, context?: { stops?
   const status = age < 0 || age >= busTimetableMaxAge ? 'stale'
     : !record ? 'missing'
       : context?.stops && timetableStopSignature(context.stops) !== record.signature ? 'changed'
-        : !context?.stops && !sameDestination ? 'changed' : 'available';
+        : !sameDestination ? 'changed' : 'available';
   return { status, record: status === 'available' ? record : undefined, links, updatedOn: pack.updatedOn, pack };
 }
 export type BusServiceKind = 'daysOrHours' | 'days' | 'hours' | 'daysHours' | 'night' | 'nightHours' | 'allDay';

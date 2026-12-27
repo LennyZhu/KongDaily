@@ -537,7 +537,7 @@ function SelectedStopCard({ visit, name, direction, cooldowns }: {
   const view = describeEta(snapshot, error, now, loading, locale, eta);
   const [next] = view.upcoming;
   const stale = snapshot && etaIsStale(snapshot, now);
-  const status = stale || !snapshot ? view.status : loading ? eta.loading : eta.previewEmpty;
+  const status = stale || !snapshot ? view.status : eta.previewEmpty;
   const updateText = stale || error ? view.updateText : undefined;
 
   return (

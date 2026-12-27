@@ -114,11 +114,11 @@ export function refreshBusFeed(source: BusSource) {
 }
 
 export async function requestBusJson(source: BusSource, url: string, signal?: AbortSignal,
-  options?: Pick<RequestInit, 'method' | 'headers' | 'body'>): Promise<unknown> {
+  options?: Pick<RequestInit, 'method' | 'headers' | 'body'>, timeoutMs = requestTimeout): Promise<unknown> {
   const startedAt = Date.now();
   const controller = new AbortController();
   if (signal?.aborted) throw new BusFeedError('network');
-  logFeed(source, 'request', { outcome: 'start', url, timeoutMs: requestTimeout });
+  logFeed(source, 'request', { outcome: 'start', url, timeoutMs });
 
   let body: string;
   let status: number | undefined;
@@ -134,7 +134,7 @@ export async function requestBusJson(source: BusSource, url: string, signal?: Ab
     timeout = setTimeout(() => {
       reject(new BusFeedError('timeout'));
       controller.abort();
-    }, requestTimeout);
+    }, timeoutMs);
   });
 
   async function readBody() {

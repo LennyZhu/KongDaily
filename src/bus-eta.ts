@@ -210,9 +210,9 @@ function latestTimestamp(entries: EtaEntry[]) {
 export type OperatorEtaResult = { target: EtaTarget; snapshot?: EtaSnapshot; error?: BusFeedError };
 const operatorBackoff = new Map<BusSource, number>();
 
-export async function requestEtaJson(source: BusSource, url: string, signal: AbortSignal) {
+export async function requestEtaJson(source: BusSource, url: string, signal: AbortSignal, timeoutMs?: number) {
   if (Date.now() < (operatorBackoff.get(source) ?? 0)) throw new BusFeedError('http', 429);
-  try { return await requestBusJson(source, url, signal); }
+  try { return await requestBusJson(source, url, signal, undefined, timeoutMs); }
   catch (error) {
     if (error instanceof BusFeedError && error.status === 429) operatorBackoff.set(source, Date.now() + 60_000);
     throw error;
@@ -240,12 +240,14 @@ export async function fetchEta(target: EtaTarget, url: string, signal: AbortSign
     // locale is supplied separately by the hook/station job; old callers default to Traditional Chinese.
     return fetchMtrBusEta(target, 'zh-HK', signal);
   }
+  // Settle individual boarding requests before the 10s manual retry window.
+  const timeoutMs = 8_000;
   const targets = jointEtaTargets(target);
-  if (targets.length === 1) return parseEta(target, await requestEtaJson(target.source, url, signal));
+  if (targets.length === 1) return parseEta(target, await requestEtaJson(target.source, url, signal, timeoutMs));
   const results = await Promise.all(targets.map(async (member): Promise<OperatorEtaResult> => {
     try {
       const memberUrl = member === target ? url : etaUrl(member, 'zh-HK'); // Directional operators have no locale URL parameter.
-      return { target: member, snapshot: parseEta(member, await requestEtaJson(member.source, memberUrl, signal)) };
+      return { target: member, snapshot: parseEta(member, await requestEtaJson(member.source, memberUrl, signal, timeoutMs)) };
     } catch (error) {
       return { target: member, error: error instanceof BusFeedError ? error : new BusFeedError('network') };
     }
