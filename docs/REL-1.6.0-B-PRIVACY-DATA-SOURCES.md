@@ -35,3 +35,12 @@ App 和官网共用 [政策源文件](../content/compliance.json)。v1.4（2026-
 - 已补齐 [MIT 全文](../assets/licenses/noble-hashes.json)，与本机 1.8.0 LICENSE 一致。已更新渡轮、时间表和超市署名，运输署渡轮来源独立于港九小轮开关。官网生成的 data/osm-supermarkets-2026-12-27.json 含 417 条，与随包目录逐字节相同。双语支援页及 App 提供下载入口，保留电邮索取方式。下载地址尚待部署验证。
 - 定向检查 26/26 通过（含双语、发布历史、模拟线上副本不一致拦截、时间表、渡轮、超市）。TypeScript、git diff --check、官网本地预览通过。正式发布检查按预期拒绝草稿、空日期及旧批准版本。
 - 待批准后保留 v1.4 记录，按香港实际公开日填写日期，更新批准记录并复核发布门禁，另行授权部署后执行 check-live。本次未部署。第 2 节新渡轮规范缺口及第 3 节留存、问卷、签名包核对仍待完成。
+
+## 5. 正式发布记录（取代上节待批准及待部署状态）
+
+用户已批准双语 v1.5 正文和生产部署。首次公开日保留 2026-11-20，生效及更新日均为 2026-12-27（香港）。共享正文未再修改，已保留 v1.4 批准记录。
+
+- homeypaw/kongdaily-site [生产部署](https://vercel.com/homeypaw/kongdaily-site/Et5qCSxKnAyGDnGp7gApwabzjUtb) `dpl_Et5qCSxKnAyGDnGp7gApwabzjUtb` 于香港时间 23:16:33 READY，生产别名 https://kongdaily-site.vercel.app 已确认，23:17:38 前匿名核验完成。
+- 双语定向测试 6/6、发布输入、19 个静态文件及 git diff --check 通过。check-live 通过 28 项检查，含预期重定向及未发布资源的 404。[繁中](https://kongdaily-site.vercel.app/privacy/)与[英文](https://kongdaily-site.vercel.app/en/privacy/)均返回 HTTP 200，正文、日期及联系方式与批准版本一致。
+- [超市目录](https://kongdaily-site.vercel.app/data/osm-supermarkets-2026-12-27.json)（417 条）、[巴士版本清单](https://kongdaily-site.vercel.app/bus/v1/manifest.json)和[时间表](https://kongdaily-site.vercel.app/bus/v1/timetable.json)匿名下载均为 HTTP 200，与发布文件逐字节相同。清单部署前为 404，现已可用。未在设备上模拟版本升级。
+- 本次仅批准政策与官网。新渡轮规范、外部服务留存、App Store 私隐问卷及签名包检查仍按上文处理。
