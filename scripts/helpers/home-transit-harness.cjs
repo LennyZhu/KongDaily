@@ -36,7 +36,13 @@ function harness(locale = 'zh-HK') {
     '@/bus-eta-hooks': { useBusEta: (target, locale, enabled) => { calls.push(['bus', target, locale, enabled]); return { ...state.bus, now: state.now.wall, refresh: async () => pulls.push('bus') }; } },
     '@/tram-feature': { get tramEtaEnabled() { return state.etaEnabled; }, tramFeatureEnabled: true },
     '@/tram-eta-hooks': { useTramEta: target => { calls.push(['tram', target]); return { result: state.tram, refresh: async () => pulls.push('tram') }; } },
-    '@/hkkf-timetable-hooks': { useHkkfTimetableRecord: (route, direction) => { calls.push(['ferry', route, direction]); return state.table ?? { record: { table: snapshot.timetables[`hkkf:route:${route}:${direction}`], validatedAt: at } }; } },
+    '@/home-ferry-clock': { useHomeFerryClock: () => state.now.wall },
+    '@/hkkf-timetable-hooks': {
+      useHkkfTimetable(route, direction, manual) {
+        calls.push(['table',route,direction,manual]);
+        return { now: state.now, ...stubs['@/hkkf-timetable-hooks'].useHkkfTimetableRecord(route,direction) };
+      },
+      useHkkfTimetableRecord: (route, direction) => { calls.push(['ferry', route, direction]); return state.table ?? { record: { table: snapshot.timetables[`hkkf:route:${route}:${direction}`], validatedAt: at } }; } },
     '@/hkkf-timetable-cache': { hkkfTimetables: { refresh() { throw Error('Rendering must not refresh a timetable'); } } },
   };
   const loaded = new Map();
@@ -94,7 +100,7 @@ function harness(locale = 'zh-HK') {
   state.gmb = read({ kind: 'eta', first: false, eta: { kind: 'ready', generatedAt: at,
     data: { kind: 'forecast', stopId: 101, entries: [{ kind: 'live', sequence: 1, timestamp: at + 180000, diff: 3, remarks: {} }] } } });
   state.tram = { status: 'ready', receivedAt: at, entries: [{ status: 'live', destination: '筲箕灣', minutes: 3, arrivalAt: at + 180000 }] };
-  return { load, state, render, read, rail, train, favorite, bus, gmb, calls, pulls, pushes, registrations, snapshot,
+  return { load, state, expand, render, read, rail, train, favorite, bus, gmb, calls, pulls, pushes, registrations, snapshot,
     labels: load('i18n').messages[locale], resize: (w, scale = 1) => { width = w; fontScale = scale; } };
 }
 function normal(h) {

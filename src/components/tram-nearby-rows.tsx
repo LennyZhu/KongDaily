@@ -8,9 +8,9 @@ import type { TramNearbyRouteRow, TramNearbyStopRow } from '@/nearby-tram';
 import { colors, radius, space, touchTarget } from '@/theme';
 import { tramDirectionLabel } from '@/tram-direction';
 
-export function TramNearbyRouteCard({ choice, station, formatDistance, insideStop = false }: {
+export function TramNearbyRouteCard({ choice, station, formatDistance, insideStop = false, forecast }: {
   choice: TramNearbyRouteRow['choice']; station: TramNearbyRouteRow['station'];
-  formatDistance: (distance: number) => string; insideStop?: boolean;
+  formatDistance: (distance: number) => string; insideStop?: boolean; forecast?: React.ReactNode;
 }) {
   const router = useHomeTransitRouter();
   const { copy: { tram }, locale } = useLanguage();
@@ -25,7 +25,7 @@ export function TramNearbyRouteCard({ choice, station, formatDistance, insideSto
   const distance = tram.straightLineDistance(formatDistance(station.distance));
   return (
     <Pressable accessibilityRole="button"
-      accessibilityLabel={[title, directionText, boarding, status, distance,
+      accessibilityLabel={forecast ? undefined : [title, directionText, boarding, status, distance,
         affectedTerminus && tram.affectedTerminus].filter(Boolean).join(' · ')}
       style={({ pressed }) => [styles.row, insideStop ? styles.divider : styles.card, pressed && styles.pressed]}
       onPress={() => router.push(tramRouteHref(direction.routeId, visit))}>
@@ -39,14 +39,15 @@ export function TramNearbyRouteCard({ choice, station, formatDistance, insideSto
           <AppText variant="caption" tone="primary">{distance}</AppText>
         </>}
         {affectedTerminus && <AppText variant="caption" tone="error">{tram.affectedTerminus}</AppText>}
+        {forecast}
       </View>
       <Icon name="chevron.right" color={colors.muted} size={13} />
     </Pressable>
   );
 }
 
-export function TramNearbyStopCard({ row, formatDistance, expanded, onToggle }: {
-  row: TramNearbyStopRow; formatDistance: (distance: number) => string; expanded: boolean; onToggle: () => void;
+export function TramNearbyStopCard({ row, formatDistance, expanded, onToggle, forecast }: {
+  row: TramNearbyStopRow; forecast?: (choice: TramNearbyRouteRow['choice']) => React.ReactNode; formatDistance: (distance: number) => string; expanded: boolean; onToggle: () => void;
 }) {
   const { copy: { tram }, locale } = useLanguage();
   const router = useHomeTransitRouter();
@@ -79,7 +80,7 @@ export function TramNearbyStopCard({ row, formatDistance, expanded, onToggle }: 
         <Icon name="chevron.right" size={13} />
       </Pressable>}
       {expanded && choices.map((choice) => <TramNearbyRouteCard key={choice.visit.key} choice={choice}
-        station={station} formatDistance={formatDistance} insideStop />)}
+        station={station} formatDistance={formatDistance} insideStop forecast={forecast?.(choice)} />)}
     </View>
   );
 }

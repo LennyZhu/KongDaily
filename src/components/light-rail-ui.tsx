@@ -14,7 +14,7 @@ export function lightRailEndpoints(pattern: LightRailPattern, locale: 'zh-HK' | 
 }
 
 export function LightRailEntryRow({ entry, sequence, nearby, routeId, directionId }: {
-  entry: LightRailEntry; sequence?: number; nearby?: { boarding: LightRailStop; distance: string }; routeId?: string; directionId?: string;
+  entry: LightRailEntry; sequence?: number; nearby?: { boarding: LightRailStop; distance: string; forecast?: React.ReactNode }; routeId?: string; directionId?: string;
 }) {
   const { copy, locale } = useLanguage();
   const router = useHomeTransitRouter();
@@ -46,6 +46,7 @@ export function LightRailEntryRow({ entry, sequence, nearby, routeId, directionI
           {copy.transport.boardingAt(locale === 'en' ? nearby.boarding.en : nearby.boarding.zh)}
         </AppText>}
         {nearby && <AppText variant="caption" tone="primary">{nearby.distance}</AppText>}
+        {nearby?.forecast}
       </View>
       <Icon name="chevron.right" color={colors.muted} size={13} />
     </Pressable>

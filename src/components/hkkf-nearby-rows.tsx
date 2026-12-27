@@ -10,8 +10,8 @@ import { useLanguage } from '@/language';
 import type { FerryNearbyPierRow, FerryNearbyRouteRow } from '@/nearby-hkkf';
 import { colors, radius, space, touchTarget } from '@/theme';
 
-export function HkkfNearbyRouteCard({ row: { sailing, distance }, formatDistance, insidePier = false }: {
-  row: FerryNearbyRouteRow; formatDistance: (distance: number) => string; insidePier?: boolean;
+export function HkkfNearbyRouteCard({ row: { sailing, distance }, formatDistance, insidePier = false, forecast }: {
+  row: FerryNearbyRouteRow; formatDistance: (distance: number) => string; insidePier?: boolean; forecast?: React.ReactNode;
 }) {
   const { copy: { ferry }, locale } = useLanguage();
   const router = useHomeTransitRouter();
@@ -37,14 +37,15 @@ export function HkkfNearbyRouteCard({ row: { sailing, distance }, formatDistance
         {!!boarding && !insidePier && <AppText variant="detail">{hkkfNearbyCopy[locale].boardingPier(boarding)}</AppText>}
         {!!destination && <AppText variant="detail">{direction.operatorId === 'hkkf' ? ferry.directionTo(destination) : direction.name[locale]}</AppText>}
         {!!range && <AppText variant="caption" tone="primary">{range}</AppText>}
+        {forecast}
       </View>
       <Icon name="chevron.right" size={13} />
     </Pressable>
   );
 }
 
-export function HkkfNearbyPierCard({ row, formatDistance, expanded, onToggle }: {
-  row: FerryNearbyPierRow; formatDistance: (distance: number) => string; expanded: boolean; onToggle: () => void;
+export function HkkfNearbyPierCard({ row, formatDistance, expanded, onToggle, forecast }: {
+  row: FerryNearbyPierRow; forecast?: (direction: FerryNearbyRouteRow['sailing']['direction']) => React.ReactNode; formatDistance: (distance: number) => string; expanded: boolean; onToggle: () => void;
 }) {
   const { copy: { ferry }, locale } = useLanguage();
   const { pier, distance } = row;
@@ -64,7 +65,7 @@ export function HkkfNearbyPierCard({ row, formatDistance, expanded, onToggle }: 
         <Icon name={expanded ? 'chevron.up' : 'chevron.down'} size={13} />
       </Pressable>
       {expanded && <AppText variant="caption" tone="muted" style={{ padding: space.md }}>{pier.id.startsWith('hkkf:') ? ferry.attribution : tdFerryCredit[locale]} {ferry.previewTerms}</AppText>}
-      {expanded && pier.sailings.map((sailing) => <HkkfNearbyRouteCard key={sailing.id} insidePier
+      {expanded && pier.sailings.map((sailing) => <HkkfNearbyRouteCard key={sailing.id} insidePier forecast={forecast?.(sailing.direction)}
         row={{ kind: 'nearby-ferry-route', id: sailing.id, sailing }} formatDistance={formatDistance} />)}
     </View>
   );

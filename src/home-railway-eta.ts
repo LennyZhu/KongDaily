@@ -40,7 +40,7 @@ export function homeLightRailPreview(reading: LightRailReading, now: NextTrainCl
   return { kind: 'ready' as const, platforms: platforms.slice(0, limit), hasMore: platforms.length > limit, updatedAt: view.updatedAt };
 }
 
-function predictionOrder({ time }: LightRailTrain) {
+export function predictionOrder({ time }: LightRailTrain) {
   // Imminent/arriving/departing retain their official text; this priority is never rendered as a fabricated zero.
   return time.kind === 'minutes' ? time.minutes : time.kind === 'unknown' ? Infinity : 0;
 }

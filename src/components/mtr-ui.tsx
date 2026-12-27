@@ -10,7 +10,7 @@ import { colors, radius, space, touchTarget } from '@/theme';
 export function MtrEntryRow({ entry, sequence, lineCode, directionId, nearby }: {
   entry: MtrEntry; sequence?: number; lineCode?: MtrLineCode;
   directionId?: string;
-  nearby?: { boarding: MtrStation; distance: string };
+  nearby?: { boarding: MtrStation; distance: string; forecast?: React.ReactNode };
 }) {
   const { copy, locale } = useLanguage();
   const router = useHomeTransitRouter();
@@ -42,6 +42,7 @@ export function MtrEntryRow({ entry, sequence, lineCode, directionId, nearby }: 
         {lines.length > 0 && <AppText variant="detail" tone="muted">{lines.join(' · ')}</AppText>}
         {nearby && isLine && <AppText variant="detail" tone="muted">{copy.transport.boardingAt(mtrName(nearby.boarding, locale))}</AppText>}
         {nearby && <AppText variant="caption" tone="primary">{nearby.distance}</AppText>}
+        {nearby?.forecast}
       </View>
       <Icon name="chevron.right" color={colors.muted} size={13} />
     </Pressable>

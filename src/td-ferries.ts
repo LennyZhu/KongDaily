@@ -112,7 +112,7 @@ export function tdPlan(p: Pattern, now: number, locale: keyof FerryName) {
   }
   const next = tdNext(p,now);
   if (next !== undefined) return { label: name('下一班計劃開航','Next scheduled departure')[locale],
-    value: tdClock(next,locale) };
+    value: tdClock(next,locale), minutes: Math.ceil((midnight+next*60000-now)/60000) };
 }
 
 // Weekday supplements must be combined with Mon–Sat base sailings, not shown

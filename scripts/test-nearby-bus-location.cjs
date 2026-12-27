@@ -2130,6 +2130,14 @@ for (const locale of ['zh-HK', 'en']) {
       const first = page.rows()[0];
       const wording = (railMode === 'mtr' ? copy.entranceDistance : copy.referenceDistance)(labels.metres(0));
       assert(page.rowElements(0).some(({ props }) => props.children === wording));
+      const forecast = () => page.rowElements(0).find(node => node.type?.name === 'RailwayDepartures');
+      assert.equal(forecast(), undefined);
+      page.showRows([0], 0);
+      await page.settle();
+      assert.equal(forecast()?.props.row.boarding.id, first.boarding.id);
+      page.showRows([], 0);
+      await page.settle();
+      assert.equal(forecast(), undefined);
       page.openResult(0);
       assert.deepEqual(page.routes.at(-1), railMode === 'mtr'
         ? { pathname: '/mtr/[kind]', params: { kind: 'line', code: first.entry.id } }
