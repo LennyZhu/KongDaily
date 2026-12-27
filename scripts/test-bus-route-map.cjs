@@ -61,6 +61,7 @@ native.useWindowDimensions = () => ({ fontScale: 1 });
 native.AppState = { currentState: 'active', addEventListener: () => ({ remove() {} }) };
 const stubs = {
   react, 'react-native': native, 'expo-sqlite': {}, 'expo-location': {},
+  'expo-sqlite/kv-store': { SQLiteStorage: class { async getItem() { return null; } async setItem() {} } },
   'expo-linear-gradient': { LinearGradient: 'LinearGradient' },
   'react-native-maps': { __esModule: true, default: 'MapView', Marker: 'Marker', Polyline: 'Polyline' },
   'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView', useSafeAreaInsets: () => ({ bottom: 0 }) },
