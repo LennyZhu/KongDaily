@@ -6,8 +6,8 @@
   "fetchedAt": "2026-12-08T11:31:00+00:00",
   "recordCount": 17259,
   "coordinateCount": 17213,
-  "bytes": 17960960,
-  "sha256": "aee587c1284837cfdcb6add07028e7e8305e936590aed2c0a24a6f37e15665c3",
+  "bytes": 17993728,
+  "sha256": "df2d6940b57376e03cc21eaf43435f0b64d0c76490131e0902a09cfb19efc036",
   "datasetUrl": "https://data.gov.hk/tc-data/dataset/hk-fehd-fehdlmis-restaurant-licences",
   "sourceUrls": {
     "restaurants-en.xml": "https://www.fehd.gov.hk/english/licensing/license/text/LP_Restaurants_EN.XML",
@@ -62,5 +62,99 @@
   "terms": [
     "https://data.gov.hk/tc/terms-and-conditions",
     "https://portal.csdi.gov.hk/csdi-webpage/doc/TNC"
-  ]
+  ],
+  "coordinateReviews": {
+    "2294805589": {
+      "epdId": "8352",
+      "reviewed": "2026-12-27"
+    },
+    "3117801351": {
+      "geoAddress": "1250717433T20200527",
+      "reviewed": "2026-12-27"
+    },
+    "2218819090": {
+      "geoAddress": "3381815989T20050430",
+      "reviewed": "2026-12-27"
+    },
+    "2251810254": {
+      "geoAddress": "4136219106P20100305",
+      "reviewed": "2026-12-27"
+    },
+    "2251810971": {
+      "geoAddress": "4084019311P20230519",
+      "reviewed": "2026-12-27"
+    },
+    "2252809220": {
+      "geoAddress": "3844921306P20230601",
+      "reviewed": "2026-12-27"
+    },
+    "2252809275": {
+      "geoAddress": "3844921306P20230601",
+      "reviewed": "2026-12-27"
+    },
+    "2252809284": {
+      "geoAddress": "3844921306P20230601",
+      "reviewed": "2026-12-27"
+    },
+    "2252809433": {
+      "geoAddress": "3844921306P20230601",
+      "reviewed": "2026-12-27"
+    },
+    "3152804603": {
+      "geoAddress": "3844921306P20230601",
+      "reviewed": "2026-12-27"
+    },
+    "2261821835": {
+      "geoAddress": "3542517847T20050430",
+      "reviewed": "2026-12-27"
+    },
+    "3862815306": {
+      "geoAddress": "3548619945T20050430",
+      "reviewed": "2026-12-27"
+    },
+    "3162806620": {
+      "geoAddress": "3481419718T20050430",
+      "reviewed": "2026-12-27"
+    },
+    "2291804071": {
+      "geoAddress": "3079225467T20050430",
+      "reviewed": "2026-12-27"
+    },
+    "2292806001": {
+      "geoAddress": "2970226249P20050527",
+      "reviewed": "2026-12-27"
+    },
+    "2293802608": {
+      "geoAddress": "1514526907T20050430",
+      "reviewed": "2026-12-27"
+    },
+    "3196800841": {
+      "geoAddress": "3425140446T20220104",
+      "reviewed": "2026-12-27"
+    },
+    "2297809713": {
+      "geoAddress": "3654825983P20230217",
+      "reviewed": "2026-12-27"
+    },
+    "2298807866": {
+      "geoAddress": "4459620473T20050430",
+      "reviewed": "2026-12-27"
+    },
+    "2298805851": {
+      "geoAddress": "4543019645T20050430",
+      "reviewed": "2026-12-27"
+    },
+    "2298807015": {
+      "geoAddress": "4511718813T20050430",
+      "reviewed": "2026-12-27"
+    },
+    "2298806003": {
+      "geoAddress": "4496818305T20171103",
+      "reviewed": "2026-12-27"
+    },
+    "3161803235": {
+      "geoAddress": "3616518133T20050430",
+      "reviewed": "2026-12-27"
+    }
+  }
 }
