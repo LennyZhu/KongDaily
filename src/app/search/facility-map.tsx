@@ -89,7 +89,7 @@ function FacilityMap({ initial }: { initial: LocatedFacility }) {
         clusters={initial.category === 'restaurants' ? restaurants.data?.clusters : undefined}
         onViewportChange={restaurants.move} onCameraMove={updateCamera}
         emptyMessage={restaurants.pending ? '' : nearby.noFacilitiesInView}
-        dataNotice={initial.category === 'restaurants' && restaurants.failed
+        dataNotice={initial.category === 'supermarkets' ? { message: nearby.supermarketNotice } : initial.category === 'restaurants' && restaurants.failed
           ? { message: nearby.restaurantFailed, retry: restaurants.retry } : undefined}
         onSelect={select} onDismiss={dismiss} />
       {selection && (

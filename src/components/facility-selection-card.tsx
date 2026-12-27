@@ -87,7 +87,7 @@ function FacilityDirections({ facility, compact = false }: { facility: Facility;
   const isLcsdPark = facility.category === 'parks' && facility.source === 'lcsd-parks';
   const isLcsdPetFacility = facility.category === 'pets'
     && (facility.source === 'lcsd-pet-gardens' || facility.source === 'lcsd-inclusive-pet-parks');
-  if ((!isOfficialToilet && !isLcsdPark && !isLcsdPetFacility && facility.category !== 'restaurants') || !facility.coordinate) return null;
+  if ((!isOfficialToilet && !isLcsdPark && !isLcsdPetFacility && facility.category !== 'restaurants' && facility.source !== 'osm-supermarkets') || !facility.coordinate) return null;
 
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={labels.directions}
@@ -184,6 +184,9 @@ export function FacilityDetails({ facility, distance, type, usesFallback, mode }
           {distance !== undefined && (
             <AppText variant="caption" tone="primary">{labels.directDistance(facilityDistance(distance, copy.nearbyBus))}</AppText>
           )}
+          {facility.category === 'supermarkets' && <AppText variant="caption" tone="muted">
+            {facility.sourceName && facilityText(facility.sourceName, locale)} · {facility.updatedAt}
+          </AppText>}
           {hoursLabel ? <AppText variant="detail" tone="muted">{hoursLabel}</AppText>
             : (facility.category === 'parks' || isPetGarden) && <AppText variant="detail" tone="muted">{labels.parkHoursUnavailable}</AppText>}
           {showFullDetails && details && <AppText variant="detail" tone="muted">{labels.officialDetails(details)}</AppText>}

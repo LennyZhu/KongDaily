@@ -4,7 +4,7 @@ import inclusiveParks from '../assets/data/lcsd-inclusive-pet-park-identity-regi
 import parks from '../assets/data/lcsd-park-identity-registry.json';
 import petGardens from '../assets/data/lcsd-pet-garden-identity-registry.json';
 
-import { facilityId, facilityText, nearbyFacilities, type Facility, type FacilityCategory } from '@/facilities';
+import { facilityId, facilityText, nearbyFacilities, supermarketFacilities, type Facility, type FacilityCategory } from '@/facilities';
 import { isNearHongKong } from '@/nearby-bus-data';
 import { findRestaurant } from '@/restaurants';
 
@@ -97,6 +97,9 @@ const toiletRegistrations: Registration[] = [fehd, afcd].flatMap(({ source, reco
 
 const registrations: Registration[] = [
   ...toiletRegistrations,
+  ...supermarketFacilities.map((anchor): Registration => ({
+    source: anchor.source, category: anchor.category, stableFacilityId: anchor.officialId, displayId: anchor.officialId, anchor,
+  })),
   ...parks.records.map((anchor): Registration => ({
     source: 'lcsd-parks', category: 'parks', stableFacilityId: anchor.id, displayId: anchor.id, anchor,
   })),

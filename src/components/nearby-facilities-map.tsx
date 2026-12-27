@@ -17,6 +17,7 @@ export const facilityVisuals = {
   toilets: { icon: 'figure.dress.line.vertical.figure', color: colors.primary, surface: colors.tint },
   pets: { icon: 'pawprint', color: colors.primarySoft, surface: colors.tint },
   parks: { icon: 'tree', color: colors.primary, surface: colors.tint },
+  supermarkets: { icon: 'cart', color: colors.primary, surface: colors.tint },
   restaurants: { icon: 'fork.knife', color: colors.primary, surface: colors.tint },
 } satisfies Record<FacilityCategory, { icon: IconName; color: string; surface: string }>;
 

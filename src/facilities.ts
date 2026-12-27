@@ -1,3 +1,4 @@
+import supermarkets from '../assets/data/osm-supermarkets.json';
 import afcd from '../assets/data/afcd-toilets.json';
 import fehd from '../assets/data/fehd-toilets.json';
 import lcsdInclusivePetParks from '../assets/data/lcsd-inclusive-pet-parks.json';
@@ -7,7 +8,7 @@ import lcsdPetGardens from '../assets/data/lcsd-pet-gardens.json';
 import type { Messages } from '@/i18n';
 import { distanceBetween, isNearHongKong, type Coordinates } from '@/nearby-bus-data';
 
-export const facilityCategories = ['toilets', 'pets', 'parks', 'restaurants'] as const;
+export const facilityCategories = ['toilets', 'pets', 'parks', 'restaurants', 'supermarkets'] as const;
 export type FacilityCategory = (typeof facilityCategories)[number];
 export type FacilityFilter = 'all' | FacilityCategory;
 
@@ -115,6 +116,13 @@ export const nearbyFacilitySources = [
   },
 ] as const;
 
+export const supermarketFacilities: readonly LocatedFacility[] = supermarkets.records.map(record => ({
+  ...record, category: 'supermarkets', source: 'osm-supermarkets',
+  sourceName: { en: supermarkets.attribution, 'zh-HK': supermarkets.attribution },
+  sourceUrl: 'https://www.openstreetmap.org/' + record.officialId,
+  updatedAt: supermarkets.timestamp.slice(0, 10),
+}));
+
 export const nearbyFacilities: readonly LocatedFacility[] = [
   ...fehdRecords.flatMap((record) => Object.hasOwn(fehdTypeLabels, record.officialType)
     ? [{ ...record, ...fehdSource, typeName: fehdTypeLabels[record.officialType] }] : []),
@@ -125,6 +133,7 @@ export const nearbyFacilities: readonly LocatedFacility[] = [
     ...record, ...lcsdInclusivePetParkSource,
     petAccess: { ...petAccess, scope: petAccessScopes.find((scope) => scope === petAccess.scope) ?? 'unknown' },
   })),
+  ...supermarketFacilities,
 ];
 
 export function petFacilityType(facility: Facility, labels: Messages['nearby']) {

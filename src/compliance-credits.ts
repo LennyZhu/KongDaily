@@ -46,6 +46,12 @@ const explorePhotoCredits = Object.entries(photoCredits).map(([id, credit]) => {
 
 const sourceGroups = [
   {
+    id: 'supermarkets', title: text('超級市場', 'Supermarkets'),
+    paragraphs: [text('© OpenStreetMap contributors。獨立超市名錄按 ODbL 1.0 提供。社群標記未涵蓋所有分店，位置未必是入口。可透過 App 支援渠道免費索取此版本的名錄 JSON。',
+      '© OpenStreetMap contributors. The separate supermarket directory is available under ODbL 1.0. Community coverage is partial and points may differ from entrances. Request this version of the directory as free JSON via app support.')],
+    links: [source('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), source('https://opendatacommons.org/licenses/odbl/1-0/', 'ODbL 1.0')],
+  },
+  {
     id: 'restaurants', title: text('持牌食肆名錄', 'Licensed restaurant directory'),
     paragraphs: [
       text('餐廳資料由香港特別行政區政府食物環境衞生署經 DATA.GOV.HK 及空間數據共享平台提供。資料及其知識產權屬政府及相關機構。',

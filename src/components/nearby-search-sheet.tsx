@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, AppState, Keyboard, Modal, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { facilityDistance } from '@/components/facility-selection-card';
+import { distanceBetween, type Coordinates } from '@/nearby-bus-data';
 import { facilityVisuals } from '@/components/nearby-facilities-map';
 import { AppText, Icon, type IconName } from '@/components/ui';
 import { facilityId, facilityText, petFacilityType, type FacilityCategory } from '@/facilities';
@@ -15,8 +17,9 @@ import { colors, homeLayout, radius, space, touchTarget, typography } from '@/th
 
 type OnlineSearch = { query: string; attempt: number } & ({ response: LandsdSearchResponse } | { issue: LandsdSearchIssue });
 
-export function NearbySearchSheet({ initialValue = '', onChoose, onClose, onEdit, onLocate, locating, locationIssue, category }: {
+export function NearbySearchSheet({ initialValue = '', origin, onChoose, onClose, onEdit, onLocate, locating, locationIssue, category }: {
   initialValue?: string;
+  origin?: Coordinates;
   onChoose: (result: NearbySearchResult) => void;
   onClose: (cleared: boolean) => void;
   onEdit: () => void;
@@ -36,7 +39,7 @@ export function NearbySearchSheet({ initialValue = '', onChoose, onClose, onEdit
   const [online, setOnline] = useState<OnlineSearch>();
   const [active, setActive] = useState(AppState.currentState !== 'background');
   const [onlinePlaces, setOnlinePlaces] = useState(false);
-  const allowOnlinePlaces = category !== 'restaurants' || onlinePlaces;
+  const allowOnlinePlaces = (category !== 'restaurants' && category !== 'supermarkets') || onlinePlaces;
   const query = normalizePlaceQuery(draft ?? '');
   const ready = canSearchLandsd(query);
   const current = online?.query === query && online.attempt === attempt ? online : undefined;
@@ -44,11 +47,11 @@ export function NearbySearchSheet({ initialValue = '', onChoose, onClose, onEdit
   const issue = current && 'issue' in current ? current.issue : undefined;
   const restaurants = useRestaurantSearch(query, category === 'restaurants');
   const local = useMemo(() => {
-    const all = searchNearbyPlaces(query);
+    const all = searchNearbyPlaces(query, category, origin);
     const facilities = category === 'restaurants' ? restaurants.data?.facilities ?? []
-      : category ? all.facilities.filter(facility => facility.category === category) : all.facilities;
-    return { ...all, facilities, facilityCount: category === 'restaurants' ? restaurants.data?.total ?? 0 : category ? facilities.length : all.facilityCount };
-  }, [query, category, restaurants.data]);
+      : all.facilities;
+    return { ...all, facilities, facilityCount: category === 'restaurants' ? restaurants.data?.total ?? 0 : all.facilityCount };
+  }, [query, category, origin, restaurants.data]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => setActive(state === 'active'));
@@ -129,7 +132,9 @@ export function NearbySearchSheet({ initialValue = '', onChoose, onClose, onEdit
               {local.facilities.map((facility) => (
                 <SearchRow key={facilityId(facility)} icon={facilityVisuals[facility.category].icon} title={facilityText(facility.name, locale)}
                   detail={addressLine(facility.area ?? facility.district, facility.address)}
-                  source={facility.category === 'pets' ? petFacilityType(facility, labels)
+                  source={facility.category === 'supermarkets' && origin && facility.coordinate
+                    ? labels.directDistance(facilityDistance(distanceBetween(origin, facility.coordinate), nearbyBus))
+                    : facility.category === 'pets' ? petFacilityType(facility, labels)
                     : facility.sourceName ? facilityText(facility.sourceName, locale) : undefined}
                   onPress={() => choose({ kind: 'facility', facility })} />
               ))}

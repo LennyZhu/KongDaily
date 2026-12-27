@@ -52,12 +52,12 @@ async function v16(t, failAt) {
   h.db.exec('COMMIT');seed(h.db);return h;
 }
 
-test('FB-14 actual v16 upgrades atomically through v17 to v18, preserving every old value, history and all four pins; restart is idempotent',async t=>{
+test('FB-14 actual v16 upgrades atomically through v17 to v19, preserving every old value, history and all four pins; restart is idempotent',async t=>{
   const h=await v16(t),before=tables(h.db);
   assert.equal(h.db.prepare('PRAGMA user_version').get().user_version,16);
   assert.throws(()=>h.db.exec("INSERT INTO facility_favorites VALUES('fehd-restaurants','1234567890','餐廳','Restaurant','restaurants',1,1)"),/CHECK/);
   await h.load('database').getDatabase();
-  assert.equal(h.db.prepare('PRAGMA user_version').get().user_version,18);
+  assert.equal(h.db.prepare('PRAGMA user_version').get().user_version,19);
   assert.deepEqual(tables(h.db),before);
   assert.deepEqual(h.db.prepare('PRAGMA foreign_key_check').all(),[]);
   assert.equal(h.db.prepare('PRAGMA foreign_keys').get().foreign_keys,1);
@@ -75,12 +75,12 @@ for(const failAt of ['FROM facility_favorites;','DROP TABLE facility_favorites;'
   assert.equal(raw.prepare('PRAGMA user_version').get().user_version,16);
   assert.deepEqual(tables(raw),before);assert.deepEqual(clean(raw.prepare('SELECT type,name,sql FROM sqlite_master ORDER BY name').all()),schema);
   assert.deepEqual(raw.prepare('PRAGMA foreign_key_check').all(),[]);
-  const retry=harness({file:h.file});t.after(retry.close);await retry.load('database').getDatabase();assert.equal(retry.db.prepare('PRAGMA user_version').get().user_version,18);
+  const retry=harness({file:h.file});t.after(retry.close);await retry.load('database').getDatabase();assert.equal(retry.db.prepare('PRAGMA user_version').get().user_version,19);
 });
 
-test('FB-14 fresh v18 installation retains old source identities and enforces facility constraints',async t=>{
+test('FB-14 fresh v19 installation retains old source identities and enforces facility constraints',async t=>{
   const h=harness();t.after(h.close);await h.load('database').getDatabase();
-  assert.equal(h.db.prepare('PRAGMA user_version').get().user_version,18);
+  assert.equal(h.db.prepare('PRAGMA user_version').get().user_version,19);
   assert.equal(h.db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
   assert.throws(()=>h.db.exec("INSERT INTO facility_favorites VALUES('','id','餐廳',NULL,'restaurants',1,1)"),/CHECK/);
   assert.throws(()=>h.db.exec("INSERT INTO home_transport_pins(position,mode,bus_id) VALUES(1,'bus','missing')"),/Missing/);
@@ -475,7 +475,7 @@ for(const locale of ['zh-HK','en']) test(`FB-14-FIX1 categories, shortcuts, deta
   const h=environment(t,{locale});h.mount();await h.settle();h.fix(0);await h.settle();
   const labels=h.labels().nearby, tab=key=>h.nodes().find(n=>n.type==='Pressable'&&n.props.accessibilityRole==='tab'&&text(n)===labels.categories[key]);
   assert.deepEqual(h.nodes().filter(n=>n.type==='Pressable'&&n.props.accessibilityRole==='tab'&&Object.values(labels.categories).includes(text(n))).map(text),
-    ['toilets','pets','parks','restaurants'].map(key=>labels.categories[key]));
+    ['toilets','pets','parks','restaurants','supermarkets'].map(key=>labels.categories[key]));
   assert.equal(tab('toilets').props.accessibilityState.selected,true);
   assert.equal(h.nodes().some(n=>n.type==='Pressable'&&text(n)===labels.categories.all),false);
   assert(h.map().items.every(r=>r.facility.category==='toilets'));

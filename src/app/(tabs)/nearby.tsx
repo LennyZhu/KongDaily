@@ -389,6 +389,7 @@ export default function NearbyScreen() {
             );
           })}
         </ScrollView>
+        {category === 'supermarkets' && <AppText variant="caption" tone="muted" style={styles.directoryNote}>{labels.supermarketNotice}</AppText>}
         {category === 'restaurants' && <AppText variant="caption" tone="muted" style={styles.directoryNote}>{labels.restaurantNotice}</AppText>}
       </ScrollView>
 
@@ -461,7 +462,7 @@ export default function NearbyScreen() {
         )}
       </View>
 
-      {picking && <NearbySearchSheet category={category} initialValue={searchName} onChoose={chooseResult} onClose={closeSearch} onEdit={editSearch}
+      {picking && <NearbySearchSheet category={category} origin={category === 'supermarkets' && centerConfirmed ? point : undefined} initialValue={searchName} onChoose={chooseResult} onClose={closeSearch} onEdit={editSearch}
         onLocate={() => void requestLocation(true, true)} locating={locating} locationIssue={locationIssue} />}
     </SafeAreaView>
   );
@@ -554,7 +555,7 @@ function FacilitySourceInfo() {
       return lines.join('\n');
     });
     const details = [
-      ...datasets, `${labels.source('FEHD / CSDI Portal')}\n${labels.snapshotDate(restaurantSource.snapshotDate)}\n${labels.restaurantNotice}`,
+      ...datasets, labels.supermarketNotice, `${labels.source('FEHD / CSDI Portal')}\n${labels.snapshotDate(restaurantSource.snapshotDate)}\n${labels.restaurantNotice}`,
       labels.inclusivePetParkRules, labels.sourceNote, labels.navigation.coordinateNote,
       labels.navigation.parkCoordinateNote, labels.navigation.petGardenCoordinateNote, labels.csdiCredit,
       labels.placeSearch.credit,
@@ -565,6 +566,7 @@ function FacilitySourceInfo() {
       });
     }
     Alert.alert(labels.sourceInformation, details.join('\n\n'), [
+      { text: 'OpenStreetMap · ODbL', onPress: () => openSource('https://www.openstreetmap.org/copyright') },
       { text: labels.openOfficialSource(labels.categories.restaurants), onPress: () => openSource(restaurantSource.datasetUrl) },
       ...nearbyFacilitySources.map(({ source, sourceUrl }) => ({
         text: source === 'lcsd-pet-gardens' ? labels.openPetGardenSource
@@ -598,7 +600,7 @@ function FacilityListRow({ item: { facility, distance }, expanded, onPress }: {
   const isPetGarden = facility.category === 'pets';
   const restaurant = facility.category === 'restaurants';
   const distanceLabel = facility.coordinate ? facilityDistance(distance, copy.nearbyBus) : undefined;
-  const source = restaurant ? undefined : facility.source === 'fehd' ? labels.fehdShort
+  const source = restaurant || facility.category === 'supermarkets' ? undefined : facility.source === 'fehd' ? labels.fehdShort
     : isAfcd || isPark || isPetGarden ? undefined : facility.sourceName ? facilityText(facility.sourceName, locale) : facility.source;
   const usesFallback = [facility.name, facility.area ?? facility.district, facility.address]
     .some((field) => facilityTextUsesFallback(field, locale));

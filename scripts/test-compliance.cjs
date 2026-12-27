@@ -116,8 +116,11 @@ function checkRailwayCredits(sections, language) {
     'light-rail-realtime': ['mtr-lrnt_data-light-rail-nexttrain-data', lightRail.nextTrains.dataset],
   };
   const byId = new Map(sections.map((section) => [section.id, section]));
-  assert.deepEqual([...byId.keys()], ['restaurants', 'special-traffic-news', 'mtr-bus', 'bus', 'green-minibus', ...Object.keys(railwayResources), 'tram', 'weather', 'facilities', 'geometry', 'explore', 'terms',
+  assert.deepEqual([...byId.keys()], ['supermarkets', 'restaurants', 'special-traffic-news', 'mtr-bus', 'bus', 'green-minibus', ...Object.keys(railwayResources), 'tram', 'weather', 'facilities', 'geometry', 'explore', 'terms',
     ...Object.keys(photoCredits), 'other-photos', 'opencc-search', 'td-ferries', 'hkkf-preview']);
+  const supermarkets = byId.get('supermarkets');
+  assert.match(supermarkets.paragraphs[0], /© OpenStreetMap contributors.*ODbL/);
+  assert.equal(supermarkets.links[1].url, require('../assets/data/osm-supermarkets.json').licence);
   const restaurants = byId.get('restaurants');
   const restaurantSource = require('../assets/data/fehd-restaurants-manifest.json');
   assert.equal(restaurants.links[0].url, restaurantSource.datasetUrl);
