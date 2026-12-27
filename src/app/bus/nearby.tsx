@@ -1,3 +1,4 @@
+import { useBusTimetables } from '@/use-bus-timetables';
 import { BusServiceHint } from '@/components/bus-timetable';
 import { hideLimitedEmptyEta } from '@/bus-timetable';
 import { NearbyDistanceSlider } from '@/components/nearby-distance-slider';
@@ -186,6 +187,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   const resultForRadius = result && result.radius === radiusMeters && result.reference === reference ? result : undefined;
   const stops = resultForRadius?.stops ?? emptyStops;
   const showBuses = transportMode === 'all' || transportMode === 'bus';
+  useBusTimetables(showBuses && nearbyActive);
   const tramMode = transport && transportMode === 'tram';
   const mtrMode = transport && transportMode === 'mtr';
   const lightRailMode = transport && transportMode === 'lightRail';

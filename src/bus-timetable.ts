@@ -11,10 +11,42 @@ export type TimetableDay = { fixed: number[]; frequency: [number, number, number
 export type BusTimetable = { td: [string, string, string]; number: string; signature: number; destination: string[];
   mode: string; special: string; days: Record<string, TimetableDay>; partial: boolean; links: { zh?: string; en?: string } };
 export type BusServiceProfile = { mode: string; special: string; destination: string[]; destinationAliases?: string[][]; signature?: number; tdRoutes?: string[]; proof?: string };
-type Pack = { services: Record<string, BusServiceProfile>; serviceUpdatedOn: string; updatedOn: string; calendars: Record<string, ServiceCalendar>; records: Record<string, BusTimetable>;
+export type Pack = { sha256: Record<string,string>; services: Record<string, BusServiceProfile>; serviceUpdatedOn: string; updatedOn: string; calendars: Record<string, ServiceCalendar>; records: Record<string, BusTimetable>;
   links: Record<string, { zh?: string; en?: string }>; credit: string; sources: { xml: string; gtfs: string } };
 let data: Pack | undefined;
 export function busTimetableData() { return data ??= require('../assets/data/bus-timetables.json') as Pack; }
+const listeners = new Set<() => void>();
+export const timetableInUse = () => listeners.size > 0;
+export const timetableRevision = () => revision;
+let revision = 0;
+let downloaded = false;
+let updateFailed = false;
+function notifyTimetables() {
+  revision++;
+  for (const listener of listeners) listener();
+}
+export function setTimetableFailure(failed: boolean) {
+  if (failed === updateFailed) return;
+  updateFailed = failed;
+  notifyTimetables();
+}
+let onUse: (() => void) | undefined;
+export function registerTimetableCheck(check?: () => void) {
+  onUse = check;
+  if (listeners.size) check?.();
+}
+export function observeTimetables(listener: () => void) {
+  listeners.add(listener);
+  onUse?.();
+  return () => { listeners.delete(listener); };
+}
+export function publishTimetables(pack: Pack) {
+  if (pack.updatedOn <= busTimetableData().updatedOn) return;
+  data = pack;
+  downloaded = true;
+  updateFailed = false;
+  notifyTimetables();
+}
 export const busTimetableMaxAge = 45 * 86400000;
 export function hongKongServiceDate(now = Date.now()) { return new Date(now + 8 * 3600000).toISOString().slice(0, 10); }
 export function shiftServiceDate(day: string, offset: number) { return new Date(Date.parse(day + 'T00:00:00Z') + offset * 86400000).toISOString().slice(0, 10); }
@@ -53,7 +85,7 @@ export function readBusTimetable(identity: RouteStopIdentity, context?: { stops?
     : !record ? 'missing'
       : context?.stops && timetableStopSignature(context.stops) !== record.signature ? 'changed'
         : !sameDestination ? 'changed' : 'available';
-  return { status, record: status === 'available' ? record : undefined, links, updatedOn: pack.updatedOn, pack };
+  return { status, record: status === 'available' ? record : undefined, links, updatedOn: pack.updatedOn, downloaded, updateFailed, pack };
 }
 export type BusServiceKind = 'daysOrHours' | 'days' | 'hours' | 'daysHours' | 'night' | 'nightHours' | 'allDay';
 export function readBusService(identity: RouteStopIdentity, context?: { stops?: readonly RouteStop[]; destination?: RouteName }, now = Date.now()) {

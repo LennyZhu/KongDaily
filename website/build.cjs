@@ -4,6 +4,7 @@ const { join, posix } = require('node:path');
 const content = require('../content/compliance-policy');
 const { provided, publicationIssues, getPolicyPublication, getPrivacyDocument } = content;
 const { creditsCopy, loadExplorePhotos, renderExploreCredits, sha256 } = require('./explore-credits.cjs');
+const { timetableFiles } = require('./bus-timetables.cjs');
 const releaseInputs = require('./release.json');
 
 const pages = ['home', 'privacy', 'support', 'credits'];
@@ -197,6 +198,7 @@ function staticFiles(release, policy, photos) {
     }
   }
   for (const { route, bytes, hosted } of photos) if (hosted) files.set(route, bytes);
+  if (release) for (const [path, bytes] of timetableFiles()) files.set(path, bytes);
   return files;
 }
 
@@ -320,6 +322,12 @@ async function verifyPublishedWebsite(release, fetchPage = fetch, policy = conte
     throw new Error('Live verification failed for /site.css: expected the approved public stylesheet.');
   }
   verified.push(new URL('/site.css', release.origin).href);
+  for (const [path, bytes] of timetableFiles()) {
+    const response = await request('/' + path);
+    if (response.status !== 200 || !/^application\/json\b/i.test(response.headers.get('content-type') ?? '')
+        || !Buffer.from(await response.arrayBuffer()).equals(bytes)) throw Error('Timetable publication mismatch: ' + path);
+    verified.push(new URL('/' + path, release.origin).href);
+  }
   if ((await request(missingRoute)).status !== 404) {
     throw new Error(`Live verification failed for ${missingRoute}: expected HTTP 404 without redirection.`);
   }
@@ -338,6 +346,7 @@ async function main() {
   }
   if (mode === '--check-release') {
     requireReleaseInputs(releaseInputs);
+    timetableFiles();
     console.log('Pre-deployment release inputs passed.');
   } else if (mode === '--check-live') {
     console.log((await verifyPublishedWebsite(releaseInputs)).join('\n'));

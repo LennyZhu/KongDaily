@@ -142,7 +142,7 @@ function checkRailwayCredits(sections, language) {
     require('../assets/data/mtr-bus-static.json').source.dataset,
     'https://data.gov.hk/en-data/dataset/mtr-mtr_bus-mtr-bus-eta-data',
   ]);
-  assert.match(mtrBus.paragraphs[1], /2026-09-28/);
+  assert.ok(mtrBus.paragraphs[1].includes(require('../assets/data/mtr-bus-static.json').source.updatedOn));
   assert.match(mtrBus.paragraphs[2], language === 'en' ? /departures.*scheduled estimates/i : /首站.*開出.*時間表預報/);
   for (const [id, [resource, label]] of Object.entries(railwayResources)) {
     const section = byId.get(id);
@@ -478,7 +478,7 @@ async function checkWebsite() {
     assert.equal(existsSync(blocked), false);
     const release = join(temporary, 'release');
     buildSite(release, fixture, approvedCopy);
-    assert.equal(verifyReleaseOutput(release, fixture, approvedCopy), 16);
+    assert.equal(verifyReleaseOutput(release, fixture, approvedCopy), 18);
     assert.throws(() => verifyReleaseOutput(review, fixture, approvedCopy), /differs from the approved file/);
     for (const unwanted of ['internal.md', '.env', 'test-compliance.cjs', sourceOnly.route]) {
       const path = join(release, unwanted);
@@ -546,12 +546,13 @@ async function checkWebsite() {
     const missing = '/__kongdaily_missing_release_check__/';
     const expected = [
       ...pagePaths.flatMap((path) => path === '/' ? [path] : [path, path.slice(0, -1) + ' (HTTP 308)']),
-      ...photos.map(({ route, hosted }) => '/' + route + (hosted ? '' : ' (HTTP 404)')), '/site.css', missing + ' (HTTP 404)',
+      ...photos.map(({ route, hosted }) => '/' + route + (hosted ? '' : ' (HTTP 404)')), '/site.css', '/bus/v1/manifest.json', '/bus/v1/timetable.json', missing + ' (HTTP 404)',
     ].map((path) => live.origin + path);
     const readResponse = (output) => async (url, options) => {
       assert.equal(options.redirect, 'manual');
       const path = new URL(url).pathname;
       if (path === missing || path === excludedPath) return new Response(null, { status: 404 });
+      if (path.startsWith('/bus/v1/')) return new Response(readFileSync(join(output, path)), { headers: { 'content-type': 'application/json' } });
       if (path === '/site.css') return new Response(readFileSync(join(output, path)), { headers: { 'content-type': 'text/css' } });
       if (jpegPaths.includes(path)) return new Response(readFileSync(join(output, path)), { headers: { 'content-type': 'image/jpeg' } });
       if (pagePaths.includes(path + '/')) return new Response(null, { status: 308, headers: { location: path + '/' } });
@@ -576,6 +577,7 @@ async function checkWebsite() {
     for (const [path, response, reason] of [
       ['/credits/explore', new Response(null, { status: 308, headers: { location: 'https://other.iana.org/credits/explore/' } }), /same-origin HTTP 308/],
       [jpegPaths[0], new Response(null, { status: 302 }), /public HTTP 200 JPEG/],
+      ['/bus/v1/timetable.json', new Response('{}', { headers: { 'content-type': 'application/json' } }), /Timetable publication mismatch/],
       [jpegPaths[0], new Response('Different bytes', { headers: { 'content-type': 'image/jpeg' } }), /SHA-256 differs/],
       [excludedPath, new Response(sourceOnly.bytes, { headers: { 'content-type': 'image/jpeg' } }), /expected HTTP 404 for a source-only photo/],
       [missing, new Response('Soft 404', { status: 200 }), /expected HTTP 404/],

@@ -87,3 +87,19 @@ This verifies exact public content, both languages, routes, assets and redirects
 Prepared App Store text remains in `content/app-store-1.3.0.json` and is not automatically uploaded. Names, subtitles and keywords retain the RG-02 baseline. Promotional Text can affect the live product page independently, so do not announce 1.3.0 availability there before public release. Use real screenshots and keep scheduled departures distinct from vessel arrivals.
 
 Run `node --test scripts/test-compliance.cjs scripts/test-release-1.3.0-copy.cjs` for actual approved App/website consistency, missing-input rejection, Coming soon and metadata tests. Website live verification and Git submission remain user actions; no deployment was performed by this preparation step.
+
+## Bus timetable channel for 1.6.0
+
+Release output includes two public static JSON files under `/bus/v1/`. The manifest carries a revision date, network fingerprints, size, record counts and SHA-256. The payload contains TD calendars, service flags, exact route keys and departures. The checked-in app snapshot is the compatibility baseline. Keep that baseline fixed for v1 updates. Only departures matching the original operator, stop signature and TD direction may be replaced. Changed mappings need a reviewed app release. A loss of more than 10% of either original coverage count blocks publication.
+
+For a data-only update, use matching TD route and visit XML, the English GTFS zip and its official cut-off CSV. Keep the reviewed operator catalogues in the compiler input directory. Generate the new pack in a dedicated staging checkout. Never change dates to force an update. Use a later official date than both the app seed and last production release.
+
+```sh
+export KONGDAILY_BUS_TIMETABLE_INPUT=website/approved-bus-input.json
+python3 scripts/build-bus-timetables.py --td "$cache_dir" --gtfs "$cache_dir/gtfs.zip" --date "$cache_dir/gtfs-date.csv" --output "$KONGDAILY_BUS_TIMETABLE_INPUT"
+node website/build.cjs --check-release
+node website/build.cjs --release
+node website/build.cjs --check-output website/dist/release
+```
+
+Review coverage, dates, official credits and sample service changes before authorizing production. For a Vercel source build, include the approved input in the staging source and supply the same relative path as a build environment variable. Keep the latest approved input for subsequent site releases. Omitting it publishes the app seed. The input itself is outside the public output. After an authorized deployment run `node website/build.cjs --check-live` with the same input to compare both JSON responses byte for byte alongside the bilingual pages. The website does not fetch or republish raw GTFS automatically.

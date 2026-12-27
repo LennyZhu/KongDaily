@@ -1,3 +1,4 @@
+import { useBusTimetables } from '@/use-bus-timetables';
 import { BusServiceHint, BusTimetableSheet } from '@/components/bus-timetable';
 import { HomeTransitPinAction, useHomeTransitSave } from '@/components/home-transit-save';
 import { useHomeTransitRouter } from '@/home-transit-intent';
@@ -84,6 +85,7 @@ function RouteLoader({ id, boarding, fromSearch }: { id: string; boarding: Board
 }
 
 function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; boarding: BoardingParams; fromSearch: boolean }) {
+  useBusTimetables();
   const { copy, locale } = useLanguage();
   const router = useHomeTransitRouter();
   const detail = copy.busDetail;

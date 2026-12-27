@@ -1,3 +1,4 @@
+import { useBusTimetables } from '@/use-bus-timetables';
 import { BusServiceHint } from '@/components/bus-timetable';
 import { hideLimitedEmptyEta } from '@/bus-timetable';
 import { validNearbyDistance } from '@/nearby-distance';
@@ -77,6 +78,7 @@ function StationLoader({ source, stopId, distance }: { source: BusSource; stopId
 }
 
 function StationRouteList({ station, distance }: { station: StationData; distance?: number }) {
+  useBusTimetables();
   const { copy, locale } = useLanguage();
   const { bottom } = useSafeAreaInsets();
   const { routes, stop, capturedAt } = station;
