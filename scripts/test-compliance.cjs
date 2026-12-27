@@ -117,10 +117,14 @@ function checkRailwayCredits(sections, language) {
   };
   const byId = new Map(sections.map((section) => [section.id, section]));
   assert.deepEqual([...byId.keys()], ['supermarkets', 'restaurants', 'special-traffic-news', 'mtr-bus', 'bus', 'green-minibus', ...Object.keys(railwayResources), 'tram', 'weather', 'facilities', 'geometry', 'explore', 'terms',
-    ...Object.keys(photoCredits), 'other-photos', 'opencc-search', 'td-ferries', 'hkkf-preview']);
+    ...Object.keys(photoCredits), 'other-photos', 'opencc-search', 'noble-hashes', 'td-ferries', 'hkkf-preview']);
   const supermarkets = byId.get('supermarkets');
   assert.match(supermarkets.paragraphs[0], /© OpenStreetMap contributors.*ODbL/);
   assert.equal(supermarkets.links[1].url, require('../assets/data/osm-supermarkets.json').licence);
+  const link = content.locales[language].support.sections.find(section => section.id === 'supermarket-data').links[0];
+  assert.equal(supermarkets.links[2].url, link.url);
+  assert.equal(byId.get('noble-hashes').paragraphs[1], readFileSync(join(root, 'node_modules/@noble/hashes/LICENSE'), 'utf8'));
+  assert.ok(byId.get('noble-hashes').paragraphs[0].includes(require('../package.json').dependencies['@noble/hashes']));
   const restaurants = byId.get('restaurants');
   const restaurantSource = require('../assets/data/fehd-restaurants-manifest.json');
   assert.equal(restaurants.links[0].url, restaurantSource.datasetUrl);
@@ -481,7 +485,9 @@ async function checkWebsite() {
     assert.equal(existsSync(blocked), false);
     const release = join(temporary, 'release');
     buildSite(release, fixture, approvedCopy);
-    assert.equal(verifyReleaseOutput(release, fixture, approvedCopy), 18);
+    assert.equal(verifyReleaseOutput(release, fixture, approvedCopy), 19);
+    assert.ok(readFileSync(join(release, 'data/osm-supermarkets-2026-12-27.json')).equals(
+      readFileSync(join(root, 'assets/data/osm-supermarkets.json'))));
     assert.throws(() => verifyReleaseOutput(review, fixture, approvedCopy), /differs from the approved file/);
     for (const unwanted of ['internal.md', '.env', 'test-compliance.cjs', sourceOnly.route]) {
       const path = join(release, unwanted);
@@ -549,13 +555,13 @@ async function checkWebsite() {
     const missing = '/__kongdaily_missing_release_check__/';
     const expected = [
       ...pagePaths.flatMap((path) => path === '/' ? [path] : [path, path.slice(0, -1) + ' (HTTP 308)']),
-      ...photos.map(({ route, hosted }) => '/' + route + (hosted ? '' : ' (HTTP 404)')), '/site.css', '/bus/v1/manifest.json', '/bus/v1/timetable.json', missing + ' (HTTP 404)',
+      ...photos.map(({ route, hosted }) => '/' + route + (hosted ? '' : ' (HTTP 404)')), '/site.css', '/bus/v1/manifest.json', '/bus/v1/timetable.json', '/data/osm-supermarkets-2026-12-27.json', missing + ' (HTTP 404)',
     ].map((path) => live.origin + path);
     const readResponse = (output) => async (url, options) => {
       assert.equal(options.redirect, 'manual');
       const path = new URL(url).pathname;
       if (path === missing || path === excludedPath) return new Response(null, { status: 404 });
-      if (path.startsWith('/bus/v1/')) return new Response(readFileSync(join(output, path)), { headers: { 'content-type': 'application/json' } });
+      if (path.startsWith('/bus/v1/') || path.startsWith('/data/')) return new Response(readFileSync(join(output, path)), { headers: { 'content-type': 'application/json' } });
       if (path === '/site.css') return new Response(readFileSync(join(output, path)), { headers: { 'content-type': 'text/css' } });
       if (jpegPaths.includes(path)) return new Response(readFileSync(join(output, path)), { headers: { 'content-type': 'image/jpeg' } });
       if (pagePaths.includes(path + '/')) return new Response(null, { status: 308, headers: { location: path + '/' } });
@@ -580,6 +586,7 @@ async function checkWebsite() {
     for (const [path, response, reason] of [
       ['/credits/explore', new Response(null, { status: 308, headers: { location: 'https://other.iana.org/credits/explore/' } }), /same-origin HTTP 308/],
       [jpegPaths[0], new Response(null, { status: 302 }), /public HTTP 200 JPEG/],
+      ['/data/osm-supermarkets-2026-12-27.json', new Response('{}', { headers: { 'content-type': 'application/json' } }), /Supermarket publication mismatch/],
       ['/bus/v1/timetable.json', new Response('{}', { headers: { 'content-type': 'application/json' } }), /Timetable publication mismatch/],
       [jpegPaths[0], new Response('Different bytes', { headers: { 'content-type': 'image/jpeg' } }), /SHA-256 differs/],
       [excludedPath, new Response(sourceOnly.bytes, { headers: { 'content-type': 'image/jpeg' } }), /expected HTTP 404 for a source-only photo/],
@@ -613,6 +620,12 @@ function checkActualSharedPolicy() {
       const { paragraphs: location } = screen.props.sections.find(({ id }) => id === 'location');
       const { paragraphs: localData } = screen.props.sections.find(({ id }) => id === 'local-data');
       const { paragraphs: onlineServices } = screen.props.sections.find(({ id }) => id === 'online-services');
+      assert.ok(scope.join(' ').includes('1.6.0'));
+      for (const token of ['www.sunferry.com.hk', 'kongdaily-site.vercel.app', 'Vercel', 'GPS']) {
+        assert.ok(onlineServices.join(' ').includes(token), token);
+      }
+      assert.ok(localData.join(' ').includes('OpenStreetMap'));
+      assert.equal(screen.props.sections.find(s => s.id === 'online-services').links.filter(l => l.url.endsWith('/sunferry-eta-eta')).length, 1);
       assert.match(scope.join('\n'), locale === 'en' ? /app version 1\.5\.0 and later/ : /App 1\.5\.0 及其後版本/);
       assert.match(location.join('\n'), locale === 'en' ? /restaurants.*MTR Bus stops.*tram stops/ : /餐廳.*港鐵巴士.*電車站點/);
       assert.match(localData.join('\n'), locale === 'en'
@@ -629,8 +642,8 @@ function checkActualSharedPolicy() {
         ? /When the app reads them, it removes expired records or records that exceed the limits/
         : /在讀取已讀紀錄時清理過期或超出上限的資料/);
       assert.match(onlineServices.join('\n'), locale === 'en'
-        ? /When you choose to use online landmark search.*On-device restaurant name and address searches do not use this online service/
-        : /當你主動使用「附近」的線上地標搜尋.*裝置上的餐廳名稱及地址搜尋不會使用這項線上服務/);
+        ? /Restaurant and supermarket searches.*on-device directories by default.*enable online landmark search.*Lands Department/
+        : /餐廳或超級市場.*預設只搜尋本機名錄.*選用線上地標搜尋.*地政總署/);
       assert.match(onlineServices.join('\n'), locale === 'en'
         ? /official MTR Bus service on DATA\.GOV\.HK.*route number and language/
         : /港鐵巴士官方服務.*路線編號及語言/);

@@ -8,6 +8,7 @@ import { regionalDatasetUrl } from './weather-regional';
 import { uvDatasetUrl } from './weather-uv';
 import { mtrBusSource } from './mtr-bus-static';
 import photoCredits from '../assets/explore/photos/attribution.json';
+import nobleHashes from '../assets/licenses/noble-hashes.json';
 import restaurantMetadata from '../assets/data/fehd-restaurants-manifest.json';
 
 const text = (zh: string, en: string) => ({ 'zh-HK': zh, en });
@@ -47,9 +48,10 @@ const explorePhotoCredits = Object.entries(photoCredits).map(([id, credit]) => {
 const sourceGroups = [
   {
     id: 'supermarkets', title: text('超級市場', 'Supermarkets'),
-    paragraphs: [text('© OpenStreetMap contributors。獨立超市名錄按 ODbL 1.0 提供。社群標記未涵蓋所有分店，位置未必是入口。可透過 App 支援渠道免費索取此版本的名錄 JSON。',
-      '© OpenStreetMap contributors. The separate supermarket directory is available under ODbL 1.0. Community coverage is partial and points may differ from entrances. Request this version of the directory as free JSON via app support.')],
-    links: [source('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), source('https://opendatacommons.org/licenses/odbl/1-0/', 'ODbL 1.0')],
+    paragraphs: [text('© OpenStreetMap contributors。獨立超市名錄按 ODbL 1.0 提供。社群標記未涵蓋所有分店，位置未必是入口。資料經篩選及格式整理，可免費下載或透過支援電郵索取。',
+      '© OpenStreetMap contributors. The separate supermarket directory is available under ODbL 1.0. Community coverage is partial and points may differ from entrances. The filtered and reformatted data is free to download or request by email.')],
+    links: [source('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), source('https://opendatacommons.org/licenses/odbl/1-0/', 'ODbL 1.0'),
+      source('https://kongdaily-site.vercel.app/data/osm-supermarkets-2026-12-27.json', '下載超級市場名錄 · JSON · 2026-12-27', 'Download supermarket directory · JSON · 2026-12-27')],
   },
   {
     id: 'restaurants', title: text('持牌食肆名錄', 'Licensed restaurant directory'),
@@ -96,8 +98,8 @@ const sourceGroups = [
     id: 'bus',
     title: text('巴士路線、站點及到站時間', 'Bus routes, stops and arrivals'),
     paragraphs: [
-      text('巴士服務限制及離線時間表由運輸署路線 XML 及 GTFS 資料整理。資料知識產權屬政府及相關機構。時間表是總站開出時間，不是目前站點的到站預報；實際服務以營辦商安排為準。',
-        'Bus service notes and offline timetables are derived from Transport Department route XML and GTFS data. Intellectual property rights belong to the Government and relevant organisations. Timetables show departures from the terminus, not arrivals at your stop. Services are subject to operator arrangements.'),
+      text('巴士服務限制及時間表取自運輸署經 DATA.GOV.HK 提供的路線 XML 及 GTFS 資料。App 可從 KongDaily 網站取得更新。資料知識產權屬政府及相關機構。時間表是總站開出時間，不是目前站點的到站預報；實際服務以營辦商安排為準。',
+        'Bus service notes and timetables use Transport Department route XML and GTFS data via DATA.GOV.HK. The app can retrieve updates from the KongDaily website. Intellectual property rights belong to the Government and relevant organisations. Timetables show departures from the terminus, not arrivals at your stop. Services are subject to operator arrangements.'),
       text('路線、站點及到站資料來自九巴／龍運、城巴及新大嶼山巴士的官方資料服務。離線站點與站序索引由相關官方資料整理。資料權利屬香港特別行政區政府及相關營辦商。',
         'Route, stop and arrival information comes from the official KMB and Long Win, Citybus, and New Lantao Bus feeds. The offline stop and route–stop indexes are derived from these sources. Rights belong to the Hong Kong SAR Government and the relevant operators.'),
       text('成人標準車費源自香港特別行政區政府運輸署經 DATA.GOV.HK 發布的公共交通路線及收費資料。資料知識產權屬政府及相關機構。實際收費以營辦商最新公布為準。',
@@ -289,21 +291,27 @@ export function getComplianceCredits(locale: ComplianceLocale, photo?: string | 
   const photoId = photo === 'dragons-back' ? homeFeaturedPlaceIds.dragon : photo;
   const selected = explorePhotoCredits.find(({ id }) => id === photoId);
   const groups = selected ? [selected, ...sourceGroups.filter(({ id }) => id !== selected.id)] : sourceGroups;
-  const visible = hkkfPreviewEnabled ? [...groups, { id: 'td-ferries', title: text('專營及持牌渡輪', 'Franchised and licensed ferries'),
-    paragraphs: [text('船舶抵達預報來自 DATA.GOV.HK，相關知識產權屬新渡輪服務有限公司。查看支援航線時，裝置直接向新渡輪查詢航向代碼。預報不代表可登船時間。',
-      'Vessel arrival forecasts via DATA.GOV.HK. Rights belong to Sun Ferry Services Company Limited. Your device requests the direction code directly from Sun Ferry when viewing a supported route. Arrival forecasts are not boarding times.'),
+  const visible = [...groups, {
+    id: 'noble-hashes', title: text('巴士時間表檔案驗證 · MIT', 'Bus timetable file verification · MIT'),
+    paragraphs: [text(`時間表檔案使用 @noble/hashes ${nobleHashes.version} 核對 SHA-256。`,
+      `Timetable files are checked using SHA-256 with @noble/hashes ${nobleHashes.version}.`),
+      text(nobleHashes.license, nobleHashes.license)],
+    links: [source('https://github.com/paulmillr/noble-hashes', '@noble/hashes')],
+  }, { id: 'td-ferries', title: text('專營及持牌渡輪', 'Franchised and licensed ferries'),
+    paragraphs: [text('船舶抵達預報來自 DATA.GOV.HK，相關知識產權屬新渡輪服務有限公司。查看支援航線時，裝置把航向代碼傳送至新渡輪以查詢預報。預報不代表可登船時間。',
+      'Vessel arrival forecasts via DATA.GOV.HK. Rights belong to Sun Ferry Services Company Limited. Your device sends Sun Ferry a public direction code to request forecasts for supported routes. Arrival forecasts are not boarding times.'),
       text('航線、碼頭、參考票價及計劃班次由香港特別行政區政府運輸署經 DATA.GOV.HK 提供，大廟灣碼頭位置來自地政總署。知識產權屬政府及相關機構。實際服務以營辦商公布為準。',
       'Routes, piers, indicative fares and schedules from the Transport Department via DATA.GOV.HK. Joss House Bay pier location from the Lands Department. Rights belong to the HKSAR Government and relevant organisations. Check operator announcements.')],
     links: [source('https://data.gov.hk/en-data/dataset/sunferry-eta-eta','新渡輪抵達預報','Sun Ferry arrivals'),
       source('https://data.gov.hk/en-data/dataset/hk-td-tis_11-pt-headway-en','運輸署 GTFS','Transport Department GTFS'),
       source('https://www.td.gov.hk/tc/transport_in_hong_kong/public_transport/ferries/service_details/index.html','渡輪服務','Ferry services'),
       source('https://data.gov.hk/en-data/dataset/hk-landsd-openmap-development-location-search-api','地政總署','Lands Department')] },
-    { id: 'hkkf-preview', title: text('港九小輪', 'HKKF'),
+    ...(hkkfPreviewEnabled ? [{ id: 'hkkf-preview', title: text('港九小輪', 'HKKF'),
     paragraphs: [railwayText(c => c.ferry.attribution), railwayText(c => c.ferry.previewTerms)],
     links: [source('https://data.gov.hk/en-data/dataset/hkkf-hkkfdata-hkkf-eta-data', 'DATA.GOV.HK'),
       source('https://www.hkkfeta.com/datagovhk/HKKF_ETA_API_Specification.pdf', 'API'),
       source('https://data.gov.hk/en/terms-and-conditions', 'DATA.GOV.HK 使用條款', 'DATA.GOV.HK terms'),
-      source('https://hkkf.com.hk/en/hkkf-digital-services-terms-and-privacy-policy/', '營辦商條款', 'Operator terms')] }] : groups;
+      source('https://hkkf.com.hk/en/hkkf-digital-services-terms-and-privacy-policy/', '營辦商條款', 'Operator terms')] }] : [])];
   return visible.map(({ id, title, paragraphs, links }) => ({
     id,
     title: title[locale],
