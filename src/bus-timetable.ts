@@ -62,7 +62,7 @@ export function readBusService(identity: RouteStopIdentity, context?: { stops?: 
   if (!profile || age < 0 || age >= busTimetableMaxAge) return;
   if (profile.signature !== undefined && context?.stops && timetableStopSignature(context.stops) !== profile.signature) return;
   const destination = context?.destination;
-  if ((profile.signature === undefined || !context?.stops) && destination
+  if (destination
     && ![profile.destination, ...profile.destinationAliases ?? []].some(name => destinationMatches(destination, name))) return;
   return profile;
 }

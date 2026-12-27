@@ -59,6 +59,38 @@ def match_proof(source,stops,visits,geo,evidence,approved=False):
  if direct>=max(2,len(stops)*0.6) and offsets<=max(1,len(stops)//5):return 'stopEvidence'
  return None
 
+def category_path(source,ss,vv,geo,evidence,consensus):
+ # Classification only. A partial path must never supply a timetable or a boarding ID.
+ def anchor(s,v):
+  tid=v['STOP_ID']
+  if None in s[4:6] or tid not in geo:return False
+  metres=distance(s[4:6],geo[tid])
+  if metres<=100 and same_stop_name(s,v):return True
+  expected=evidence.get((source,s[1],tid,s[2],v['STOP_NAMEC']))
+  return expected is not None and metres<=200 and abs(metres-expected)<=2
+ if not ss or not vv:return False
+ first,last=anchor(ss[0],vv[0]),anchor(ss[-1],vv[-1])
+ if not consensus:
+  # Mixed families need both termini and the same positional chain. Only tolerate
+  # one local stop-label/coordinate discrepancy, never an insertion or a shortcut.
+  if not (first and last) or len(ss)!=len(vv) or len(ss)<10:return False
+  gaps=[(s,v) for s,v in zip(ss,vv) if not anchor(s,v)]
+  return len(gaps)<=1 and all(None not in s[4:6] and v['STOP_ID'] in geo
+   and distance(s[4:6],geo[v['STOP_ID']])<=150 for s,v in gaps)
+ # Citybus can split a TD loop or publish a union. Require an anchored terminus
+ # and an ordered chain, consuming each repeated stop at most once.
+ if not (first or last):return False
+ if len(ss)==2 and len(vv)==3 and source=='citybus':
+  return (first and anchor(ss[1],vv[1])) or (last and anchor(ss[0],vv[1]))
+ if not first:ss,vv=ss[::-1],vv[::-1]
+ prev=[0]*len(vv)
+ for s in ss[1:]:
+  row=[0]
+  for j,v in enumerate(vv[1:],1):
+   row.append(prev[j-1]+1 if anchor(s,v) else max(prev[j],row[-1]))
+  prev=row
+ return 1+prev[-1]>=max(3,0.75*min(len(ss),len(vv)))
+
 def build(args):
  evidence=stop_evidence()
  z=zipfile.ZipFile(args.gtfs)
@@ -118,7 +150,7 @@ def build(args):
   if classification_flags(rs) is None:return
   r=rs[0]
   services[k]={'mode':r.get('SERVICE_MODE'),'special':r.get('SPECIAL_TYPE'),'destination':a['destination'],'tdRoutes':[r['ROUTE_ID'] for r in rs],'proof':proof}
-  if proof=='full-sequence':
+  if a.get('stops'):
    services[k]['signature']=signature(a['stops'])
    if a.get('destinationAliases'):services[k]['destinationAliases']=a['destinationAliases']
  matches={};proofs={};reasons={};reverse=Counter()
@@ -156,12 +188,53 @@ def build(args):
  for k,a in apps.items():
   if a['source']=='mtrBus' and a['stops']:catalogues[k]=(a['source'],a['number'],list(a['stops'][0][2:4]),a['destination'])
  def same_endpoint(a,b):return any(norm(x) and norm(x)==norm(y) for x,y in zip(a,b))
+ def endpoints(r,origin,destination,qualified=False):
+  def matches(label,end):
+   expected=[r.get('LOC_'+end+'_NAMEC'),r.get('LOC_'+end+'_NAMEE')]
+   # A qualified terminus (e.g. a via-school loop) can compete with the
+   # unqualified label. Prefixes can veto a match but never establish one.
+   return same_endpoint(label,expected) or (qualified and any(norm(x) and norm(y).startswith(norm(x)) for x,y in zip(label,expected)))
+  return (matches(origin,'START') and matches(destination,'END')) or (matches(origin,'END') and matches(destination,'START'))
  for k,(source,number,origin,destination) in catalogues.items():
-  if k in services:continue
+  if k in services or reasons.get(k)=='jointConflict':continue
   rs=families[source,number]
   if not rs:continue
-  verified=any((same_endpoint(origin,[r.get('LOC_START_NAMEC'),r.get('LOC_START_NAMEE')]) and same_endpoint(destination,[r.get('LOC_END_NAMEC'),r.get('LOC_END_NAMEE')])) or (same_endpoint(destination,[r.get('LOC_START_NAMEC'),r.get('LOC_START_NAMEE')]) and same_endpoint(origin,[r.get('LOC_END_NAMEC'),r.get('LOC_END_NAMEE')])) for r in rs)
-  if verified:service(k,{'destination':apps[k]['destination'] if k in apps else destination},rs,'catalogue-endpoints-and-family-consensus')
+  verified=any(endpoints(r,origin,destination) for r in rs)
+  if verified and k in apps:service(k,apps[k],rs,'catalogue-endpoints-and-family-consensus')
+ # Reuse confirmed operator mappings, without propagating a partner's variant
+ # to the entire Citybus direction. Keep the GTFS candidate set untouched.
+ unresolved={}
+ for k,a in apps.items():
+  if k in services:continue
+  source=a['source'];rs=families[source,a['number']]
+  if not rs:unresolved[k]='noOperatorRoute';continue
+  if source=='kmbLwb' and k in joint and reasons.get(k)!='jointConflict':
+   verified=[r for r in rs if any((r['ROUTE_ID'],b) in joint[k] and visits.get((r['ROUTE_ID'],b)) for b in ('1','2'))]
+   if verified:service(k,a,verified,'joint-variant')
+   if k in services:continue
+  if reasons.get(k)=='jointConflict':unresolved[k]='jointConflict';continue
+  consensus=classification_flags(rs) is not None
+  night=all(r.get('SERVICE_MODE') in ('N','NT') for r in rs)
+  paths=[r for r in rs if any(category_path(source,a['stops'],visits.get((r['ROUTE_ID'],b),[]),geo,evidence,consensus or night) for b in ('1','2'))]
+  if paths and consensus:service(k,a,rs,'ordered-family-consensus')
+  elif paths and night:
+   # N and NT share only the night restriction. Do not claim specific hours.
+   service(k,a,[r for r in rs if r['SERVICE_MODE']=='N'],'common-night')
+   if k in services:services[k]['tdRoutes']=[r['ROUTE_ID'] for r in rs]
+  elif source!='citybus':
+   # A Citybus direction may contain multiple variants with different restrictions.
+   # An exact operator variant can additionally use distinctive catalogue termini.
+   if paths:service(k,a,paths,'positional-path')
+   if not paths and k in catalogues and source in ('kmbLwb','mtrBus'):
+    _,_,orig,dest=catalogues[k]
+    ends=[r for r in rs if endpoints(r,orig,dest)]
+    competing=[r for r in rs if endpoints(r,orig,dest,True)]
+    if len(ends)==1 and classification_flags(competing) and any(
+     category_path(source,a['stops'],visits.get((ends[0]['ROUTE_ID'],b),[]),geo,evidence,True) for b in ('1','2')):
+     service(k,a,ends,'variant-endpoints-and-path')
+  if k not in services:unresolved[k]='insufficientPath' if consensus else 'mixedFamily'
+ assert set(services).isdisjoint(unresolved) and set(services)|set(unresolved)==set(apps)
+
  # Identical station sequences do not prove which API service variant owns the departures.
  for k,v in matches.items():
   if reverse[apps[k]['source'],v]!=1:reasons[k]='sharedVariant'
@@ -204,6 +277,9 @@ def build(args):
  result={'version':1,'updatedOn':updated,'credit':'Transport Department, HKSAR Government, via DATA.GOV.HK. Rights belong to the Government and relevant organisations.','sources':{'xml':'https://data.gov.hk/tc-data/dataset/hk-td-tis_14-routes-fares-xml','gtfs':'https://data.gov.hk/tc-data/dataset/hk-td-tis_11-pt-headway-en'},'sha256':{p.name:sha256(p.read_bytes()).hexdigest() for p in [args.td/'td-routes.xml',args.td/'td-visits.xml',args.gtfs,args.date]},'calendars':calendars,'records':records,'links':fallback,'coverage':{'candidates':dict(Counter(a['source'] for a in apps.values())),'mapped':dict(Counter(apps[k]['source'] for k in records)),'companies':dict(Counter(r['td'][0] for r in records.values())),'unmapped':[k for k in apps if k not in records]}}
  for name in ['nearby-stop-routes.json','nearby-stops.json','mtr-bus-static.json','bus-service-mapping.json','nearby-bus-fares.json','bus-route-geometry-approvals.json']:result['sha256'][name]=sha256((DATA/name).read_bytes()).hexdigest()
  result['services']=services
+ result['serviceCoverage']={'mapped':dict(Counter(apps[k]['source'] for k in services)),
+  'proofs':dict(Counter(v['proof'] for v in services.values())),'unresolved':unresolved}
+ print(result['serviceCoverage']|{'unresolved':Counter(unresolved.values())})
  result['serviceUpdatedOn']=tdroot.attrib['generated'][:10]
  for filename in ['kmb-routes.json','ctb-routes.json','nlb-routes.json']:result['sha256'][filename]=sha256((args.td/filename).read_bytes()).hexdigest()
  assert set(reasons)==set(result['coverage']['unmapped'])

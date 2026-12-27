@@ -304,3 +304,48 @@ test('1.6 A34, 606, A11 and K65 use explicit TD directions without copying acros
   assert.equal(pair({source:'mtrBus',number:'K65',referenceId:'K65',lineRef,direction}),'1876/'+seq);
  }
 });
+
+test('1.6 every boarding path has a verified service profile or an explicit gap, never both',async t=>{
+ const h=harness();t.after(h.close);
+ const b=h.load('bus-timetable'),index=await h.load('bus-route-variants').readBusVariantEvidence();
+ const {unresolved,mapped}=data.serviceCoverage;
+ assert.equal(Object.keys(data.services).length+Object.keys(unresolved).length,index.size);
+ const counts={};
+ for(const [key,ctx] of index){
+  const i=identity(key),profile=b.readBusService(i,ctx,now);
+  if(unresolved[key]){
+   assert(!profile&&!data.services[key]&&!data.records[key],key);
+   continue;
+  }
+  assert(profile?.tdRoutes.length,key);
+  counts[i.source]=(counts[i.source]??0)+1;
+  assert.equal(profile.signature,b.timetableStopSignature(ctx.stops),key);
+  assert.equal(b.readBusService(i,{...ctx,destination:{zh:'其他終點',en:'Different terminus'}},now),undefined,key);
+  assert.equal(b.readBusService(i,{...ctx,stops:ctx.stops.slice(1)},now),undefined,key);
+  if(data.records[key])assert(profile.tdRoutes.includes(data.records[key].td[1]),key);
+ }
+ assert.deepEqual(counts,mapped);
+});
+
+test('1.6 classification without departures respects direction, variant, operator, stale data and ETA errors',t=>{
+ const h=harness();t.after(h.close);const b=h.load('bus-timetable');
+ const city=(number,direction='outbound')=>({source:'citybus',number,direction});
+ for(const [i,kind] of [
+  [kmb('36','outbound','2'),'nightHours'],[kmb('NA30','inbound'),'nightHours'],
+  [kmb('118','inbound','3'),'daysOrHours'],[city('701S'),'nightHours'],[city('N796'),'night'],
+  [city('N8P','inbound'),'night'],[{source:'nlb',number:'XB2',routeId:'113'},'daysOrHours'],
+  [{source:'mtrBus',number:'K66',direction:'outbound',referenceId:'K66-1',lineRef:'K66_TT_YPH'},'daysOrHours']
+ ]){
+  const profile=b.readBusService(i,undefined,now);
+  assert.equal(b.xmlBusServiceKind(profile),kind);
+  assert.equal(b.readBusTimetable(i,undefined,now).status,'missing');
+  const empty={target:{...i,stopId:'fixture',stopSeq:1},entries:[],match:'empty',receivedAt:now};
+  assert(b.hideLimitedEmptyEta(i,empty,undefined,now));
+  assert(!b.hideLimitedEmptyEta(i,{...empty,operatorErrors:[{source:'citybus',kind:'network'}]},undefined,now));
+  assert(!b.hideLimitedEmptyEta(i,{...empty,entries:[{arrivalAt:now+60000}]},undefined,now));
+  assert.equal(b.readBusService(i,undefined,now+b.busTimetableMaxAge),undefined);
+ }
+ for(const i of [kmb('36'),kmb('118','inbound')])assert.equal(b.readBusService(i,undefined,now).mode,'R');
+ for(const i of [city('A28'),city('14'),kmb('273A','outbound','3'),kmb('N243'),city('260X','inbound')])
+  assert.equal(b.readBusService(i,undefined,now),undefined);
+});

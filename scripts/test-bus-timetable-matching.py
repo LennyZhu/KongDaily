@@ -49,5 +49,39 @@ class StopProof(unittest.TestCase):
         self.assertIsNone(self.proof())
 
 
+class CategoryEvidence(unittest.TestCase):
+    def setUp(self):
+        self.stops = [(i, str(i), str(i), '', 22.3, 114.2) for i in range(12)]
+        self.visits = [dict(STOP_ID=s[1], STOP_NAMEC=s[2], STOP_NAMEE='') for s in self.stops]
+        self.geo = {s[1]: s[4:] for s in self.stops}
+
+    def path(self, consensus):
+        return compiler['category_path']('kmbLwb', self.stops, self.visits, self.geo, {}, consensus)
+
+    def test_mixed_variants_need_both_termini_and_positional_agreement(self):
+        self.visits[4]['STOP_NAMEC'] = 'Other label'
+        self.assertTrue(self.path(False))
+        self.assertIsNone(match('kmbLwb', self.stops, self.visits, self.geo, {}))
+        self.geo['4'] = (22.32, 114.2)
+        self.assertFalse(self.path(False))
+        self.geo['4'] = (22.3, 114.2)
+        self.visits[-1]['STOP_NAMEC'] = 'Other terminus'
+        self.assertFalse(self.path(False))
+
+    def test_split_loop_requires_consensus_and_order(self):
+        self.stops = self.stops[5:]
+        self.assertTrue(self.path(True))
+        self.assertFalse(self.path(False))
+        self.stops = self.stops[:-1][::-1] + self.stops[-1:]
+        self.assertFalse(self.path(True))
+
+    def test_fare_only_differences_and_conflicting_service_modes(self):
+        flags = compiler['classification_flags']
+        normal = dict(SERVICE_MODE='R', SPECIAL_TYPE='0')
+        self.assertEqual(flags([normal, dict(normal, SPECIAL_TYPE='2')]), ('R', False))
+        for change in [dict(SPECIAL_TYPE='1'), dict(SERVICE_MODE='NT'), dict(SERVICE_MODE='?')]:
+            self.assertIsNone(flags([normal, dict(normal, **change)]))
+
+
 if __name__ == '__main__':
     unittest.main()
