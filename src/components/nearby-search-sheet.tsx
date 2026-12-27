@@ -15,9 +15,10 @@ import { colors, homeLayout, radius, space, touchTarget, typography } from '@/th
 
 type OnlineSearch = { query: string; attempt: number } & ({ response: LandsdSearchResponse } | { issue: LandsdSearchIssue });
 
-export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locating, locationIssue, category }: {
+export function NearbySearchSheet({ initialValue = '', onChoose, onClose, onEdit, onLocate, locating, locationIssue, category }: {
+  initialValue?: string;
   onChoose: (result: NearbySearchResult) => void;
-  onClose: () => void;
+  onClose: (cleared: boolean) => void;
   onEdit: () => void;
   onLocate: () => void;
   locating: boolean;
@@ -28,13 +29,15 @@ export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locatin
   const { nearby: labels, nearbyBus } = copy;
   const text = labels.placeSearch;
   const input = useRef<TextInputInstance>(null);
-  const [value, setValue] = useState('');
+  // Opening the editor alone must not send a selected name to online search.
+  const [draft, setDraft] = useState<string>();
+  const value = draft ?? initialValue;
   const [attempt, setAttempt] = useState(0);
   const [online, setOnline] = useState<OnlineSearch>();
   const [active, setActive] = useState(AppState.currentState !== 'background');
   const [onlinePlaces, setOnlinePlaces] = useState(false);
   const allowOnlinePlaces = category !== 'restaurants' || onlinePlaces;
-  const query = normalizePlaceQuery(value);
+  const query = normalizePlaceQuery(draft ?? '');
   const ready = canSearchLandsd(query);
   const current = online?.query === query && online.attempt === attempt ? online : undefined;
   const response = current && 'response' in current ? current.response : undefined;
@@ -75,8 +78,12 @@ export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locatin
   function edit(next: string) {
     onEdit();
     if (normalizePlaceQuery(next) !== query) setOnline(undefined);
-    setValue(next);
+    if (!next) setOnlinePlaces(false);
+    setDraft(next);
   }
+
+  // Wait until dismissal so replacing a query never starts GPS mid-edit.
+  const dismiss = () => onClose(!!initialValue && !value.trim());
 
   function choose(result: NearbySearchResult) {
     Keyboard.dismiss();
@@ -87,12 +94,12 @@ export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locatin
     [...new Set(fields.flatMap((field) => field ? [facilityText(field, locale)] : []).filter(Boolean))].join(' · ');
 
   return (
-    <Modal visible presentationStyle="pageSheet" animationType="slide" onShow={() => input.current?.focus()} onRequestClose={onClose}>
+    <Modal visible presentationStyle="pageSheet" animationType="slide" onShow={() => input.current?.focus()} onRequestClose={dismiss}>
       <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen} accessibilityViewIsModal>
         <View style={styles.header}>
           <View style={styles.field}>
             <Icon name="magnifyingglass" size={20} />
-            <TextInput ref={input} style={styles.input} value={value} onChangeText={edit} maxLength={placeSearchMaxLength}
+            <TextInput ref={input} style={styles.input} value={value} onChangeText={edit} selectTextOnFocus={draft === undefined && !!initialValue} maxLength={placeSearchMaxLength}
               accessibilityLabel={labels.searchPlaces} placeholder={labels.searchPlaces} placeholderTextColor={colors.muted}
               returnKeyType="search" autoCapitalize="none" autoCorrect={false} />
             {!!value && (
@@ -103,7 +110,7 @@ export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locatin
               </Pressable>
             )}
           </View>
-          <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}>
+          <Pressable accessibilityRole="button" onPress={dismiss} style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}>
             <AppText variant="detail" tone="primary" style={styles.cancelText}>{labels.navigation.cancel}</AppText>
           </Pressable>
         </View>

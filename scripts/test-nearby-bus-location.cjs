@@ -4723,3 +4723,34 @@ test('Nearby minibus opens the exact intermediate stop above the list and clears
   page.directionFilters().onSelect('1');await page.settle();
   assert.ok(!page.shows(page.gmbCopy.etaTitle));
 });
+
+test('Shan Tsui Court retains both Citybus 82 boarding points in All and Bus at 200 m', async t => {
+  const page = mount(t, { transport: true, initialRadius: 200 });
+  await page.settle();
+  page.fix(0, { latitude: 22.269331, longitude: 114.233541 });
+  await page.settle();
+  for (const mode of ['all', 'bus']) {
+    if (mode === 'bus') {
+      page.press(page.transportCopy.modes.bus);
+      await page.settle();
+    }
+    const rows = page.rows();
+    for (const [direction, stopId, stopSeq] of [['outbound', '001231', 14], ['inbound', '001219', 17]]) {
+      const index = rows.findIndex(row => row.route?.target.number === '82' && row.route.target.direction === direction);
+      assert.ok(index >= 0);
+      const { route, stop } = rows[index];
+      assert.equal(stop.stop_id, stopId);
+      assert.equal(route.target.stopSeq, stopSeq);
+      assert.equal(Math.round(stop.distance), direction === 'outbound' ? 0 : 90);
+      page.showRows([index], index * 120);
+      await page.settle();
+      assert.deepEqual(page.visibleBusIds(), [route.id]);
+      const card = await page.renderBusFragment(page.renderRow(index));
+      assert.ok(card.some(({ props }) => props.children === '82'));
+      card.find(({ type, props }) => type === 'Pressable' && props.onPress).props.onPress();
+      assert.deepEqual(page.routes.at(-1), { pathname: '/bus/route', params: {
+        routeId: 'CTB:82', direction, stopId, stopSeq: String(stopSeq),
+      } });
+    }
+  }
+});

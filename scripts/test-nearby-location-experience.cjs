@@ -283,3 +283,73 @@ test('A hanging authorization check has a deadline and cannot start GPS when it 
   assert.equal((await pending).kind, 'timeout');
   answer(granted); await h.settle(); assert.equal(h.requests.length, 0);
 });
+
+for (const locale of ['zh-HK', 'en']) {
+  test(`Clearing a facilities search recenters once and preserves the area if GPS fails (${locale})`, async t => {
+    const h = environment(t, { locale }); h.mount(); await h.settle();
+    h.fix(0, point); await h.settle();
+    const { nearby, nearbyBus } = h.labels();
+    const sheet = () => h.nodes().find(n => n.type === 'NearbySearchSheet')?.props;
+    h.press(nearbyBus.currentLocation);
+    sheet().onChoose({ kind: 'landmark', landmark: 'central' }); await h.settle();
+    const name = nearbyBus.landmarks.central;
+    assert.equal(h.map().placePin.name, name);
+    const { items } = h.map();
+    h.map().mapRef.current = { moveTo: region => h.cameras.push(region) };
+    h.press(name);
+    assert.equal(sheet().initialValue, name);
+    sheet().onClose(); await h.settle();
+    assert.equal(h.map().placePin.name, name);
+    h.press(nearby.placeSearch.clear); await h.settle();
+    assert.equal(sheet(), undefined);
+    assert.equal(h.map().placePin, undefined);
+    assert.deepEqual(h.map().items, items);
+    assert.equal(h.cameras.length, 0);
+    assert.equal(h.requests.length, 2);
+    const fresh = { latitude: 22.39, longitude: 114.12 };
+    h.fix(1, fresh); await h.settle();
+    assert.deepEqual(h.map().devicePoint, fresh);
+    assert.equal(h.cameras.length, 1);
+    assert.equal(h.cameras[0].latitude, fresh.latitude);
+    assert.equal(h.cameras[0].longitude, fresh.longitude);
+    assert.deepEqual(h.map().items, h.load('facilities').indexNearbyFacilities(h.load('facilities').nearbyFacilities, 'toilets', fresh));
+    h.press(nearbyBus.currentLocation);
+    assert.equal(sheet().initialValue, '');
+    sheet().onChoose({ kind: 'landmark', landmark: 'central' }); await h.settle();
+    h.press(name);
+    const moves = h.cameras.length;
+    h.services(false);
+    sheet().onClose(true); await h.settle();
+    assert.equal(h.map().placePin, undefined);
+    assert.equal(h.cameras.length, moves);
+    assert.deepEqual(h.map().items, items);
+    assert.ok(text(h.tree()).includes(nearby.searchPlaces));
+    assert.ok(h.nodes().some(n => n.props.accessibilityRole === 'alert'));
+    assert.equal(h.requests.length, 2);
+  });
+}
+
+test('Facilities editor accepts backspace, clear and replacement without re-querying on open', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const fetch = t.mock.method(globalThis, 'fetch', async () => new Response('[]'));
+  const h = environment(t);
+  let clears = 0;
+  h.mount(h.load('components/nearby-search-sheet').NearbySearchSheet, {
+    initialValue: 'Central', onChoose() {}, onClose(cleared) { if (cleared) clears++; }, onEdit() {}, onLocate() {}, locating: false,
+  });
+  const input = () => h.nodes().find(n => n.type === 'TextInput').props;
+  await h.settle(); t.mock.timers.tick(1000); await h.settle();
+  assert.equal(input().value, 'Central');
+  input().onChangeText('Centra'); await h.settle();
+  assert.equal(input().value, 'Centra');
+  h.press(h.labels().nearby.placeSearch.clear); await h.settle();
+  assert.equal(input().value, '');
+  input().onChangeText('中環'); await h.settle();
+  assert.equal(input().value, '中環');
+  input().onChangeText(''); await h.settle(); t.mock.timers.tick(1000); await h.settle();
+  assert.equal(input().value, '');
+  assert.equal(clears, 0);
+  h.nodes().find(n => n.type === 'Modal').props.onRequestClose();
+  assert.equal(clears, 1);
+  assert.equal(fetch.mock.callCount(), 0);
+});
