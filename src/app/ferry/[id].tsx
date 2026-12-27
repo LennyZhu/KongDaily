@@ -1,13 +1,16 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { FavoriteButton } from '@/components/railway-favorite-action';
 import { HomeTransitPinAction, useHomeTransitSave } from '@/components/home-transit-save';
-import { ferryFavorite, loadFerryFavorites, setFerryFavorite, useFerryFavorites } from '@/ferry-favorites';
+import { useHomeFerryClock } from '@/home-ferry-clock';
+import { sunCode, readSunEta } from '@/sun-ferry';
+import { tdDirection, tdPier, tdReferenceOnly, tdTables, tdService, tdLink, tdDayLabel, tdFerryDate, tdClock, tdOperators, pathText, tdPlan, tdFerryCredit } from '@/td-ferries';
+import { type FerryFavorite, tdFavorite, ferryFavorite, loadFerryFavorites, setFerryFavorite, useFerryFavorites } from '@/ferry-favorites';
 import { GmbFeedback } from '@/components/gmb-status';
 import { AppText, EmptyState, Filters, Icon, PageHeading, Screen } from '@/components/ui';
-import { ferryEtaView, ferryDeparturesToday, type FerryDeparture, type FerryPierId, type FerryServiceDayType, type FerryTimetable } from '@/ferry-data';
+import { ferryEtaView, ferryDeparturesToday, type FerryDirection, type FerryName, type FerryDeparture, type FerryPierId, type FerryServiceDayType, type FerryTimetable } from '@/ferry-data';
 import { hkkfDirection, hkkfOfficialTimetableUrl, hkkfPierDisplayName, hkkfRouteName, hkkfRouteParams, hkkfSource, isHkkfDirection, type HkkfDirectionId, type HkkfRouteId } from '@/hkkf-data';
 import { hkkfPreviewClient } from '@/hkkf-preview';
 import { useHkkfTimetable } from '@/hkkf-timetable-hooks';
@@ -97,16 +100,25 @@ function Timetable({ table, dayView, today, now, referenceOnly = false }: { tabl
 }
 
 function VesselArrivals({ id, bound, client }: { id: HkkfRouteId; bound: HkkfDirectionId; client: NonNullable<typeof hkkfPreviewClient> }) {
+  const direction = useMemo(() => hkkfDirection(id,bound),[id,bound]);
+  return <ArrivalCard direction={direction} client={client} />;
+}
+
+function ArrivalCard({direction, client}: {direction: FerryDirection; client?: NonNullable<typeof hkkfPreviewClient>}) {
   const { copy: { ferry }, locale } = useLanguage();
-  const read = useCallback((signal: AbortSignal) => client.readEta(id, bound, signal), [client, id, bound]);
-  const { reading, busy, now, refresh } = useNextTrainReading(`eta:${id}:${bound}`, read, undefined, true);
+  const { operatorRouteId, directionId, destinationPierId } = direction;
+  const sun = direction.operatorId === 'sunFerry';
+  const destination = (sun ? tdPier(destinationPierId).name : hkkfPierDisplayName(destinationPierId))?.[locale];
+  const read = useCallback((signal: AbortSignal) => client
+    ? client.readEta(Number(operatorRouteId) as HkkfRouteId, directionId as HkkfDirectionId, signal)
+    : readSunEta(direction,signal), [client, direction]);
+  const { reading, busy, now, refresh } = useNextTrainReading(direction.routeId+':'+directionId, read, undefined, true);
   const view = reading ? ferryEtaView(reading, now) : undefined;
   const disabled = busy || !!(reading && now.monotonic < reading.retryAt);
   const state = view?.kind ?? 'loading';
   const status = state === 'ready' ? undefined : state === 'empty' ? ferry.etaEmpty
     : state === 'loading' ? ferry.etaLoading : state === 'stale' ? ferry.etaStale
       : state === 'rateLimited' ? ferry.etaLimited : state === 'timeout' ? ferry.etaTimeout : ferry.etaFailed;
-  const direction = hkkfDirection(id, bound);
   const generated = reading?.payload.kind === 'ready' ? reading.payload.source.generatedAt : undefined;
   return <View style={[styles.card, styles.secondaryCard]}>
     <View style={styles.arrivalHeader}>
@@ -117,29 +129,36 @@ function VesselArrivals({ id, bound, client }: { id: HkkfRouteId; bound: HkkfDir
       </Pressable>
     </View>
     {status && <>
-      <AppText variant="detail">{ferry.to}: {hkkfPierDisplayName(direction.destinationPierId)?.[locale]}</AppText>
+      <AppText variant="detail">{ferry.to}: {destination}</AppText>
       <GmbFeedback text={status} busy={busy} />
     </>}
     {view?.kind === 'ready' && view.arrivals.map((entry, index) => <View style={styles.arrivalRow}
       key={`${entry.sessionDate}:${entry.sessionTime}:${entry.arrivalAt}:${index}`}
       >
-      <AppText variant="detail" style={styles.wrap}>{ferry.directionTo(hkkfPierDisplayName(entry.destinationPierId)?.[locale] ?? direction.name[locale])}</AppText>
+      <AppText variant="detail" style={styles.wrap}>{sun ? (locale === 'en' ? 'Arrival at ' : '抵達') + destination : ferry.directionTo(hkkfPierDisplayName(entry.destinationPierId)?.[locale] ?? direction.name[locale])}</AppText>
       <AppText variant="detail" tone="primary" style={styles.arrivalTime}>{sameDayTime(entry.arrivalAt, now.wall)}</AppText>
     </View>)}
+    {view && (view.kind === 'ready' || view.kind === 'empty') && view.source.remarks?.map((note,i) =>
+      <AppText key={i} variant="detail">{note[locale]}</AppText>)}
     {generated !== undefined && <AppText variant="caption" tone="muted">{ferry.generated}: {sameDayTime(generated, now.wall)}</AppText>}
+    {sun && <AppText variant="caption" tone="muted">{locale === 'en' ? 'Sun Ferry Services Company Limited · DATA.GOV.HK' : '新渡輪服務有限公司 · DATA.GOV.HK'}</AppText>}
     <AppText variant="caption" tone="muted">{ferry.arrivalNote}</AppText>
   </View>;
 }
 
 function FerryFavoriteAction({ id, bound }: { id: HkkfRouteId; bound: HkkfDirectionId }) {
+  return <SaveSailing favorite={ferryFavorite(id,bound)} title={hkkfRouteName(id)}
+    to={hkkfPierDisplayName(hkkfDirection(id,bound).destinationPierId)} />;
+}
+
+function SaveSailing({ favorite, title, to }: { favorite: FerryFavorite; title: FerryName; to?: FerryName }) {
   const { copy, locale } = useLanguage();
-  const favorite = ferryFavorite(id, bound);
   const { items, status } = useFerryFavorites();
   const saved = items.some((item) => item.id === favorite.id);
   const action = useHomeTransitSave(favorite, saved, true);
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
-  const destination = hkkfPierDisplayName(hkkfDirection(id, bound).destinationPierId)?.[locale];
+  const destination = to?.[locale];
   const label = status === 'error' ? copy.bus.retry : saved ? copy.railwayFavorites.saved : copy.railwayFavorites.save;
 
   async function toggle() {
@@ -158,7 +177,7 @@ function FerryFavoriteAction({ id, bound }: { id: HkkfRouteId; bound: HkkfDirect
 
   return <View style={styles.favorite}>
     <FavoriteButton label={label} selected={saved} busy={busy || action.busy || status === 'loading'}
-      accessibilityLabel={[hkkfRouteName(id)[locale], destination && copy.ferry.directionTo(destination),
+      accessibilityLabel={[title[locale], destination && copy.ferry.directionTo(destination),
         saved ? copy.busFavorites.remove : label].filter(Boolean).join(' · ')}
       onPress={() => void toggle()} />
     {status === 'ready' && <HomeTransitPinAction action={action} saved={saved} disabled={busy} />}
@@ -265,6 +284,8 @@ function FerryRouteDetail({ id, client, initialDirection }: {
 export default function FerryScreen() {
   const { id, operatorId, direction } = useLocalSearchParams<{ id?: string; operatorId?: string; direction?: string }>();
   const { copy: { ferry } } = useLanguage();
+  const service = tdService(operatorId, id, direction);
+  if (hkkfPreviewClient && service) return <TdDetail key={service.id+':'+direction} service={service} initial={direction} />;
   const route = hkkfRouteParams(operatorId, id);
   if (!hkkfPreviewClient || route === undefined || (direction !== undefined && !isHkkfDirection(direction))) return <Screen hasHeader>
     <EmptyState icon="ferry" title={ferry.unavailable} />
@@ -297,3 +318,46 @@ const styles = StyleSheet.create({
   wrap: { flexShrink: 1 },
   link: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: touchTarget },
 });
+
+function TdDetail({ service, initial }: { service: NonNullable<ReturnType<typeof tdService>>; initial?: string }) {
+  const { locale, copy: { ferry } } = useLanguage();
+  const en = locale === 'en';
+  const [selected, select] = useState(initial ?? service.patterns[0].id);
+  const p = service.patterns.find(item => item.id === selected)!;
+  const clock = (t: number) => tdClock(t,locale);
+  const now = useHomeFerryClock(true);
+  const plan = tdPlan(p,now,locale);
+  const live = useMemo(() => sunCode(service,p) && tdDirection(service,p),[service,p]);
+  const tables = tdTables(p);
+  return <Screen hasHeader contentStyle={styles.content}>
+    <View style={styles.heading}>
+      <View style={styles.headingCopy}><PageHeading title={service.name[locale]} description={tdOperators[service.operator][locale]} /></View>
+      <SaveSailing favorite={tdFavorite(service,p.id)} title={{ en: pathText(p,'en'), 'zh-HK': pathText(p,'zh-HK') }} />
+    </View>
+    <View style={styles.section}>
+      <AppText variant="title" accessibilityRole="header">{ferry.direction}</AppText>
+      <Filters horizontal options={service.patterns.map(item => [item.id,pathText(item,locale)] as const)}
+        selected={selected} onSelect={select} />
+    </View>
+    <View style={[styles.card,styles.secondaryCard]}>
+      <AppText variant="title">{pathText(p,locale)}</AppText>
+      {service.id === 99001 && <AppText variant="detail">{en ? 'Only on Tin Hau Festival and the day before.' : '只於天后誕及前一天提供服務。'}</AppText>}
+      {plan && <AppText variant="title" tone="primary">{plan.label} · {plan.value}</AppText>}
+      {!!p.fare && <AppText variant="detail">{en ? 'Indicative fare to last pier' : '往尾站參考票價'} · HK$ {p.fare}</AppText>}
+      <AppText variant="caption" tone="muted">{en ? 'Fares vary by day, vessel and class. Check the operator before travel.' : '票價因日期、船種及艙等而異，出發前請向營辦商確認。'}</AppText>
+    </View>
+    {live && <ArrivalCard key={p.id} direction={live} />}
+    {!!tables.length && <AppText variant="title" accessibilityRole="header">{en ? 'Scheduled departures' : '計劃開航時間表'}</AppText>}
+    {!!tables.length && tdReferenceOnly(now) && <AppText variant="detail">{ferry.expiredReference}</AppText>}
+    {!tables.length && <AppText variant="detail">{en ? 'No verified departures for this pier. Check the official timetable below.' : '暫未有此碼頭的確實開航時間，請查看下方官方時間表。'}</AppText>}
+    {tables.map(({id,day}) => <View key={id} style={[styles.card,styles.secondaryCard]}>
+      <AppText variant="title" accessibilityRole="header">{tdDayLabel(id,locale)}</AppText>
+      {!!day.times.length && <AppText variant="detail" style={styles.time}>{day.times.map(clock).join('   ')}</AppText>}
+      {day.bands.map(([from,to,seconds,max],i) => <AppText key={i} variant="detail" style={styles.time}>
+        {clock(from)} – {clock(to)} · {en ? `Every ${seconds/60}${max>seconds ? '–'+max/60 : ''} min` : `每 ${seconds/60}${max>seconds ? '–'+max/60 : ''} 分鐘`}
+      </AppText>)}
+    </View>)}
+    <OfficialLink label={en ? 'Official timetable and fares' : '官方時間表及票價'} url={tdLink(service,locale)} />
+    <AppText variant="caption" tone="muted">{tdFerryCredit[locale]} · {tdFerryDate}</AppText>
+  </Screen>;
+}

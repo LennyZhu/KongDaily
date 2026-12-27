@@ -117,7 +117,7 @@ function checkRailwayCredits(sections, language) {
   };
   const byId = new Map(sections.map((section) => [section.id, section]));
   assert.deepEqual([...byId.keys()], ['restaurants', 'special-traffic-news', 'mtr-bus', 'bus', 'green-minibus', ...Object.keys(railwayResources), 'tram', 'weather', 'facilities', 'geometry', 'explore', 'terms',
-    ...Object.keys(photoCredits), 'other-photos', 'opencc-search', 'hkkf-preview']);
+    ...Object.keys(photoCredits), 'other-photos', 'opencc-search', 'td-ferries', 'hkkf-preview']);
   const restaurants = byId.get('restaurants');
   const restaurantSource = require('../assets/data/fehd-restaurants-manifest.json');
   assert.equal(restaurants.links[0].url, restaurantSource.datasetUrl);

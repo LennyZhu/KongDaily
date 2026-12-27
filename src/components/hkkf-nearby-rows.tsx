@@ -4,7 +4,8 @@ import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import { AppText, Icon } from '@/components/ui';
 import { hkkfRouteHref } from '@/global-search-navigation';
 import { hkkfNearbyCopy } from '@/hkkf-nearby-copy';
-import { hkkfPierDisplayName, hkkfSource, isHkkfDirection } from '@/hkkf-data';
+import { tdPier, tdOperators, tdFerryCredit } from '@/td-ferries';
+import { hkkfPierDisplayName, hkkfSource } from '@/hkkf-data';
 import { useLanguage } from '@/language';
 import type { FerryNearbyPierRow, FerryNearbyRouteRow } from '@/nearby-hkkf';
 import { colors, radius, space, touchTarget } from '@/theme';
@@ -15,16 +16,15 @@ export function HkkfNearbyRouteCard({ row: { sailing, distance }, formatDistance
   const { copy: { ferry }, locale } = useLanguage();
   const router = useHomeTransitRouter();
   const { direction, name } = sailing;
-  const boarding = hkkfPierDisplayName(direction.originPierId)?.[locale];
-  const destination = hkkfPierDisplayName(direction.destinationPierId)?.[locale];
+  const boarding = (hkkfPierDisplayName(direction.originPierId) ?? tdPier(direction.originPierId)?.name)?.[locale];
+  const destination = (hkkfPierDisplayName(direction.destinationPierId) ?? tdPier(direction.destinationPierId)?.name)?.[locale];
   const title = name[locale];
-  const operator = hkkfSource.owner[locale];
+  const operator = direction.operatorId === 'hkkf' ? hkkfSource.owner[locale] : tdOperators[direction.operatorId][locale];
   const range = distance === undefined ? undefined : hkkfNearbyCopy[locale].pierDistance(formatDistance(distance));
   return (
     <Pressable accessibilityRole="button" style={({ pressed }) => [styles.row, insidePier ? styles.departure : styles.card,
       pressed && styles.pressed]}
       onPress={() => {
-        if (!isHkkfDirection(direction.directionId)) return;
         const href = hkkfRouteHref(direction.operatorId, direction.operatorRouteId, direction.directionId);
         if (!href) return;
         Keyboard.dismiss();
@@ -35,7 +35,7 @@ export function HkkfNearbyRouteCard({ row: { sailing, distance }, formatDistance
         <AppText variant="homeCardTitle">{title}</AppText>
         {!insidePier && <AppText variant="caption" tone="muted">{operator}</AppText>}
         {!!boarding && !insidePier && <AppText variant="detail">{hkkfNearbyCopy[locale].boardingPier(boarding)}</AppText>}
-        {!!destination && <AppText variant="detail">{ferry.directionTo(destination)}</AppText>}
+        {!!destination && <AppText variant="detail">{direction.operatorId === 'hkkf' ? ferry.directionTo(destination) : direction.name[locale]}</AppText>}
         {!!range && <AppText variant="caption" tone="primary">{range}</AppText>}
       </View>
       <Icon name="chevron.right" size={13} />
@@ -49,7 +49,7 @@ export function HkkfNearbyPierCard({ row, formatDistance, expanded, onToggle }: 
   const { copy: { ferry }, locale } = useLanguage();
   const { pier, distance } = row;
   const destinations = [...new Set(pier.sailings.map(({ direction }) => direction.destinationPierId))]
-    .map((id) => hkkfPierDisplayName(id)?.[locale]).filter(Boolean).join(' · ');
+    .map((id) => (hkkfPierDisplayName(id) ?? tdPier(id)?.name)?.[locale]).filter(Boolean).join(' · ');
   return (
     <View style={styles.card}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded }} onPress={onToggle}
@@ -63,7 +63,7 @@ export function HkkfNearbyPierCard({ row, formatDistance, expanded, onToggle }: 
         </View>
         <Icon name={expanded ? 'chevron.up' : 'chevron.down'} size={13} />
       </Pressable>
-      {expanded && <AppText variant="caption" tone="muted" style={{ padding: space.md }}>{ferry.attribution} {ferry.previewTerms}</AppText>}
+      {expanded && <AppText variant="caption" tone="muted" style={{ padding: space.md }}>{pier.id.startsWith('hkkf:') ? ferry.attribution : tdFerryCredit[locale]} {ferry.previewTerms}</AppText>}
       {expanded && pier.sailings.map((sailing) => <HkkfNearbyRouteCard key={sailing.id} insidePier
         row={{ kind: 'nearby-ferry-route', id: sailing.id, sailing }} formatDistance={formatDistance} />)}
     </View>

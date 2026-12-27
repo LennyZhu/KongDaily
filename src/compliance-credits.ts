@@ -283,7 +283,16 @@ export function getComplianceCredits(locale: ComplianceLocale, photo?: string | 
   const photoId = photo === 'dragons-back' ? homeFeaturedPlaceIds.dragon : photo;
   const selected = explorePhotoCredits.find(({ id }) => id === photoId);
   const groups = selected ? [selected, ...sourceGroups.filter(({ id }) => id !== selected.id)] : sourceGroups;
-  const visible = hkkfPreviewEnabled ? [...groups, { id: 'hkkf-preview', title: text('港九小輪', 'HKKF'),
+  const visible = hkkfPreviewEnabled ? [...groups, { id: 'td-ferries', title: text('專營及持牌渡輪', 'Franchised and licensed ferries'),
+    paragraphs: [text('船舶抵達預報來自 DATA.GOV.HK，相關知識產權屬新渡輪服務有限公司。查看支援航線時，裝置直接向新渡輪查詢航向代碼。預報不代表可登船時間。',
+      'Vessel arrival forecasts via DATA.GOV.HK. Rights belong to Sun Ferry Services Company Limited. Your device requests the direction code directly from Sun Ferry when viewing a supported route. Arrival forecasts are not boarding times.'),
+      text('航線、碼頭、參考票價及計劃班次由香港特別行政區政府運輸署經 DATA.GOV.HK 提供，大廟灣碼頭位置來自地政總署。知識產權屬政府及相關機構。實際服務以營辦商公布為準。',
+      'Routes, piers, indicative fares and schedules from the Transport Department via DATA.GOV.HK. Joss House Bay pier location from the Lands Department. Rights belong to the HKSAR Government and relevant organisations. Check operator announcements.')],
+    links: [source('https://data.gov.hk/en-data/dataset/sunferry-eta-eta','新渡輪抵達預報','Sun Ferry arrivals'),
+      source('https://data.gov.hk/en-data/dataset/hk-td-tis_11-pt-headway-en','運輸署 GTFS','Transport Department GTFS'),
+      source('https://www.td.gov.hk/tc/transport_in_hong_kong/public_transport/ferries/service_details/index.html','渡輪服務','Ferry services'),
+      source('https://data.gov.hk/en-data/dataset/hk-landsd-openmap-development-location-search-api','地政總署','Lands Department')] },
+    { id: 'hkkf-preview', title: text('港九小輪', 'HKKF'),
     paragraphs: [railwayText(c => c.ferry.attribution), railwayText(c => c.ferry.previewTerms)],
     links: [source('https://data.gov.hk/en-data/dataset/hkkf-hkkfdata-hkkf-eta-data', 'DATA.GOV.HK'),
       source('https://www.hkkfeta.com/datagovhk/HKKF_ETA_API_Specification.pdf', 'API'),

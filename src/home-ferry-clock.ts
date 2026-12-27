@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 
 import { useHomeEtaRegistration, type RegisterHomeEtaRefresh } from '@/home-eta-refresh';
 
-export function useHomeFerryClock(enabled: boolean, register: RegisterHomeEtaRefresh, refreshTables?: (manual: boolean, signal?: AbortSignal) => Promise<void>) {
+export function useHomeFerryClock(enabled: boolean, register?: RegisterHomeEtaRefresh, refreshTables?: (manual: boolean, signal?: AbortSignal) => Promise<void>) {
   const [now, setNow] = useState(Date.now);
   const observer = useRef<AbortController | undefined>(undefined);
   const update = useCallback(() => { setNow(Date.now()); return undefined; }, []);

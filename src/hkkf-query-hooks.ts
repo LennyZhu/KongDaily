@@ -1,3 +1,4 @@
+import { tdRoutes } from '@/td-ferries';
 import { useMemo } from 'react';
 
 import { useGmbQuery } from '@/gmb-query-hooks';
@@ -13,8 +14,8 @@ export function useHkkfRoutes(enabled: boolean) {
   const { result, retry } = useGmbQuery(readRoutes, active);
   const state = useMemo<HkkfSearchState | undefined>(() => {
     if (!active) return;
-    if (!result) return { status: 'loading' };
-    return result.payload.kind === 'ready' ? { status: 'ready', routes: result.payload.data } : { status: 'failed' };
+    if (!result) return { status: 'ready', routes: tdRoutes, pending: true };
+    return result.payload.kind === 'ready' ? { status: 'ready', routes: [...result.payload.data, ...tdRoutes] } : { status: 'ready', routes: tdRoutes, partial: true };
   }, [active, result]);
   return { state, retry };
 }

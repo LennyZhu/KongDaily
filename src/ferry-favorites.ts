@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { tdService } from '@/td-ferries';
 import { getDatabase } from '@/database';
 import { isHkkfDirection, isHkkfRouteId, type HkkfDirectionId, type HkkfRouteId } from '@/hkkf-data';
 import { hkkfPreviewEnabled } from '@/hkkf-preview';
@@ -10,7 +11,16 @@ export function ferryFavorite(routeId: HkkfRouteId, directionId: HkkfDirectionId
   return { mode: 'ferry' as const, id: `hkkf:route:${routeId}:${directionId}`, operatorId: 'hkkf' as const, routeId, directionId };
 }
 
-export type FerryFavorite = ReturnType<typeof ferryFavorite>;
+export type HkkfFavorite = ReturnType<typeof ferryFavorite>;
+export function tdFavorite(service: NonNullable<ReturnType<typeof tdService>>, directionId: string) {
+  return { mode: 'ferry' as const, id: `${service.operator}:route:${service.id}:${directionId}`, operatorId: service.operator, routeId: service.id, directionId };
+}
+export type FerryFavorite = HkkfFavorite | ReturnType<typeof tdFavorite>;
+function resolveFavorite(operator: string, route: number, direction: string): FerryFavorite | undefined {
+  if (operator === 'hkkf') return isHkkfRouteId(route) && isHkkfDirection(direction) ? ferryFavorite(route,direction) : undefined;
+  const service = tdService(operator, String(route), direction);
+  return service && tdFavorite(service,direction);
+}
 type State = { items: FerryFavorite[]; status: 'loading' | 'ready' | 'error' };
 const hidden: State = { items: [], status: 'ready' };
 let snapshot: State = { items: [], status: 'loading' };
@@ -28,13 +38,12 @@ function publish(next: State) {
 }
 
 async function readFavorites(db: SQLiteDatabase) {
-  const rows = await db.getAllAsync<{ id: string; route_id: number; direction_id: string }>(
-    'SELECT id, route_id, direction_id FROM ferry_favorites ORDER BY created_at DESC, id',
+  const rows = await db.getAllAsync<{ id: string; operator_id: string; route_id: number; direction_id: string }>(
+    'SELECT id, operator_id, route_id, direction_id FROM ferry_favorites ORDER BY created_at DESC, id',
   );
-  return rows.flatMap(({ id, route_id, direction_id }) => {
-    if (!isHkkfRouteId(route_id) || !isHkkfDirection(direction_id)) return [];
-    const favorite = ferryFavorite(route_id, direction_id);
-    return favorite.id === id ? [favorite] : [];
+  return rows.flatMap(({ id, operator_id, route_id, direction_id }) => {
+    const favorite = resolveFavorite(operator_id, route_id, direction_id);
+    return favorite?.id === id ? [favorite] : [];
   });
 }
 
@@ -58,8 +67,7 @@ export function useFerryFavorites() {
 
 export function setFerryFavorite(favorite: FerryFavorite, saved: boolean, pinToHome = false) {
   return queueTransportFavoriteWrite(async () => {
-    if (!hkkfPreviewEnabled || favorite.mode !== 'ferry' || favorite.operatorId !== 'hkkf' || !isHkkfRouteId(favorite.routeId)
-        || !isHkkfDirection(favorite.directionId) || ferryFavorite(favorite.routeId, favorite.directionId).id !== favorite.id) return 'failed';
+    if (!hkkfPreviewEnabled || favorite.mode !== 'ferry' || resolveFavorite(favorite.operatorId, favorite.routeId, favorite.directionId)?.id !== favorite.id) return 'failed';
     try {
       const db = await getDatabase();
       let home: Awaited<ReturnType<typeof pinSavedHomeService>> | undefined;

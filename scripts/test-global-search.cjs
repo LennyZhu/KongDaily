@@ -152,7 +152,7 @@ async function verify() {
   seedIds.sort();
   assert.deepEqual(busStops.index.map(({ result }) => [result.source, result.stopId, result.name.zh, result.name.en]).sort(), seedIds);
   assert.equal(new Set(busStops.index.map(({ result }) => result.key)).size, 10411);
-  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 17);
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 18);
 
   const stops = (input) => searchBusStops(prepareGlobalSearchQuery(input), busStops);
   const ferry = stops('CENTRAL (MACAO FERRY)').results[0];

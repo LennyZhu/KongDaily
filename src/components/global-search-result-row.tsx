@@ -7,6 +7,7 @@ import { AppText, Icon, type IconName } from '@/components/ui';
 import { facilityText } from '@/facilities';
 import type { GlobalSearchKind, GlobalSearchResult } from '@/global-search';
 import { gmbText } from '@/gmb-search';
+import { tdOperators } from '@/td-ferries';
 import { hkkfSource } from '@/hkkf-data';
 import { useLanguage } from '@/language';
 import { findMtrLine, mtrName } from '@/mtr-static';
@@ -37,7 +38,7 @@ function resultCopy(result: GlobalSearchResult, { copy, locale }: ReturnType<typ
     }
     case 'ferry_route':
       return { title: result.service.name[locale].replace(/\s*<=>\s*/g, ' ↔ '),
-        detail: [copy.transport.modes.ferry, hkkfSource.owner[locale]],
+        detail: [copy.transport.modes.ferry, result.service.operatorId === 'hkkf' ? hkkfSource.owner[locale] : tdOperators[result.service.operatorId][locale]],
         note: result.service.directions.find(({ directionId }) => directionId === 'outbound')?.name[locale] };
     case 'gmb_route': {
       const { service } = result;

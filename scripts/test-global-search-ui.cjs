@@ -763,7 +763,7 @@ async function verify() {
     input(screen).onChangeText(query);
     screen = await complete();
     assert.deepEqual(resultItems(screen).filter(({ kind }) => kind === 'ferry_route').map(({ key }) => key),
-      ['ferry_route:hkkf:route:3', 'ferry_route:hkkf:route:4']);
+      ['ferry_route:hkkf:route:3', 'ferry_route:hkkf:route:4','ferry_route:sunFerry:route:7015']);
     const row = list(screen).data.find(({ result }) => result?.key === 'ferry_route:hkkf:route:4');
     const scrolls = [];
     find(screen, 'FlatList').props.ref.current = { scrollToOffset: ({ offset }) => scrolls.push(offset) };
