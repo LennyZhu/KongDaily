@@ -26,7 +26,7 @@ import { colors, floatingTab, homeLayout, radius, space, touchTarget } from '@/t
 import { restaurantSource } from '@/restaurants';
 import { useRestaurantCatalogue, useRestaurantList, useRestaurantMap } from '@/restaurant-hooks';
 
-type SearchCenter = (NearbySearchResult & { point: Coordinates }) | { kind: 'default' | 'device' | 'map'; point: Coordinates; approximate?: boolean };
+type SearchCenter = (NearbySearchResult & { point: Coordinates }) | { kind: 'default' | 'device' | 'map' | 'point'; point: Coordinates; approximate?: boolean };
 type NearbyParams = {
   category?: string;
   view?: string;
@@ -88,7 +88,10 @@ export default function NearbyScreen() {
     : committedSearchCenter.kind === 'place' ? facilityText(committedSearchCenter.place.name, locale)
     : committedSearchCenter.kind === 'facility' ? facilityText(committedSearchCenter.facility.name, locale)
     : committedSearchCenter.kind === 'device' ? (committedSearchCenter.approximate ? copy.location.approximate : copy.nearbyBus.currentLocation)
+    : committedSearchCenter.kind === 'point' ? labels.selectedPoint
     : committedSearchCenter.kind === 'map' ? labels.mapCenter : copy.nearbyBus.landmarks.central;
+  const showCenterName = centerConfirmed && committedSearchCenter.kind !== 'point';
+  const searchName = ['landmark', 'place', 'facility'].includes(committedSearchCenter.kind) ? centerName : '';
   const placePin = committedSearchCenter.kind === 'landmark' || committedSearchCenter.kind === 'place'
     ? { point, name: centerName } : undefined;
   const items = useMemo(() => {
@@ -140,7 +143,11 @@ export default function NearbyScreen() {
     const previous = centerRef.current;
     centerRef.current = center;
     if (previous.kind === center.kind && previous.point.latitude === center.point.latitude
-        && previous.point.longitude === center.point.longitude && ('approximate' in previous ? previous.approximate : undefined) === ('approximate' in center ? center.approximate : undefined)) return;
+        && previous.point.longitude === center.point.longitude && ('approximate' in previous ? previous.approximate : undefined) === ('approximate' in center ? center.approximate : undefined)) {
+      // Different search results can share coordinates.
+      if (center.kind === 'facility' || center.kind === 'place' || center.kind === 'landmark') setCommittedSearchCenter(center);
+      return;
+    }
     setCommittedSearchCenter(center);
     listOffsets.current = {};
     setListRevision((revision) => revision + 1);
@@ -262,9 +269,21 @@ export default function NearbyScreen() {
     setLocationIssue(undefined);
   }
 
-  function closeSearch() {
+  function clearSearch() {
+    const center = centerRef.current;
+    if (center.kind !== 'landmark' && center.kind !== 'place' && center.kind !== 'facility') return;
+    // Keep the previous reference point until a valid device fix arrives.
+    const retained: SearchCenter = { kind: 'point', point: center.point };
+    centerRef.current = retained;
+    setCommittedSearchCenter(retained);
+    setSelection(undefined);
+    void requestLocation(true);
+  }
+
+  function closeSearch(cleared = false) {
     cancelLocation();
     setPicking(false);
+    if (cleared) return clearSearch();
     if (centerRef.current.kind === 'default' || (centerRef.current.kind === 'device' && !currentAuthorized)) void requestLocation(false);
   }
 
@@ -324,16 +343,23 @@ export default function NearbyScreen() {
         contentContainerStyle={styles.header} keyboardShouldPersistTaps="handled">
         <NearbyHeading />
 
-        <Pressable accessibilityRole="button" accessibilityHint={centerConfirmed ? labels.searchPlaces : undefined}
-          onPress={() => {
-            editSearch();
-            setPicking(true);
-          }} style={({ pressed }) => [styles.searchEntry, pressed && styles.pressed]}>
-          <Icon name="magnifyingglass" size={20} />
-          <AppText variant="detail" tone={centerConfirmed ? 'text' : 'muted'} style={styles.shrink}>
-            {centerConfirmed ? centerName : locating ? copy.location.searching : labels.searchPlaces}
-          </AppText>
-        </Pressable>
+        <View style={styles.searchEntry}>
+          <Pressable accessibilityRole="button" accessibilityHint={centerConfirmed ? labels.searchPlaces : undefined}
+            onPress={() => {
+              editSearch();
+              setPicking(true);
+            }} style={({ pressed }) => [styles.searchOpen, pressed && styles.pressed]}>
+            <Icon name="magnifyingglass" size={20} />
+            <AppText variant="detail" tone={showCenterName ? 'text' : 'muted'} style={styles.shrink}>
+              {showCenterName ? centerName
+                : locating ? copy.location.searching : labels.searchPlaces}
+            </AppText>
+          </Pressable>
+          {!!searchName && <Pressable accessibilityRole="button" accessibilityLabel={labels.placeSearch.clear}
+            onPress={clearSearch} style={({ pressed }) => [styles.searchClear, pressed && styles.pressed]}>
+            <Icon name="xmark.circle.fill" size={18} color={colors.muted} />
+          </Pressable>}
+        </View>
 
         {locationIssue && centerConfirmed && !picking && (
           <View style={styles.locationIssue}>
@@ -363,6 +389,7 @@ export default function NearbyScreen() {
             );
           })}
         </ScrollView>
+        {category === 'supermarkets' && <AppText variant="caption" tone="muted" style={styles.directoryNote}>{labels.supermarketNotice}</AppText>}
         {category === 'restaurants' && <AppText variant="caption" tone="muted" style={styles.directoryNote}>{labels.restaurantNotice}</AppText>}
       </ScrollView>
 
@@ -435,7 +462,7 @@ export default function NearbyScreen() {
         )}
       </View>
 
-      {picking && <NearbySearchSheet category={category} onChoose={chooseResult} onClose={closeSearch} onEdit={editSearch}
+      {picking && <NearbySearchSheet category={category} origin={category === 'supermarkets' && centerConfirmed ? point : undefined} initialValue={searchName} onChoose={chooseResult} onClose={closeSearch} onEdit={editSearch}
         onLocate={() => void requestLocation(true, true)} locating={locating} locationIssue={locationIssue} />}
     </SafeAreaView>
   );
@@ -528,7 +555,7 @@ function FacilitySourceInfo() {
       return lines.join('\n');
     });
     const details = [
-      ...datasets, `${labels.source('FEHD / CSDI Portal')}\n${labels.snapshotDate(restaurantSource.snapshotDate)}\n${labels.restaurantNotice}`,
+      ...datasets, labels.supermarketNotice, `${labels.source('FEHD / CSDI Portal')}\n${labels.snapshotDate(restaurantSource.snapshotDate)}\n${labels.restaurantNotice}`,
       labels.inclusivePetParkRules, labels.sourceNote, labels.navigation.coordinateNote,
       labels.navigation.parkCoordinateNote, labels.navigation.petGardenCoordinateNote, labels.csdiCredit,
       labels.placeSearch.credit,
@@ -539,6 +566,7 @@ function FacilitySourceInfo() {
       });
     }
     Alert.alert(labels.sourceInformation, details.join('\n\n'), [
+      { text: 'OpenStreetMap · ODbL', onPress: () => openSource('https://www.openstreetmap.org/copyright') },
       { text: labels.openOfficialSource(labels.categories.restaurants), onPress: () => openSource(restaurantSource.datasetUrl) },
       ...nearbyFacilitySources.map(({ source, sourceUrl }) => ({
         text: source === 'lcsd-pet-gardens' ? labels.openPetGardenSource
@@ -572,7 +600,7 @@ function FacilityListRow({ item: { facility, distance }, expanded, onPress }: {
   const isPetGarden = facility.category === 'pets';
   const restaurant = facility.category === 'restaurants';
   const distanceLabel = facility.coordinate ? facilityDistance(distance, copy.nearbyBus) : undefined;
-  const source = restaurant ? undefined : facility.source === 'fehd' ? labels.fehdShort
+  const source = restaurant || facility.category === 'supermarkets' ? undefined : facility.source === 'fehd' ? labels.fehdShort
     : isAfcd || isPark || isPetGarden ? undefined : facility.sourceName ? facilityText(facility.sourceName, locale) : facility.source;
   const usesFallback = [facility.name, facility.area ?? facility.district, facility.address]
     .some((field) => facilityTextUsesFallback(field, locale));
@@ -635,9 +663,11 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   searchEntry: {
     minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', marginHorizontal: homeLayout.gutter,
-    paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.sm,
     borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border,
   },
+  searchOpen: { flex: 1, minWidth: 0, minHeight: touchTarget, flexDirection: 'row', alignItems: 'center',
+    paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.sm },
+  searchClear: { width: touchTarget, minHeight: touchTarget, alignItems: 'center', justifyContent: 'center' },
   locationIssue: {
     marginHorizontal: homeLayout.gutter, padding: space.sm, borderRadius: radius.control,
     backgroundColor: colors.tint, flexDirection: 'row', alignItems: 'flex-start', gap: space.sm,

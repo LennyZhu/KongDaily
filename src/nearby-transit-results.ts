@@ -137,7 +137,7 @@ export function watchNearbyResults(query: NearbyQuery, trace: NearbyLocationTrac
   if (tramFeatureEnabled && includes('tram')) adapters.push(['tram', () => nearbyTramRows(point, radius, view), () => tramSource.files['STOP_TRAM.xml'].sha256]);
   if (hkkfPreviewEnabled && includes('ferry')) {
     adapters.push(['ferry', () => require('@/hkkf-nearby-preview').nearbyHkkfRows(point, radius, view),
-      () => require('../assets/data/hkkf-preview.json').capturedOn]);
+      () => require('../assets/data/hkkf-preview.json').capturedOn + ':' + require('@/td-ferries').tdFerryDate]);
   }
   let remaining = adapters.length;
   const old = snapshots.get(key);

@@ -29,10 +29,10 @@ export function useRouteSequences(choices: RouteSequenceChoice[]) {
       if (active) setSequences((current) => ({ ...current, [key]: value }));
     }
 
-    for (const { identity } of choices) {
+    for (const { identity, catalogueRoute } of choices) {
       const key = routeStopKey(identity);
       void (async () => {
-        const cached = await readRouteStops(identity);
+        const cached = await readRouteStops(identity, catalogueRoute);
         if (!active) return;
         const fresh = cached && isStopDataFresh(cached.fetchedAt, routeStopMaxAge);
         if (fresh) {
@@ -89,7 +89,7 @@ export function useRouteStopNames(source: StopNameSource | undefined, ids: strin
         return next;
       });
 
-      const pending = ids.filter((id) => !cached[id] || !isStopDataFresh(cached[id].fetchedAt, stopNameMaxAge));
+      const pending = ids.filter((id) => !cached[id] || (!cached[id].bundled && !isStopDataFresh(cached[id].fetchedAt, stopNameMaxAge)));
       let nextIndex = 0;
       async function resolveNames() {
         while (active && nextIndex < pending.length) {

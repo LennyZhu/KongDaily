@@ -93,7 +93,7 @@ export default function SearchScreen() {
   const groups = result?.queryStatus === 'ready'
     ? result.groups.filter(({ kind }) => kind === 'transport_route' || canSearchNames) : [];
   const rows = resultRows(groups, category);
-  const pendingSources = ferry.state?.status === 'loading' || gmb.state?.status === 'loading' || groups.some((group) => group.status === 'loading' || group.status === 'not_loaded'
+  const pendingSources = ferry.state?.status === 'loading' || (ferry.state?.status === 'ready' && ferry.state.pending) || gmb.state?.status === 'loading' || groups.some((group) => group.status === 'loading' || group.status === 'not_loaded'
     || ((group.kind === 'transport_route' || group.kind === 'transport_stop')
       && (group.bus?.status === 'loading' || group.bus?.status === 'not_loaded'))
     || (group.kind === 'transport_route' && group.bus?.status === 'partial' && catalogueLoading));

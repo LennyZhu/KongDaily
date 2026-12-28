@@ -1,3 +1,4 @@
+import { jointOperatorKey } from '@/bus-service-mapping';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { busSearchRouteLabels } from '@/bus-route-groups';
@@ -6,6 +7,7 @@ import { AppText, Icon, type IconName } from '@/components/ui';
 import { facilityText } from '@/facilities';
 import type { GlobalSearchKind, GlobalSearchResult } from '@/global-search';
 import { gmbText } from '@/gmb-search';
+import { tdOperators } from '@/td-ferries';
 import { hkkfSource } from '@/hkkf-data';
 import { useLanguage } from '@/language';
 import { findMtrLine, mtrName } from '@/mtr-static';
@@ -20,14 +22,14 @@ export const searchGroupIcons: Record<GlobalSearchKind, IconName> = {
 };
 
 const placeIcons = { hiking: 'mountain.2', waterfront: 'water.waves', parks: 'tree', pets: 'pawprint' } as const;
-const facilityIcons = { toilets: 'figure.dress.line.vertical.figure', parks: 'tree', pets: 'pawprint', restaurants: 'fork.knife' } as const;
+const facilityIcons = { toilets: 'figure.dress.line.vertical.figure', parks: 'tree', pets: 'pawprint', restaurants: 'fork.knife', supermarkets: 'cart' } as const;
 
 function resultCopy(result: GlobalSearchResult, { copy, locale }: ReturnType<typeof useLanguage>) {
   switch (result.kind) {
     case 'bus_route': {
       const { route, group } = result;
       const { heading, terminal, matchedOrigin } = busSearchRouteLabels(route, group, locale, copy.bus.searchTowards);
-      const operator = group.joint ? copy.bus.jointOperation : copy.bus.sources[route.source];
+      const operator = group.joint ? copy.bus[jointOperatorKey(route.number)] : copy.bus.sources[route.source];
       return {
         title: route.number, detail: [copy.transport.modes.bus, operator, heading],
         note: [terminal, matchedOrigin && `${copy.bus.origin} · ${matchedOrigin}`,
@@ -36,7 +38,7 @@ function resultCopy(result: GlobalSearchResult, { copy, locale }: ReturnType<typ
     }
     case 'ferry_route':
       return { title: result.service.name[locale].replace(/\s*<=>\s*/g, ' ↔ '),
-        detail: [copy.transport.modes.ferry, hkkfSource.owner[locale]],
+        detail: [copy.transport.modes.ferry, result.service.operatorId === 'hkkf' ? hkkfSource.owner[locale] : tdOperators[result.service.operatorId][locale]],
         note: result.service.directions.find(({ directionId }) => directionId === 'outbound')?.name[locale] };
     case 'gmb_route': {
       const { service } = result;

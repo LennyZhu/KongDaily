@@ -86,7 +86,7 @@ test('FB-12 timetable/map actions and actual bilingual sheet fit narrow screens 
   const scenarios=[];
   for(const locale of ['zh-HK','en'])for(const number of ['258P','B15']) {
     const h=harness(locale);t.after(h.close);
-    await h.advance(Date.parse('2026-12-08T12:00:00+08:00')-Date.now());
+    await h.advance(Date.parse('2026-12-22T12:00:00+08:00')-Date.now());
     if(number==='B15') {
       const raw=require('../assets/data/bus-service-mapping.json').citybus.find(r=>r.number==='B15');
       h.routes.push(...h.load('bus-routes').parseBusCatalogue('citybus',{data:[{co:'CTB',route:'B15',orig_tc:raw.catalogue[0],orig_en:raw.catalogue[1],dest_tc:raw.catalogue[2],dest_en:raw.catalogue[3]}]}));

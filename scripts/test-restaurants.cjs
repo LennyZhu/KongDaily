@@ -52,12 +52,12 @@ async function v16(t, failAt) {
   h.db.exec('COMMIT');seed(h.db);return h;
 }
 
-test('FB-14 actual v16 upgrades atomically to v17, preserving every old value, history and all four pins; restart is idempotent',async t=>{
+test('FB-14 actual v16 upgrades atomically through v17 to v19, preserving every old value, history and all four pins; restart is idempotent',async t=>{
   const h=await v16(t),before=tables(h.db);
   assert.equal(h.db.prepare('PRAGMA user_version').get().user_version,16);
   assert.throws(()=>h.db.exec("INSERT INTO facility_favorites VALUES('fehd-restaurants','1234567890','餐廳','Restaurant','restaurants',1,1)"),/CHECK/);
   await h.load('database').getDatabase();
-  assert.equal(h.db.prepare('PRAGMA user_version').get().user_version,17);
+  assert.equal(h.db.prepare('PRAGMA user_version').get().user_version,19);
   assert.deepEqual(tables(h.db),before);
   assert.deepEqual(h.db.prepare('PRAGMA foreign_key_check').all(),[]);
   assert.equal(h.db.prepare('PRAGMA foreign_keys').get().foreign_keys,1);
@@ -75,12 +75,12 @@ for(const failAt of ['FROM facility_favorites;','DROP TABLE facility_favorites;'
   assert.equal(raw.prepare('PRAGMA user_version').get().user_version,16);
   assert.deepEqual(tables(raw),before);assert.deepEqual(clean(raw.prepare('SELECT type,name,sql FROM sqlite_master ORDER BY name').all()),schema);
   assert.deepEqual(raw.prepare('PRAGMA foreign_key_check').all(),[]);
-  const retry=harness({file:h.file});t.after(retry.close);await retry.load('database').getDatabase();assert.equal(retry.db.prepare('PRAGMA user_version').get().user_version,17);
+  const retry=harness({file:h.file});t.after(retry.close);await retry.load('database').getDatabase();assert.equal(retry.db.prepare('PRAGMA user_version').get().user_version,19);
 });
 
-test('FB-14 fresh v17 installation retains old source identities and enforces facility constraints',async t=>{
+test('FB-14 fresh v19 installation retains old source identities and enforces facility constraints',async t=>{
   const h=harness();t.after(h.close);await h.load('database').getDatabase();
-  assert.equal(h.db.prepare('PRAGMA user_version').get().user_version,17);
+  assert.equal(h.db.prepare('PRAGMA user_version').get().user_version,19);
   assert.equal(h.db.prepare('PRAGMA integrity_check').get().integrity_check,'ok');
   assert.throws(()=>h.db.exec("INSERT INTO facility_favorites VALUES('','id','餐廳',NULL,'restaurants',1,1)"),/CHECK/);
   assert.throws(()=>h.db.exec("INSERT INTO home_transport_pins(position,mode,bus_id) VALUES(1,'bus','missing')"),/Missing/);
@@ -475,7 +475,7 @@ for(const locale of ['zh-HK','en']) test(`FB-14-FIX1 categories, shortcuts, deta
   const h=environment(t,{locale});h.mount();await h.settle();h.fix(0);await h.settle();
   const labels=h.labels().nearby, tab=key=>h.nodes().find(n=>n.type==='Pressable'&&n.props.accessibilityRole==='tab'&&text(n)===labels.categories[key]);
   assert.deepEqual(h.nodes().filter(n=>n.type==='Pressable'&&n.props.accessibilityRole==='tab'&&Object.values(labels.categories).includes(text(n))).map(text),
-    ['toilets','pets','parks','restaurants'].map(key=>labels.categories[key]));
+    ['toilets','pets','parks','restaurants','supermarkets'].map(key=>labels.categories[key]));
   assert.equal(tab('toilets').props.accessibilityState.selected,true);
   assert.equal(h.nodes().some(n=>n.type==='Pressable'&&text(n)===labels.categories.all),false);
   assert(h.map().items.every(r=>r.facility.category==='toilets'));
@@ -507,4 +507,53 @@ test('FB-14 restaurant text lookup stays offline; only an explicit place lookup 
   t.mock.timers.tick(1000);await h.settle();assert.equal(requests.length,0);assert.equal(h.requests.length,0);
   h.press(h.labels().nearby.placeSearch.searchOnlinePlaces);t.mock.timers.tick(1000);await h.settle();
   assert.equal(requests.length,1);assert.equal(h.requests.length,0);
+});
+
+test('Hung Fuk shop 1 uses the reviewed point for viewport, distance, saved identity, search and navigation',async t=>{
+  const h=restaurantApp(t),repo=h.load('restaurants'),licence='2294805589';
+  const point={latitude:22.436036,longitude:113.997484};
+  const previous={latitude:22.434968,longitude:113.995565};
+  const view=center=>repo.readRestaurantViewport({...center,latitudeDelta:0.0008,longitudeDelta:0.0008},point);
+  const found=(await repo.searchRestaurants('洪福商場')).facilities;
+  const restaurant=found.find(f=>f.officialId===licence);
+  assert.deepEqual(restaurant.coordinate,point);
+  assert.match(restaurant.sourceName.en,/EPD/);
+  assert.match(restaurant.sourceName['zh-HK'],/環保署/);
+  assert(found.some(f=>f.officialId!==licence && !f.sourceName.en.includes('EPD')));
+  assert.deepEqual((await repo.readRestaurantList(point)).items[0].facility.coordinate,point);
+  assert.equal((await view(point)).items.find(r=>r.facility.officialId===licence).distance,0);
+  assert(!(await view(previous)).items.some(r=>r.facility.officialId===licence));
+  const saved=h.load('facility-identity').resolveStableFacilityIdentity({source:metadata.source,stableFacilityId:licence});
+  assert.deepEqual(saved.facility.coordinate,point);
+  const urls=[];
+  const nav=sources({'react-native':{ActionSheetIOS:{showActionSheetWithOptions:(_,done)=>done(urls.length)},
+    Linking:{openURL:async url=>urls.push(decodeURIComponent(url))},Alert:{alert:assert.fail}}})('facility-navigation');
+  for(const locale of ['zh-HK','en'])await nav.showFacilityDirections(saved.facility,locale,h.load('i18n').messages[locale].nearby.navigation);
+  assert.equal(urls.length,2);
+  for(const url of urls)assert(url.includes('22.436036,113.997484'));
+});
+
+test('reviewed ALS premises keep each licence visible at its indexed point',async t=>{
+  const repo=restaurantApp(t).load('restaurants');
+  await repo.ensureRestaurants();
+  const reviewed=Object.entries(metadata.coordinateReviews).filter(([,r])=>r.geoAddress);
+  const additional=require('./restaurant-point-reviews.json');
+  assert.equal(reviewed.length,22+additional.length);
+  for(const entry of additional){
+    const facility=repo.findRestaurant(entry.licence);
+    assert.equal(facility.address['zh-HK'],entry.address);
+    assert.equal(facility.coordinateReview.geoAddress,entry.geoAddress);
+    assert.deepEqual(facility.coordinate,{latitude:entry.point[0],longitude:entry.point[1]});
+  }
+  // Same mall name, distinct phases. Never assign phase I to the phase II cluster.
+  assert.deepEqual(repo.findRestaurant('2262800819').coordinate,{latitude:22.31879,longitude:114.15761});
+  assert.deepEqual(repo.findRestaurant('3162806620').coordinate,{latitude:22.31646,longitude:114.16276});
+  for(const [licence,review] of reviewed){
+    const facility=repo.findRestaurant(licence),point=facility.coordinate;
+    assert.equal(facility.coordinateReview.geoAddress,review.geoAddress);
+    assert.match(facility.sourceName.en,/building/);
+    assert.match(facility.sourceName['zh-HK'],/樓宇/);
+    const view=await repo.readRestaurantViewport({...point,latitudeDelta:0.0008,longitudeDelta:0.0008},point);
+    assert.equal(view.items.find(r=>r.facility.officialId===licence)?.distance,0);
+  }
 });

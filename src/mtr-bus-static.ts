@@ -17,3 +17,10 @@ export function mtrBusPattern(identity: RouteStopIdentity) {
 }
 
 export function mtrBusStop(id: string) { return byStop.get(id); }
+
+// A provider can close a sequence gap without changing any stop or line.
+// Use the published sequence for boarding and preserve the original SQLite key.
+export function mtrFavoriteSequence(identity: RouteStopIdentity, stopId: string) {
+  const pattern = mtrBusPattern(identity);
+  return pattern && data.favoriteSequences.find(row => row.pattern === pattern.id && row.stopId === stopId);
+}

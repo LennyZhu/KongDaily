@@ -14,6 +14,7 @@ import { facilityText, facilityType } from '@/facilities';
 import { loadFerryFavorites, setFerryFavorite, useFerryFavorites } from '@/ferry-favorites';
 import { hkkfDirection, hkkfPierDisplayName, hkkfRouteName } from '@/hkkf-data';
 import { hkkfPreviewEnabled } from '@/hkkf-preview';
+import { tdService, pathText, tdOperators } from '@/td-ferries';
 import { gmbRouteHref, hkkfRouteHref, tramStopHref } from '@/global-search-navigation';
 import { loadGmbFavorites, setGmbFavorite, useGmbFavorites } from '@/gmb-favorites';
 import { changeHomePin, homePinKey, homeTransportLimit, isVisibleHomePin, loadHomePins, useHomePins, type HomePin } from '@/home-transport-pins';
@@ -228,10 +229,12 @@ function SavedFerries() {
       const { operatorId, routeId, directionId } = favorite;
       const href = hkkfRouteHref(operatorId, String(routeId), directionId);
       if (!href) return null;
-      const direction = hkkfDirection(routeId, directionId);
-      const name = hkkfRouteName(routeId)[locale];
-      const from = hkkfPierDisplayName(direction.originPierId)?.[locale];
-      const to = hkkfPierDisplayName(direction.destinationPierId)?.[locale];
+      const service = tdService(operatorId,String(routeId),directionId);
+      const pattern = service?.patterns.find(p => p.id === directionId);
+      const direction = operatorId === 'hkkf' ? hkkfDirection(routeId,directionId) : undefined;
+      const name = operatorId === 'hkkf' ? hkkfRouteName(routeId)[locale] : service?.name[locale];
+      const from = direction && hkkfPierDisplayName(direction.originPierId)?.[locale];
+      const to = direction && hkkfPierDisplayName(direction.destinationPierId)?.[locale];
       return <View key={favorite.id} style={savedBusStyles.card}>
         <View style={styles.transportLine}>
           <Pressable accessibilityRole="button" style={({ pressed }) => [styles.facilityRow, pressed && styles.pressed]}
@@ -240,7 +243,10 @@ function SavedFerries() {
             <View style={styles.facilityCopy}>
               <AppText variant="homeCardTitle">{name}</AppText>
               {!!to && <AppText variant="detail">{copy.ferry.directionTo(to)}</AppText>}
-              <AppText variant="caption" tone="muted">{copy.ferry.from} · {from}</AppText>
+              {service && pattern ? <>
+                <AppText variant="detail">{pathText(pattern,locale)}</AppText>
+                <AppText variant="caption" tone="muted">{tdOperators[service.operator][locale]}</AppText>
+              </> : <AppText variant="caption" tone="muted">{copy.ferry.from} · {from}</AppText>}
               <HomePinPosition pin={favorite} />
             </View>
           </Pressable>

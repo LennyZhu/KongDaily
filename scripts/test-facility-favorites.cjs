@@ -151,7 +151,7 @@ function elements(node) {
     return node.flatMap(elements);
   }
   if (node.type?.name === 'HomeTramArrivals') return [node, ...elements(node.type(node.props))];
-  if (['HomeTransitCard', 'HomeTransitRow'].includes(node.type?.name)) return elements(node.type(node.props));
+  if (['HomeTransitCard', 'HomeTransitRow', 'HomeHkkf'].includes(node.type?.name)) return elements(node.type(node.props));
   return [node, ...elements(node.props?.children)];
 }
 
@@ -274,7 +274,7 @@ async function test() {
   const fresh = join(scratch, 'fresh.db');
   const freshApp = loadApp(fresh);
   const freshDb = await freshApp.load('database').getDatabase();
-  assert.equal((await freshDb.getFirstAsync('PRAGMA user_version')).user_version, 17);
+  assert.equal((await freshDb.getFirstAsync('PRAGMA user_version')).user_version, 19);
   assert.equal(await freshApp.load('database').readLanguage(), 'system');
   freshApp.close();
 
@@ -304,7 +304,7 @@ async function test() {
   assert.equal(rolledBack.prepare("SELECT 1 FROM sqlite_schema WHERE name='facility_favorites'").get(), undefined);
   rolledBack.close();
   assert.deepEqual(inspectV7Data(file), before);
-  assert.equal((await (await db.getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 17);
+  assert.equal((await (await db.getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 19);
   assert.equal(await db.readLanguage(), 'en');
   assertV7DataPreserved(file, before);
 
@@ -324,9 +324,9 @@ async function test() {
     counts.set(source, (counts.get(source) ?? 0) + 1);
     if (source.startsWith('lcsd-')) assert.equal(stableFacilityId, facility.officialId);
   }
-  assert.equal(stableKeys.size, 1256);
+  assert.equal(stableKeys.size, 1256 + 417);
   assert.deepEqual(Object.fromEntries(counts), {
-    fehd: 960, afcd: 167, 'lcsd-parks': 48, 'lcsd-pet-gardens': 36, 'lcsd-inclusive-pet-parks': 45,
+    'osm-supermarkets': 417, fehd: 960, afcd: 167, 'lcsd-parks': 48, 'lcsd-pet-gardens': 36, 'lcsd-inclusive-pet-parks': 45,
   });
 
   const catalogEntry = nearbyFacilities.find((f) => f.source === 'fehd' && f.officialId === old.officialId);
@@ -709,7 +709,7 @@ async function testSavedFacilityIntegration() {
     '@/components/saved-bus-ui': { FavoriteAction: 'FavoriteAction', FavoriteBusRow: 'FavoriteBusRow', savedBusStyles: { card: {} } },
     '@/components/nearby-facilities-map': {
       NearbyFacilitiesMap: 'NearbyFacilitiesMap',
-      facilityVisuals: { toilets: { icon: 'toilet' }, pets: { icon: 'pawprint' }, parks: { icon: 'tree' }, restaurants: { icon: 'fork.knife' } },
+      facilityVisuals: { toilets: { icon: 'toilet' }, pets: { icon: 'pawprint' }, parks: { icon: 'tree' }, restaurants: { icon: 'fork.knife' }, supermarkets: { icon: 'cart' } },
     },
     '@/components/nearby-search-sheet': { NearbySearchSheet: 'NearbySearchSheet' },
     '@/nearby-bus-location': {
@@ -819,7 +819,7 @@ async function testSavedFacilityIntegration() {
         [language === 'zh-HK' ? '附近生活設施' : 'Nearby Facilities'], 'Only the title remains in the heading');
       assert.ok(headingContent.some(({ type }) => typeof type === 'function' && type.name === 'FacilitySourceInfo'));
       assert.deepEqual(filters(tree).map(({ props }) => elements(props.children).find(({ type }) => type === 'AppText').props.children),
-        language === 'zh-HK' ? ['公廁', '寵物公園', '公園', '餐廳'] : ['Toilets', 'Pet gardens', 'Parks', 'Restaurants']);
+        language === 'zh-HK' ? ['公廁', '寵物公園', '公園', '餐廳', '超級市場'] : ['Toilets', 'Pet gardens', 'Parks', 'Restaurants', 'Supermarkets']);
 
       for (const category of ['toilets', 'pets', 'parks']) {
         tapLabel(tree, copy().nearby.categories[category]);
@@ -1254,7 +1254,7 @@ async function testRailwayFavorites() {
   const hasText = (tree, value) => tree.some(({ props }) => props?.children === value || props?.title === value);
   try {
     const db = await app.load('database').getDatabase();
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 17);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 19);
     assert.deepEqual(await db.getAllAsync('SELECT * FROM facility_favorites'), originalFacilities);
     const oldBus = await app.load('bus-favorites').readBusFavorites();
     assert.equal(oldBus[0].id, 'legacy-bus');
@@ -1935,7 +1935,7 @@ async function testHomePinMigration() {
     const store = migrated.load('home-transport-pins');
     assert.deepEqual(await store.readHomePins(), order);
     const db = new DatabaseSync(file);
-    assert.equal(version(db), 17);
+    assert.equal(version(db), 19);
     assert.deepEqual(['bus_favorites', 'railway_favorites'].map((table) => legacyColumns(db.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all())), before);
     db.close();
     if (count === 1) {
@@ -2019,7 +2019,7 @@ async function testMinibusV11Migration() {
       assert.deepEqual(await store.readHomePins(), valid);
       const database = await app.load('database').getDatabase();
       const check = new DatabaseSync(file);
-      assert.equal(version(check), 17);
+      assert.equal(version(check), 19);
       assert.deepEqual(readOriginal(check), original);
       check.close();
       assert.deepEqual((await database.getAllAsync('SELECT position FROM home_transport_pins ORDER BY position')).map(({ position }) => position), [1, 2]);
@@ -2161,7 +2161,7 @@ async function testPublishedV8Upgrade() {
       assert.equal((await app.load('bus-favorites').readBusFavorites()).length, 3);
       assert.deepEqual(await app.load('gmb-favorites').listGmbFavorites(), []);
       const after = new DatabaseSync(file);
-      assert.equal(version(after), 17);
+      assert.equal(version(after), 19);
       assert.deepEqual(select(after), before);
       assert.equal(after.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
       after.close();
@@ -2207,7 +2207,7 @@ async function testV12FourPins() {
   const upgraded = loadApp(file);
   const database = await upgraded.load('database').getDatabase();
   const check = new DatabaseSync(file);
-  assert.equal(version(check), 17);
+  assert.equal(version(check), 19);
   assert.deepEqual(contents(check), before);
   check.close();
   const store = upgraded.load('home-transport-pins');
@@ -2460,7 +2460,7 @@ async function testV13RailDirections() {
     const pins = app.load('home-transport-pins');
     const hooks = app.load('railway-favorite-hooks');
     const legacy = await repo.listRailwayFavorites();
-    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 17);
+    assert.equal((await db.getFirstAsync('PRAGMA user_version')).user_version, 19);
     assert.equal(legacy.length, 4);
     assert.ok(legacy.every((favorite) => !favorite.directionId));
     assert.deepEqual((await db.getAllAsync('SELECT direction_id FROM railway_favorites')).map((row) => row.direction_id), Array(4).fill('legacy'));
@@ -2525,7 +2525,7 @@ async function testV13RailDirections() {
       await reopened.setRailwayFavorite(up, false);
       assert.ok((await reopened.listRailwayFavorites()).some((favorite) => reopened.railwayFavoriteId(favorite) === reopened.railwayFavoriteId(down)));
       assert.ok(!(await restarted.load('home-transport-pins').readHomePins()).some((pin) => pins.homePinKey(pin) === pins.homePinKey(up)));
-      assert.equal((await (await restarted.load('database').getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 17);
+      assert.equal((await (await restarted.load('database').getDatabase()).getFirstAsync('PRAGMA user_version')).user_version, 19);
     } finally { restarted.close(); }
     console.log('PASS: exact v12→v13, atomic rollback, explicit directions, legacy compatibility/conversion/duplicate merge, pin slots/order, single-direction removal and restart');
   } finally { app.close(); }
@@ -2576,7 +2576,7 @@ async function testFerryPreferencesV14() {
   } });
   const db = await app.load('database').getDatabase();
   const upgraded = new DatabaseSync(file);
-  assert.equal(version(upgraded), 17);
+  assert.equal(version(upgraded), 19);
   assert.deepEqual(oldData(upgraded), before);
   upgraded.close();
   const pins = app.load('home-transport-pins');
@@ -2720,7 +2720,7 @@ async function testTramPreferencesV15() {
   } });
   const db = await app.load('database').getDatabase();
   const upgraded = new DatabaseSync(file);
-  assert.equal(version(upgraded), 17);
+  assert.equal(version(upgraded), 19);
   assert.deepEqual(legacy(upgraded), before);
   upgraded.close();
   const pins = app.load('home-transport-pins');

@@ -4,6 +4,7 @@ const { join, posix } = require('node:path');
 const content = require('../content/compliance-policy');
 const { provided, publicationIssues, getPolicyPublication, getPrivacyDocument } = content;
 const { creditsCopy, loadExplorePhotos, renderExploreCredits, sha256 } = require('./explore-credits.cjs');
+const { timetableFiles } = require('./bus-timetables.cjs');
 const releaseInputs = require('./release.json');
 
 const pages = ['home', 'privacy', 'support', 'credits'];
@@ -187,9 +188,24 @@ function renderPage(locale, page, release, publication, photos) {
 `;
 }
 
+function supermarketFile() {
+  const bytes = readFileSync(join(__dirname, '../assets/data/osm-supermarkets.json'));
+  const { timestamp, licence, attribution, records } = JSON.parse(bytes);
+  const path = 'data/osm-supermarkets-' + timestamp.slice(0, 10) + '.json';
+  if (licence !== 'https://opendatacommons.org/licenses/odbl/1-0/' || attribution !== '© OpenStreetMap contributors'
+      || !Array.isArray(records) || !records.length) throw Error('Invalid supermarket directory or attribution');
+  for (const locale of locales) {
+    const faq = content.locales[locale].support.sections.find(section => section.id === 'supermarket-data');
+    if (!faq?.links?.some(link => link.url === new URL('/' + path, releaseInputs.origin).href)) {
+      throw Error('Supermarket download link does not match the bundled snapshot');
+    }
+  }
+  return [path, bytes];
+}
+
 function staticFiles(release, policy, photos) {
   const publication = release ? getPolicyPublication(policy.publication) : null;
-  const files = new Map([['site.css', readFileSync(stylesheetPath)]]);
+  const files = new Map([['site.css', readFileSync(stylesheetPath)], supermarketFile()]);
   for (const locale of locales) {
     for (const page of pages) {
       const path = posix.join(directory(locale, page), 'index.html');
@@ -197,6 +213,7 @@ function staticFiles(release, policy, photos) {
     }
   }
   for (const { route, bytes, hosted } of photos) if (hosted) files.set(route, bytes);
+  if (release) for (const [path, bytes] of timetableFiles()) files.set(path, bytes);
   return files;
 }
 
@@ -320,6 +337,12 @@ async function verifyPublishedWebsite(release, fetchPage = fetch, policy = conte
     throw new Error('Live verification failed for /site.css: expected the approved public stylesheet.');
   }
   verified.push(new URL('/site.css', release.origin).href);
+  for (const [path, bytes] of [...timetableFiles(), supermarketFile()]) {
+    const response = await request('/' + path);
+    if (response.status !== 200 || !/^application\/json\b/i.test(response.headers.get('content-type') ?? '')
+        || !Buffer.from(await response.arrayBuffer()).equals(bytes)) throw Error((path.startsWith('data/') ? 'Supermarket' : 'Timetable') + ' publication mismatch: ' + path);
+    verified.push(new URL('/' + path, release.origin).href);
+  }
   if ((await request(missingRoute)).status !== 404) {
     throw new Error(`Live verification failed for ${missingRoute}: expected HTTP 404 without redirection.`);
   }
@@ -338,6 +361,8 @@ async function main() {
   }
   if (mode === '--check-release') {
     requireReleaseInputs(releaseInputs);
+    timetableFiles();
+    supermarketFile();
     console.log('Pre-deployment release inputs passed.');
   } else if (mode === '--check-live') {
     console.log((await verifyPublishedWebsite(releaseInputs)).join('\n'));

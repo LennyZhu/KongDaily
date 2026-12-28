@@ -61,6 +61,7 @@ native.useWindowDimensions = () => ({ fontScale: 1 });
 native.AppState = { currentState: 'active', addEventListener: () => ({ remove() {} }) };
 const stubs = {
   react, 'react-native': native, 'expo-sqlite': {}, 'expo-location': {},
+  'expo-sqlite/kv-store': { SQLiteStorage: class { async getItem() { return null; } async setItem() {} } },
   'expo-linear-gradient': { LinearGradient: 'LinearGradient' },
   'react-native-maps': { __esModule: true, default: 'MapView', Marker: 'Marker', Polyline: 'Polyline' },
   'react-native-safe-area-context': { SafeAreaView: 'SafeAreaView', useSafeAreaInsets: () => ({ bottom: 0 }) },
@@ -369,15 +370,27 @@ const verified = [
 const approvedMaps = verified.map(([source, number, direction, variant, company, routeId, seq]) => {
   const { choice, stops } = fixture(source, number, direction, variant);
   const map = buildBusMapStops(choice.identity, stops, sourcePoints[source], () => undefined);
-  const lines = readBusRouteGeometry(map);
   const record = geometryPack.records[map.routeKey];
+  // Replay every approved line, and separately enforce the live stop/coordinate guard.
+  const approved = buildBusMapStops(choice.identity,
+    record.visits.map(([seq, id]) => ({ seq, id })),
+    new Map(record.visits.map(([, id, lat, lon]) => [id, { latitude: lat / 1e6, longitude: lon / 1e6 }])),
+    () => undefined);
+  const lines = readBusRouteGeometry(approved);
+  if ((number === '268X' && variant === '3') || (number === '23' && direction === 'I')) {
+    assert.equal(readBusRouteGeometry(map), undefined);
+    assert.equal(map.status, 'stops_only');
+    assert.equal(map.markers.length, record.visits.length);
+  } else {
+    assert.deepEqual(readBusRouteGeometry(map), lines);
+  }
   assert.deepEqual(record.td, [company, routeId, seq]);
   assert.deepEqual(lines.map((line) => line.length), record.parts.map((part) => part.length));
   const [[lon, lat]] = record.parts[0];
   assert.deepEqual(lines[0][0], { latitude: lat / 1_000_000, longitude: lon / 1_000_000 });
   assert.deepEqual(map.markers.map(({ stop }) => stop), stops);
   if (['10', '296A'].includes(number)) assert.equal(stops[0].id, stops.at(-1).id);
-  return map;
+  return approved;
 });
 assert.equal(Object.keys(geometryPack.records).length, approvedMaps.length);
 assert.notDeepEqual(readBusRouteGeometry(approvedMaps[0]), readBusRouteGeometry(approvedMaps[1]));
@@ -731,7 +744,7 @@ async function checkLimitedServiceAndEtaStatus() {
     assert.equal(limitedServiceTimetable(other), undefined);
   }
 
-  const now = Date.parse('2026-12-08T13:38:01+08:00');
+  const now = Date.parse('2026-12-22T13:38:01+08:00');
   const iso = (offset) => new Date(now + offset).toISOString();
   const old = iso(-etaMaxAge);
   const target = { ...lamTin.choice.identity, stopId: lamTin.stops[0].id, stopSeq: 1 };
@@ -897,7 +910,12 @@ function checkAdultFares() {
     assert.deepEqual(readAdultBusFare(target, now), { scope, cents });
     const record = pack.records[routeStopKey(target)];
     for (const [position, boarding] of Object.entries(record.boarding)) {
-      assert.deepEqual(readAdultBusFare(targetFor(line, Number(position)), now), { scope: 'boarding', cents: boarding.cents });
+      const current = targetFor(line, Number(position));
+      assert.deepEqual(readAdultBusFare({ ...current, stopId: boarding.stopId }, now), { scope: 'boarding', cents: boarding.cents });
+      if (current.stopId !== boarding.stopId) {
+        assert.deepEqual([number, variant, position], ['268X', '3', '9']);
+        assert.deepEqual(readAdultBusFare(current, now), { scope: 'full', cents: record.fullCents });
+      }
     }
     assert.deepEqual(readAdultBusFare(target, expires - 1), { scope, cents });
     assert.equal(readAdultBusFare(target, expires), undefined);
@@ -1048,7 +1066,7 @@ function checkHomeBusPresentation() {
         if (number === 'B15') {
           assert.ok(text(actual).includes(schedule.withHolidays(schedule.weekdays.slice(5).join(schedule.daySeparator))));
         }
-        if (number === 'NA37') assert.equal(text(actual), schedule.kinds.nightHours);
+        if (number === 'NA37') assert.equal(text(actual), schedule.kinds.nightHours + ' · ' + schedule.window('00:20', '02:25'));
         if (record) {
           const [start, end] = timetable.serviceWindow(record);
           const window = timetable.serviceWindowVaries(record) ? schedule.overallWindow : schedule.window;
@@ -1184,7 +1202,50 @@ async function checkHomeB2EtaSettlement() {
   console.log('PASS: Home B2 settles through real request, hook and card with parallel railway reads');
 }
 
-checkGeometryScreen().then(checkMapEtaPreview).then(checkLimitedServiceAndEtaStatus).then(checkAdultFares).then(checkHomeBusPresentation).then(checkHomeB2EtaSettlement).then(
+async function checkA34EtaSettlement() {
+  const { useBusEta } = load('bus-eta-hooks');
+  const { describeEta } = load('bus-eta');
+  const original = global.fetch, dev = global.__DEV__;
+  const target = { source: 'kmbLwb', number: 'A34', direction: 'inbound', serviceType: '1', stopSeq: 26, stopId: '4CEB8ACF469C6AD5' };
+  const read = () => render(() => useBusEta(target, 'zh-HK'));
+  const copy = messages['zh-HK'].busEta;
+  const view = ({ snapshot, error, now, loading }) => describeEta(snapshot, error, now, loading, 'zh-HK', copy);
+  const flush = () => new Promise(setImmediate);
+  let cleanup, calls = 0, late;
+  try {
+    state = {};
+    global.__DEV__ = false;
+    mock.timers.enable({ apis: ['Date','setTimeout','setInterval'], now: Date.parse('2026-12-27T08:30:30+08:00') });
+    global.fetch = async url => {
+      assert.match(url, /eta\/4CEB8ACF469C6AD5\/A34\/1$/);
+      calls++;
+      if (calls === 2) return new Promise(resolve => { late = resolve; });
+      if (calls === 3) throw new Error('A secure connection could not be established');
+      // First response reproduces the observed null ETA. Final prediction is synthetic.
+      return new Response(JSON.stringify({ generated_timestamp: new Date().toISOString(), data: [
+        { co:'KMB',route:'A34',dir:'I',service_type:1,seq:26,eta_seq:1,dest_tc:'洪水橋(洪元路)',
+          data_timestamp: calls === 1 ? '2026-12-27T08:29:43+08:00' : new Date().toISOString(),
+          eta: calls === 1 ? null : new Date(Date.now()+180000).toISOString() }
+      ] }));
+    };
+    read(); cleanup = focusedEffect(); await flush();
+    assert.equal(read().loading,false); assert.equal(view(read()).status,copy.empty);
+    cleanup(); state = {}; read(); cleanup = focusedEffect();
+    assert.equal(read().loading,true); mock.timers.tick(8000); await flush();
+    assert.equal(view(read()).status,copy.failed);
+    assert.equal(read().loading,false); assert.equal(view(read()).errorText,copy.errors.timeout);
+    late(new Response('{}')); await flush(); assert.equal(read().error.kind,'timeout');
+    mock.timers.tick(2000); await read().refresh();
+    assert.equal(read().loading,false); assert.equal(view(read()).errorText,copy.errors.tls);
+    mock.timers.tick(10000); await read().refresh();
+    assert.equal(calls,4); assert.equal(read().error,undefined); assert.equal(view(read()).upcoming[0].minutes,3);
+  } finally {
+    cleanup?.(); mock.timers.reset(); global.fetch = original;
+    if (dev === undefined) delete global.__DEV__; else global.__DEV__ = dev;
+  }
+}
+
+checkGeometryScreen().then(checkMapEtaPreview).then(checkLimitedServiceAndEtaStatus).then(checkAdultFares).then(checkHomeBusPresentation).then(checkHomeB2EtaSettlement).then(checkA34EtaSettlement).then(
   () => console.log('PASS: official geometry, selected-stop ETA requests, race isolation, retry, stale and unavailable states, and bilingual routing'),
   (error) => { console.error(error); process.exitCode = 1; },
 );

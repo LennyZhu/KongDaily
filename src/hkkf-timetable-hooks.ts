@@ -10,13 +10,13 @@ export function useHkkfTimetableRecord(route: HkkfRouteId, bound: HkkfDirectionI
   return useSyncExternalStore(hkkfTimetables.subscribe, get, get);
 }
 
-export function useHkkfTimetable(route: HkkfRouteId, bound: HkkfDirectionId) {
+export function useHkkfTimetable(route: HkkfRouteId, bound: HkkfDirectionId, manual = true) {
   const state = useHkkfTimetableRecord(route, bound);
   const read = useCallback(async (signal: AbortSignal) => {
-    await hkkfTimetables.refresh(route, bound, true, signal);
+    await hkkfTimetables.refresh(route, bound, manual, signal);
     const receivedAt = nextTrainClock();
     return { payload: undefined, receivedAt, serverNow: receivedAt.wall, retryAt: Infinity };
-  }, [route, bound]);
+  }, [route, bound, manual]);
   // Reuse foreground/focus clock and refresh lifecycle; no timetable polling timer.
   const { now, refresh } = useNextTrainReading(`table:${route}:${bound}`, read);
   return { ...state, now, refresh };

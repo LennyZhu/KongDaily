@@ -1,3 +1,4 @@
+import { useBusTimetables } from '@/use-bus-timetables';
 import { BusServiceHint } from '@/components/bus-timetable';
 import { hideLimitedEmptyEta } from '@/bus-timetable';
 import { NearbyDistanceSlider } from '@/components/nearby-distance-slider';
@@ -10,11 +11,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { describeEta, etaEntryNotes, etaIsStale, etaCompactTag } from '@/bus-eta';
 import { mtrBusDeparture } from '@/mtr-bus-eta';
-import { isJointBusTarget } from '@/bus-service-mapping';
+import { jointOperatorKey, isJointBusTarget } from '@/bus-service-mapping';
 import { groupNearbyBusRoutes, groupStationRoutes, type NearbyBusRouteGroup } from '@/nearby-bus-groups';
 import { useBusCatalogue } from '@/bus-hooks';
 import { busSources, normalizeBusQuery, routePlaceName } from '@/bus-routes';
 import { BusRouteRow } from '@/components/bus-ui';
+import { RailwayDepartures, MinibusDeparture } from '@/components/nearby-departures';
+import { TramDeparture } from '@/components/nearby-tram-departure';
 import { GmbNearbyRouteCard, GmbNearbyStopCard } from '@/components/gmb-nearby-rows';
 import { GmbSearchNotice } from '@/components/gmb-status';
 import { GlobalSearchResultRow } from '@/components/global-search-result-row';
@@ -69,6 +72,9 @@ const emptyRoutes: NearbyBusRouteGroup[] = [];
 const emptyTransitRows: TransitSnapshot['rows'] = [];
 const emptyStops: NearbyBusStop[] = [];
 const viewability = { itemVisiblePercentThreshold: 35, minimumViewTime: 250 };
+// A forecast or an expanded stop can grow taller than the viewport. Measure
+// visible screen area so the extra height cannot hide its own subscription.
+const transportViewability = { viewAreaCoveragePercentThreshold: 5, minimumViewTime: 250 };
 const radii = nearbyDistancePresets;
 // Keep the 4B3 UI and coordinate snapshot out of the production dependency graph.
 const ferryNearby: typeof import('@/hkkf-nearby-preview') | undefined =
@@ -186,6 +192,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
   const resultForRadius = result && result.radius === radiusMeters && result.reference === reference ? result : undefined;
   const stops = resultForRadius?.stops ?? emptyStops;
   const showBuses = transportMode === 'all' || transportMode === 'bus';
+  useBusTimetables(showBuses && nearbyActive);
   const tramMode = transport && transportMode === 'tram';
   const mtrMode = transport && transportMode === 'mtr';
   const lightRailMode = transport && transportMode === 'lightRail';
@@ -345,9 +352,16 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
     : showBuses && mode === 'routes' && Array.isArray(routeResult) ? routeResult : emptyRoutes,
   [transport, nearbyActive, searching, directoryBrowsing, cachedPosition, displayed?.key, queryKey, liveRows, showBuses, mode, routeResult]);
   const etaRoutes = useMemo(() => routeRows.map(({ route }) => route), [routeRows]);
-  const { records, now, rateLimits, setVisible } = useStationEta(etaRoutes, locale);
+  const { records, now, rateLimits, refreshing, setVisible } = useStationEta(etaRoutes, locale, true);
+  const [visibleBoardings, setVisibleBoardings] = useState<ReadonlySet<string>>(() => new Set());
+  const departuresEnabled = transport && nearbyActive && !searching && !directoryBrowsing && !cachedPosition
+    && !!displayed && displayed.key === queryKey;
   const onViewableItemsChanged = useCallback(({ viewableItems }: Parameters<NonNullable<FlatListProps<ListItem>['onViewableItemsChanged']>>[0]) => {
-    if (transport) recordVisible(viewableItems);
+    if (transport) {
+      recordVisible(viewableItems);
+      const keys = viewableItems.flatMap(({item}) => 'kind' in item && item.kind.startsWith('nearby-') ? [browseKey(item)] : []);
+      setVisibleBoardings(old => keys.length === old.size && keys.every(key => old.has(key)) ? old : new Set(keys));
+    }
     setVisible(viewableItems.flatMap(({ item }) => isNearbyBusRoute(item) ? [item.route.id] : []));
   }, [recordVisible, setVisible, transport]);
 
@@ -382,7 +396,9 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
     setLocating(true);
     setLocationIssue(undefined);
     if (allowPermissionPrompt) setPicking(false);
-    if (transport) {
+    // A passive detail return keeps the mounted list at its native offset.
+    // Revocation, backgrounding and explicit relocation still invalidate the fix.
+    if (transport && allowPermissionPrompt) {
       setAuthorized(false);
       setCurrentConfirmed(false);
     }
@@ -409,6 +425,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
       setCurrentConfirmed(true);
       updateReference({ kind: 'current', point: location.point, approximate: location.approximate, locatedAt: Date.now() }, allowPermissionPrompt);
     } else if (location.kind !== 'cancelled') {
+      if (transport) setCurrentConfirmed(false);
       if (transport && (!authorizedForRequest || location.kind === 'outside')) {
         clearNearbyLocationSnapshots();
         setTransitResult(undefined);
@@ -694,31 +711,32 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
       keyboardDismissMode={transport ? 'on-drag' : undefined}
       data={rows}
       keyExtractor={browseKey}
-      viewabilityConfig={viewability}
+      viewabilityConfig={transport ? transportViewability : viewability}
       onViewableItemsChanged={onViewableItemsChanged}
       renderItem={({ item }) => {
+        const showDeparture = departuresEnabled && visibleBoardings.has(browseKey(item));
         if ('kind' in item && item.kind === 'nearby-tram-route') {
-          return <TramNearbyRouteCard choice={item.choice} station={item.station} formatDistance={formatDistance} />;
+          return <TramNearbyRouteCard forecast={showDeparture && <TramDeparture choice={item.choice} />} choice={item.choice} station={item.station} formatDistance={formatDistance} />;
         }
         if ('kind' in item && item.kind === 'nearby-tram-stop') {
           const expanded = expandedTramStop?.scope === browseScope && expandedTramStop.key === item.key;
-          return <TramNearbyStopCard row={item} formatDistance={formatDistance} expanded={expanded}
+          return <TramNearbyStopCard forecast={showDeparture ? choice => <TramDeparture choice={choice} /> : undefined} row={item} formatDistance={formatDistance} expanded={expanded}
             onToggle={() => setExpandedTramStop(expanded ? undefined : { scope: browseScope, key: item.key })} />;
         }
         if ('kind' in item && item.kind === 'nearby-ferry-route') {
-          return ferryNearby ? <ferryNearby.HkkfNearbyRouteCard row={item} formatDistance={formatDistance} /> : null;
+          return ferryNearby ? <ferryNearby.HkkfNearbyRouteCard forecast={showDeparture && <ferryNearby.FerryDeparturePreview direction={item.sailing.direction} />} row={item} formatDistance={formatDistance} /> : null;
         }
         if ('kind' in item && item.kind === 'nearby-ferry-pier') {
           const expanded = expandedFerryPier?.scope === browseScope && expandedFerryPier.id === item.id;
-          return ferryNearby ? <ferryNearby.HkkfNearbyPierCard row={item} formatDistance={formatDistance}
+          return ferryNearby ? <ferryNearby.HkkfNearbyPierCard forecast={showDeparture ? direction => <ferryNearby.FerryDeparturePreview direction={direction} /> : undefined} row={item} formatDistance={formatDistance}
             expanded={expanded} onToggle={() => setExpandedFerryPier(expanded ? undefined : { scope: browseScope, id: item.id })} /> : null;
         }
         if ('kind' in item && item.kind === 'nearby-gmb-route') {
-          return <GmbNearbyRouteCard row={item} distance={formatDistance(item.distance)} />;
+          return <GmbNearbyRouteCard forecast={showDeparture && <MinibusDeparture visit={item.visit} />} row={item} distance={formatDistance(item.distance)} />;
         }
         if ('kind' in item && item.kind === 'nearby-gmb-stop') {
           const expanded = expandedGmbStop?.scope === browseScope && expandedGmbStop.id === item.id;
-          return <GmbNearbyStopCard row={item} distance={item.distance === undefined ? undefined : formatDistance(item.distance)}
+          return <GmbNearbyStopCard forecast={showDeparture ? visit => <MinibusDeparture visit={visit} /> : undefined} row={item} distance={item.distance === undefined ? undefined : formatDistance(item.distance)}
             expanded={expanded} onToggle={() => setExpandedGmbStop(expanded ? undefined : { scope: browseScope, id: item.id })} />;
         }
         if ('kind' in item && (item.kind === 'gmb_route' || item.kind === 'ferry_route' || item.kind === 'tram_route' || item.kind === 'tram_stop')) return <GlobalSearchResultRow result={item} first last onPress={() => {
@@ -741,13 +759,14 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
             }} />;
         }
         if ('kind' in item && item.kind === 'nearby-railway') {
-          const distance = (item.location.position.kind === 'entrance' ? copy.transport.entranceDistance : copy.transport.referenceDistance)(
-            formatDistance(item.location.distance));
+          const range = formatDistance(item.location.distance);
+          const entrance = item.location.position.kind === 'entrance';
+          const distance = (entrance ? copy.transport.entranceDistance : copy.transport.referenceDistance)(range);
           const row = item.boarding.kind === 'mtr-station' && (item.entry.kind === 'mtr-line' || item.entry.kind === 'mtr-station')
-            ? <MtrEntryRow entry={item.entry} nearby={{ boarding: item.boarding, distance }} />
+            ? <MtrEntryRow entry={item.entry} nearby={{ boarding: item.boarding, distance, range, entrance, forecast: showDeparture && <RailwayDepartures row={item} /> }} />
             : item.boarding.kind === 'light-rail-stop' && (item.entry.kind === 'light-rail-route' || item.entry.kind === 'light-rail-stop')
-              ? <LightRailEntryRow entry={item.entry} nearby={{ boarding: item.boarding, distance }} /> : null;
-          return mixedNearby ? <View style={styles.mixedRailRow}>{row}</View> : row;
+              ? <LightRailEntryRow entry={item.entry} nearby={{ boarding: item.boarding, distance, range, entrance, forecast: showDeparture && <RailwayDepartures row={item} /> }} /> : null;
+          return mixedNearby && view === 'stops' ? <View style={styles.mixedRailRow}>{row}</View> : row;
         }
         if ('kind' in item) {
           const row = item.kind === 'light-rail-route' || item.kind === 'light-rail-stop'
@@ -757,7 +776,7 @@ export default function NearbyBusScreen({ transport = false, addFrequentRoute = 
         if ('route' in item) {
           return <RouteCard recommendation={item} distance={formatDistance(item.stop.distance)}
             modeLabel={mixedNearby ? copy.transport.modes.bus : undefined}
-            record={cachedPosition ? undefined : records[item.route.id]}
+            record={cachedPosition ? undefined : records[item.route.id]} refreshing={refreshing?.has(item.route.id)}
             fallbackError={cachedPosition ? undefined : rateLimits[item.route.target.source]} now={now}
             showEta={!cachedPosition}
             onPress={() => router.push(nearbyRouteHref(item.route.target))} />;
@@ -1096,10 +1115,11 @@ function StopChoice({ stop, distance, onPress }: { stop: NearbyBusStop; distance
   );
 }
 
-function RouteCard({ recommendation, distance, record, fallbackError, now, onPress, modeLabel, showEta = true }: {
+function RouteCard({ recommendation, distance, record, refreshing, fallbackError, now, onPress, modeLabel, showEta = true }: {
   recommendation: NearbyBusRouteGroup;
   distance: string;
   record?: StationEtaRecord;
+  refreshing?: boolean;
   fallbackError?: StationEtaRecord['error'];
   now: number;
   onPress: () => void;
@@ -1110,8 +1130,9 @@ function RouteCard({ recommendation, distance, record, fallbackError, now, onPre
   const { route, stop } = recommendation;
   const { target } = route;
   const eta = copy.busEta;
-  const snapshot = record?.snapshot;
   const error = record?.error ?? fallbackError;
+  const snapshot = refreshing && !error && record?.snapshot && etaIsStale(record.snapshot, now)
+    ? undefined : record?.snapshot;
   const view = describeEta(snapshot, error, now, !snapshot && !error, locale, eta);
   const [next, later] = view.upcoming;
   const destination = routePlaceName(next?.destination ?? route.destination, locale);
@@ -1142,7 +1163,7 @@ function RouteCard({ recommendation, distance, record, fallbackError, now, onPre
           {mtrBusDeparture(target) && <AppText variant="brandSubtitle" tone="muted">{eta.mtrDeparture}</AppText>}
           <AppText variant="brandSubtitle" tone="muted">
             {modeLabel && `${modeLabel} · `}
-            {isJointBusTarget(target) ? copy.bus.jointOperation : copy.bus.sources[target.source]}
+            {isJointBusTarget(target) ? copy.bus[jointOperatorKey(target.number)] : copy.bus.sources[target.source]}
           </AppText>
           {!!origin && <AppText variant="brandSubtitle" tone="muted">{copy.busStation.startsFrom(origin)}</AppText>}
           {!!terminal && terminal !== destination && <AppText variant="brandSubtitle" tone="muted">{terminal}</AppText>}

@@ -6,7 +6,7 @@ import {
 import { parseHkkfTimetable } from '@/hkkf-timetable';
 import { nextTrainClock } from '@/next-train-time';
 
-type Parsed<T> = { data: T; generatedAt?: number; version?: string };
+type Parsed<T> = { data: T; generatedAt?: number; version?: string; remarks?: FerrySource['remarks'] };
 const staticLifetime = 15 * 60_000;
 const etaRefresh = 60_000;
 const staticFailureCooldown = 10_000;
@@ -23,8 +23,10 @@ function backoff(headers: Headers, reference: number) {
   return delay > etaRefresh ? delay : etaRefresh;
 }
 
-/** Explicitly enabled by the central HKKF gate. Timetable and ETA caches remain independent. */
-export function createHkkfClient({ enabled = false, request = fetch, clock = nextTrainClock, timeoutMs = 8_000 } = {}) {
+type ReaderOptions = { enabled?: boolean; request?: typeof fetch; clock?: typeof nextTrainClock; timeoutMs?: number };
+
+// Separate instance per operator. Never share a 403 or Retry-After across operators.
+export function ferryReaders(base: string, { enabled = false, request = fetch, clock = nextTrainClock, timeoutMs = 8_000 }: ReaderOptions) {
   let nextRequestAt = 0;
   let blocked = !enabled;
 
@@ -75,7 +77,7 @@ export function createHkkfClient({ enabled = false, request = fetch, clock = nex
           return sample<T>({ kind: error instanceof HkkfFormatError ? error.kind : 'invalidResponse' }, failureWait);
         }
         const now = clock();
-        const source: FerrySource = { kind, url, fetchedAt: now.wall, generatedAt: parsed.generatedAt, version: parsed.version };
+        const source: FerrySource = { kind, url, fetchedAt: now.wall, generatedAt: parsed.generatedAt, version: parsed.version, ...(parsed.remarks ? {remarks: parsed.remarks} : {}) };
         return sample({ kind: 'ready', data: parsed.data, source }, ttl, now, responseClock(response.headers, now.wall));
       }
 
@@ -107,7 +109,7 @@ export function createHkkfClient({ enabled = false, request = fetch, clock = nex
       if (now.monotonic < nextRequestAt) {
         return Promise.resolve(sample<T>({ kind: 'rateLimited' }, nextRequestAt - now.monotonic, now));
       }
-      const request = download(hkkfSource.api + '/opendata/' + path, parse).then((value) => {
+      const request = download(base + path, parse).then((value) => {
         if (value.payload.kind !== 'rateLimited' && value.payload.kind !== 'unavailable') cache.set(path, value);
         return value;
       }).finally(() => { pending.delete(path); });
@@ -116,6 +118,11 @@ export function createHkkfClient({ enabled = false, request = fetch, clock = nex
     };
   }
 
+  return { resource, sample };
+}
+
+export function createHkkfClient(options: ReaderOptions = {}) {
+  const { resource, sample } = ferryReaders(hkkfSource.api + '/opendata/', options);
   const routeReader = resource<readonly FerryRoute[]>('operatorCatalogue', 'application/json', staticLifetime, staticFailureCooldown);
   const pierReader = resource<FerryPier>('operatorCatalogue', 'application/json', staticLifetime, staticFailureCooldown);
   const tableReader = resource<FerryTimetable>('operatorTimetable', 'text/csv', staticLifetime, staticFailureCooldown);

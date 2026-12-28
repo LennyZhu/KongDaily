@@ -15,7 +15,7 @@ import { BusAction } from '@/components/bus-ui';
 import { AppText, EmptyState, Icon, Screen } from '@/components/ui';
 import { useLanguage } from '@/language';
 import { colors, homeColors, radius, space, touchTarget } from '@/theme';
-import { jointEtaTargets } from '@/bus-service-mapping';
+import { jointOperatorKey, jointEtaTargets } from '@/bus-service-mapping';
 import { mtrBusDeparture } from '@/mtr-bus-eta';
 
 const hongKong = 'Asia/Hong_Kong';
@@ -86,7 +86,7 @@ function EtaDetails({ initialTarget, station, destination, destinationStopId }: 
     ?? destination;
   const towards = routePlaceName(destinationName, locale);
   const direction = target.source === 'nlb' ? undefined : copy.bus.directions[target.direction];
-  const operator = jointEtaTargets(target).length > 1 ? copy.bus.jointOperation : copy.bus.sources[target.source];
+  const operator = jointEtaTargets(target).length > 1 ? copy.bus[jointOperatorKey(target.number)] : copy.bus.sources[target.source];
   const context = [operator, direction, target.source === 'kmbLwb' ? copy.bus.service(target.serviceType) : undefined]
     .filter(Boolean).join(' · ');
 

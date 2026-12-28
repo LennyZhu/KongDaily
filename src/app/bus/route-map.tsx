@@ -134,7 +134,8 @@ function RouteMap({ choice, initialStopId, initialStopSeq }: {
   const terminal = stops.at(-1);
   const routeName = catalogueRoute?.source === 'nlb' ? catalogueRoute.routeName : undefined;
   const lastStation = terminal && station(terminal);
-  const endpoint = catalogueRoute?.destination ?? lastStation;
+  const endpoint = catalogueRoute?.source === 'citybus' ? catalogueRoute.display?.destination ?? lastStation
+    : catalogueRoute?.destination ?? lastStation;
   const destination = { zh: endpoint?.zh || routeName?.zh || '', en: endpoint?.en || routeName?.en || '' };
   const destinationLabel = endpoint && routePlaceName(endpoint, locale);
   const directionLabel = destinationLabel ? detail.towards(destinationLabel)

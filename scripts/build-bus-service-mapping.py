@@ -27,6 +27,8 @@ def build(audit, verified):
     directions = []
     for i, row in enumerate(index['sources']['citybus']['routes']):
         number, bound = row[:2]
+        if number in ('14', '606'):
+            continue  # These reviewed sequences are loaded from the verification inputs below.
         visits = sorted((seq, stop) for stop, vv in index['sources']['citybus']['stops'].items()
                         for route, seq in vv if route == i)
         directions.append((number, bound, visits))
@@ -112,8 +114,9 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--audit', type=Path, required=True)
     p.add_argument('--verified', type=Path, required=True)
+    p.add_argument('--output', type=Path, required=True, help='Intermediate reviewed evidence for build-nearby-stop-routes.py --mapping')
     args = p.parse_args()
     data = build(args.audit, args.verified)
-    (ROOT / 'assets/data/bus-service-mapping.json').write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n')
+    args.output.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n')
     print(json.dumps(dict(jointNumbers=len(data['jointNumbers']), citybusDirections=len(data['citybus']),
                          reviewedDirections=len(data['joint']), stops=[len(j['stops']) for j in data['joint']])))

@@ -100,7 +100,9 @@ export function BusTimetableSheet({ identity, destination, stops, onClose }: {
         </Pressable>}
         <AppText variant="caption" tone="muted">{text.disclaimer}</AppText>
         <AppText variant="caption" tone="muted">{text.source}</AppText>
-        <AppText variant="caption" tone="muted">{text.updated(result.updatedOn)}</AppText>
+        <AppText variant="caption" tone="muted">
+          {text.updated(result.updatedOn)} · {result.updateFailed && record ? text.updateFailed : result.downloaded ? text.cached : text.bundled}
+        </AppText>
       </ScrollView>
     </SafeAreaView>
   </Modal>;

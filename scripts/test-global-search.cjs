@@ -144,15 +144,15 @@ async function verify() {
   const busStops = await first;
   const stopInitMs = performance.now() - stopStarted;
   assert.equal(busStops.status, 'ready');
-  assert.equal(busStops.index.length, 8516);
+  assert.equal(busStops.index.length, 10411);
   const seed = require('../assets/data/nearby-stops.json');
   const seedIds = Object.entries(seed.stops).flatMap(([source, stops]) => stops.map(([id, zh, en]) =>
     [source, id, zh, en]));
   seedIds.push(...load('mtr-bus-static').mtrBusStops.map(({ id, name }) => ['mtrBus', id, name.zh, name.en]));
   seedIds.sort();
   assert.deepEqual(busStops.index.map(({ result }) => [result.source, result.stopId, result.name.zh, result.name.en]).sort(), seedIds);
-  assert.equal(new Set(busStops.index.map(({ result }) => result.key)).size, 8516);
-  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 17);
+  assert.equal(new Set(busStops.index.map(({ result }) => result.key)).size, 10411);
+  assert.equal(db.prepare('PRAGMA user_version').get().user_version, 19);
 
   const stops = (input) => searchBusStops(prepareGlobalSearchQuery(input), busStops);
   const ferry = stops('CENTRAL (MACAO FERRY)').results[0];
@@ -188,11 +188,11 @@ async function verify() {
     return resolved;
   };
   const rawFacilities = load('facilities').nearbyFacilities;
-  assert.equal(rawFacilities.length, 1256);
+  assert.equal(rawFacilities.length, 1256 + 417);
   const facilitiesStarted = performance.now();
   const matchedPark = searchFacilities(prepareGlobalSearchQuery('Hong  Kong Park'));
   const facilitiesInitMs = performance.now() - facilitiesStarted;
-  assert.equal(indexedFacilities.size, 1256);
+  assert.equal(indexedFacilities.size, 1256 + 417);
   assert.equal(matchedPark.results[0].facility.name['zh-HK'], '香港公園');
   assert.equal(matchedPark.results[0].facility.coordinate, undefined, 'Navigation uses the registry, not a search coordinate');
   const afcd = rawFacilities.find((facility) => facility.source === 'afcd' && facility.officialId === 'ABD/TF/001');

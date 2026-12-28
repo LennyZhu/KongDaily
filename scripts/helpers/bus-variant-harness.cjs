@@ -64,6 +64,7 @@ function harness(locale = 'zh-HK', actualSequences = false) {
       },
     },
   };
+  if (actualSequences === 'realData') delete stubs['@/bus-stop-data'];
   let sequenceState = {};
   function load(name) {
     if(modules.has(name))return modules.get(name).exports;
@@ -76,6 +77,7 @@ function harness(locale = 'zh-HK', actualSequences = false) {
       mod,mod.exports,key=>{
         if(key==='@/bus-stop-hooks') {
           const real = actualSequences ? load('bus-stop-hooks') : {useRouteSequences:()=>({sequences:sequenceState,retry(){}})};
+          if (actualSequences === 'realData') return real;
           return {...real,useRouteStopNames:()=>({names:allNames,retry(){}})};
         }
         if(key in stubs)return stubs[key];
@@ -95,7 +97,7 @@ function harness(locale = 'zh-HK', actualSequences = false) {
   const routes=load('bus-routes').parseBusCatalogue('kmbLwb',require('../fixtures/bus-route-variants.json').kmbLwb);
   const {routeStopKey}=load('bus-stops');
   for(const [key,data] of evidence)sequenceState[key]={loading:false,snapshot:{stops:data.stops,fetchedAt:time}};
-  const component=load('app/bus/route').RouteDetails;
+  let component=load('app/bus/route').RouteDetails;
   function call(fn, args, key) {
     used.add(key);if(!slotSets.has(key))slotSets.set(key,[]);
     const before=[slots,cursor];slots=slotSets.get(key);cursor=0;
@@ -138,7 +140,8 @@ function harness(locale = 'zh-HK', actualSequences = false) {
     assert(choice);choice.props.onPress();render();
   }
   function close(){slotSets.forEach(owner=>owner.forEach(s=>s?.cleanup?.()));}
-  return {renderComponent:(fn,args)=>call(fn,args,'extra-component'),load,variant,evidence,routes,mount,render,flush,nodes,names,selectVariant,direction,requests,
+  return {mountHook(fn){component=fn;return render();},now:()=>time,
+    renderComponent:(fn,args)=>call(fn,args,'extra-component'),load,variant,evidence,routes,mount,render,flush,nodes,names,selectVariant,direction,requests,
     favoriteTargets,maps,pendingSequences,sequenceReads,close,
     get props(){return props;},get tree(){return tree;},get sequences(){return sequenceState;},
     set sequences(value){sequenceState=value;},

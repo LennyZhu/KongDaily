@@ -1,3 +1,4 @@
+import { useBusTimetables } from '@/use-bus-timetables';
 import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -91,6 +92,7 @@ export function HomeFavoriteBus({ favorite, unavailable, registerRefresh }: {
   favorite: BusFavorite; unavailable: boolean; registerRefresh?: RegisterHomeEtaRefresh;
 }) {
   // Each row is keyed by its complete stop-visit ID, so order changes preserve the active ETA request.
+  useBusTimetables(!unavailable);
   const [target] = useState(favorite.target);
   const { copy, locale } = useLanguage();
   const { fontScale } = useWindowDimensions();

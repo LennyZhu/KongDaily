@@ -1,5 +1,5 @@
 import type { BusDirection, BusRoute, BusSource, RouteName } from '@/bus-routes';
-import { rememberBusSequence } from '@/bus-service-mapping';
+import { busSearchRoutes, rememberBusSequence } from '@/bus-service-mapping';
 import { mtrBusPattern } from '@/mtr-bus-static';
 import { isNearHongKong, type Coordinates } from '@/nearby-bus-data';
 
@@ -40,6 +40,13 @@ export function routeSequenceChoices(routes: BusRoute[], option?: string): Route
     }] : [];
   }
   if (first.source === 'citybus') {
+    const verified = busSearchRoutes(routes).flatMap((route): RouteSequenceChoice[] =>
+      route.source === 'citybus' && route.display ? [{
+        identity: { source: 'citybus', number: route.number, direction: route.display.direction },
+        catalogueRoute: route,
+      }] : []);
+    if (verified.length) return verified;
+    // Unknown or changed catalogue pair: probe live sequences without advertising either direction.
     return (['outbound', 'inbound'] as const).map((direction) => ({
       identity: { source: 'citybus', number: first.number, direction },
     }));

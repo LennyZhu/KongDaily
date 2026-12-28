@@ -106,10 +106,20 @@ export function lightRailMatchesDirection(service: Service, train: LightRailTrai
 
 // Detail projections retain every matching forecast and preserve provider failure/expiry states.
 // Home's compact projection continues to apply its own display limits.
-export function mtrDirectionView(view: ReturnType<typeof mtrForecastView>, service?: Service) {
+export function mtrDirectionView(view: ReturnType<typeof mtrForecastView>, service?: Service, patternId?: string) {
   if (!service?.directionId || view.kind !== 'ready') return view;
+  // Shared UP/DOWN codes can cover different branches. Exclude destinations
+  // exclusive to another pattern from this stop, retaining through trains.
+  const patterns = patternId ? findMtrLine(service.lineId)?.patterns ?? [] : [];
+  const selected = patterns.find(p => p.direction === patternId);
+  const excluded = new Set(selected ? patterns.flatMap(p => {
+    const index = p.stations.indexOf(service.stationId);
+    return index >= 0 && p.direction.endsWith(selected.direction.slice(-2))
+      ? p.stations.slice(index + 1).filter(code => !selected.stations.includes(code)) : [];
+  }) : []);
   const groups = view.groups.flatMap((group) => {
-    const trains = group.trains.filter((train) => mtrMatchesDirection(service, group.direction, train.destination));
+    const trains = group.trains.filter((train) => !excluded.has(train.destination)
+      && mtrMatchesDirection(service, group.direction, train.destination));
     return trains.length ? [{ ...group, trains }] : [];
   });
   return groups.length ? { ...view, groups } : { kind: 'empty' as const, updatedAt: view.updatedAt, delayed: view.delayed };

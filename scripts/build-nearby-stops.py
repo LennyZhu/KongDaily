@@ -3,6 +3,7 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 import json
 import math
 from pathlib import Path
@@ -13,10 +14,6 @@ import time
 KMB = "https://data.etabus.gov.hk/v1/transport/kmb/stop"
 CITYBUS = "https://rt.data.gov.hk/v2/transport/citybus"
 NLB = "https://rt.data.gov.hk/v2/transport/nlb"
-CITYBUS_ROUTES = (
-    "1", "5B", "10", "11", "12A", "23", "25", "27", "101", "110", "116",
-    "118", "170", "182", "307", "608", "793", "962X", "967", "969", "B15", "B3X", "B5",
-)
 
 
 def build(cache, output):
@@ -26,18 +23,23 @@ def build(cache, output):
         path = cache / file
         if path.exists():
             return json.loads(path.read_text(encoding="utf-8"))
+        time.sleep(0.25)
         data = subprocess.check_output([
             "curl", "--fail", "--silent", "--show-error", "--connect-timeout", "10",
-            "--max-time", "30", "--retry", "2", "--retry-max-time", "90", url,
+            "--max-time", "60", "--retry-delay", "10", "--retry", "2", "--retry-max-time", "90", url,
         ])
         obj = json.loads(data)
+        if not isinstance(obj, dict) or not any(key in obj for key in ("data", "routes", "stops")):
+            raise ValueError(f"Unexpected response: {file}")
         path.write_bytes(data)
         return obj
 
     kmb = fetch("kmb.json", KMB)["data"]
     catalogue = fetch("ctb.json", f"{CITYBUS}/route/CTB")["data"]
     live_ctb_ids = {route["route"] for route in catalogue if route["co"] == "CTB"}
-    routes = [route for route in CITYBUS_ROUTES if route in live_ctb_ids]
+    routes = sorted(live_ctb_ids)
+    if len(routes) < 350 or any(not re.fullmatch(r"[A-Z0-9]+", number) for number in routes):
+        raise ValueError("Incomplete or invalid Citybus catalogue")
     nlb_ids = sorted({str(row["routeId"]) for row in fetch("nlb.json", f"{NLB}/route.php?action=list")["routes"]})
     if not routes or not nlb_ids:
         raise ValueError("Missing official Citybus or NLB route catalogue")
@@ -57,7 +59,7 @@ def build(cache, output):
         payload = fetch(f"ctb-stop-{stop_id}.json", f"{CITYBUS}/stop/{stop_id}")
         if payload["data"]["stop"] != stop_id:
             raise ValueError(f"Mismatched Citybus stop ID {stop_id}")
-        return payload["data"]
+        return payload
 
     def nlb_stops(route_id):
         return fetch(f"nlb-{route_id}.json", f"{NLB}/stop.php?action=list&routeId={route_id}")["stops"]
@@ -107,12 +109,13 @@ def build(cache, output):
         return [stops[key] for key in sorted(stops)]
 
     snapshot = {
-        "capturedAt": int(time.time() * 1000),
+        # Last official station response, stable when replaying the same cache.
+        "capturedAt": int(max(datetime.fromisoformat(row["generated_timestamp"]) for row in citybus).timestamp() * 1000),
         "citybusRoutes": routes,
         "nlbRoutes": len(nlb_ids),
         "stops": {
             "kmbLwb": collect("kmbLwb", kmb),
-            "citybus": collect("citybus", citybus),
+            "citybus": collect("citybus", (row["data"] for row in citybus)),
             "nlb": collect("nlb", nlb_stops_raw),
         },
     }

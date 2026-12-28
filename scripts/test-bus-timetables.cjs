@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const {test}=require('node:test');
 const {harness}=require('./helpers/mtr-bus-harness.cjs');
 const data=require('../assets/data/bus-timetables.json');
-const now=Date.parse('2026-12-08T12:00:00+08:00');
+const now=Date.parse('2026-12-22T12:00:00+08:00');
 function identity(key){const [source,number,direction,variant,lineRef]=JSON.parse(key);return source==='nlb'?{source,number:'B2',routeId:number}:source==='mtrBus'?{source,number,direction,referenceId:variant,lineRef}:source==='citybus'?{source,number,direction}:{source,number,direction,serviceType:variant};}
 const kmb=(number,direction='outbound',serviceType='1')=>({source:'kmbLwb',number,direction,serviceType});
 test('FB-12 real compact pack covers all supported operators with exact identities and keeps 258P frequency distinct from 261P fixed departures',t=>{
@@ -61,7 +61,7 @@ test('FB-12 missing, stale and changed sequences fail safely, and limited-empty 
 
 for(const locale of ['zh-HK','en'])test('FB-12 actual detail sheet follows selected direction and closes without changing map identity ('+locale+')',async t=>{
  const h=require('./helpers/bus-variant-harness.cjs').harness(locale);t.after(h.close);
- await h.advance(Date.parse('2026-12-08T12:00:00+08:00')-Date.now());
+ await h.advance(Date.parse('2026-12-22T12:00:00+08:00')-Date.now());
  const index=require('../assets/data/nearby-stop-routes.json').sources.kmbLwb;
  for(const bound of ['O','I']){const row=index.routes.find(r=>r[0]==='258P'&&r[1]===bound&&r[2]==='1');h.routes.push({source:'kmbLwb',id:`KMB-LWB:258P:${bound}:1`,number:'258P',direction:bound==='O'?'outbound':'inbound',serviceType:'1',origin:{zh:row[6]??'',en:row[7]??''},destination:{zh:row[3],en:row[4]}});}
  const boarding=h.evidence.get(h.load('bus-stops').routeStopKey(kmb('258P'))).stops[0];
@@ -82,10 +82,10 @@ for(const locale of ['zh-HK','en'])test('FB-12 actual detail sheet follows selec
 
 test('FB-12-FIX1 XML classification is independent of GTFS, including both NA37 directions and other N/NA services',t=>{
  const h=harness();t.after(h.close);const b=h.load('bus-timetable');
- for(const [number,direction] of [['NA37','inbound'],['NA31','inbound'],['N118','outbound'],['N121','outbound']]) {
+ for(const [number,direction] of [['NA37','inbound'],['NA31','inbound'],['N118','outbound'],['N121','outbound'],['N290','inbound']]) {
   const i=kmb(number,direction),profile=b.readBusService(i,undefined,now);assert(profile,number+direction);
   assert(['night','nightHours'].includes(b.xmlBusServiceKind(profile)));
-  assert.equal(b.readBusTimetable(i,undefined,now).status,'missing','No invented GTFS schedule');
+  assert.equal(b.readBusTimetable(i,undefined,now).status,number==='N290'?'missing':'available',number);
   assert(b.hideLimitedEmptyEta(i,{target:{...i,stopId:'test',stopSeq:1},entries:[],match:'empty',receivedAt:now,generatedAt:now},undefined,now));
  }
  assert.equal(b.xmlBusServiceKind(b.readBusService(kmb('NA37','outbound'),undefined,now)),'nightHours');
@@ -117,9 +117,9 @@ test('FB-12-FIX1 960P date-specific windows and meaningful calendar ranges',t=>{
  assert.deepEqual(b.calendarDateRange({...base,start:'20260901',end:'20991231'}),{start:'20260901',end:''});
 });
 
-for(const locale of ['zh-HK','en'])test('FB-12-FIX3 NA37 missing timetable and complete 960P service-day groups ('+locale+')',async t=>{
+for(const locale of ['zh-HK','en'])test('FB-12-FIX3 NA37 fixed departures and complete 960P service-day groups ('+locale+')',async t=>{
  let h=require('./helpers/bus-variant-harness.cjs').harness(locale);t.after(h.close);
- await h.advance(Date.parse('2026-12-08T12:00:00+08:00')-Date.now());
+ await h.advance(Date.parse('2026-12-22T12:00:00+08:00')-Date.now());
  const index=require('../assets/data/nearby-stop-routes.json').sources.kmbLwb;
  for(const number of ['NA37','960P']){const row=index.routes.find(r=>r[0]===number&&r[1]===(number==='NA37'?'I':'O')&&r[2]==='1');h.routes.push({source:'kmbLwb',id:`KMB-LWB:${number}:${number==='NA37'?'I':'O'}:1`,number,direction:number==='NA37'?'inbound':'outbound',serviceType:'1',origin:{zh:'',en:''},destination:{zh:row[3],en:row[4]}});}
  const copy=h.load('i18n').messages[locale].busTimetable;
@@ -128,9 +128,9 @@ for(const locale of ['zh-HK','en'])test('FB-12-FIX3 NA37 missing timetable and c
  assert(text(h.renderComponent(hint.type,hint.props)).includes(copy.kinds.nightHours));
  h.nodes().find(n=>n.props.accessibilityLabel===copy.title).props.onPress();h.render();
  let sheet=h.names('BusTimetableSheet')[0];let body=h.renderComponent(sheet.type,sheet.props);
- assert(text(body).includes(copy.missing));assert(!text(body).includes('06:30'));
+ assert(!text(body).includes(copy.missing));assert(text(body).includes('00:20'));assert(text(body).includes('02:25'));
  sheet.props.onClose();h.render();
- h=require('./helpers/bus-variant-harness.cjs').harness(locale);t.after(h.close);await h.advance(Date.parse('2026-12-08T12:00:00+08:00')-Date.now());
+ h=require('./helpers/bus-variant-harness.cjs').harness(locale);t.after(h.close);await h.advance(Date.parse('2026-12-22T12:00:00+08:00')-Date.now());
  const row=index.routes.find(r=>r[0]==='960P'&&r[1]==='O'&&r[2]==='1');h.routes.push({source:'kmbLwb',id:'KMB-LWB:960P:O:1',number:'960P',direction:'outbound',serviceType:'1',origin:{zh:'',en:''},destination:{zh:row[3],en:row[4]}});
  await h.mount('KMB-LWB:960P:O:1');
  const overall=h.names('BusServiceHint')[0];assert(text(h.renderComponent(overall.type,overall.props)).includes(copy.overallWindow('06:30','13:00')));
@@ -271,4 +271,81 @@ assert b.classification_flags([{'SERVICE_MODE':'R','SPECIAL_TYPE':'0'},{'SERVICE
 assert b.classification_flags([{'SERVICE_MODE':'NT','SPECIAL_TYPE':'1'},{'SERVICE_MODE':'NT','SPECIAL_TYPE':'3'}])==('NT',True)
 `;
  execFileSync('python3',['-c',code]);
+});
+
+test('1.6 timetable coverage validates each current operator path, reverse uniqueness and destination',async t=>{
+ const h=harness();t.after(h.close);
+ const b=h.load('bus-timetable'),index=await h.load('bus-route-variants').readBusVariantEvidence();
+ const seen=new Set();
+ assert.equal(index.size,2410);
+ assert.equal(Object.keys(data.records).length+data.coverage.unmapped.length,index.size);
+ for(const [key,record] of Object.entries(data.records)){
+  const i={...identity(key),number:record.number},ctx=index.get(key);
+  assert(ctx,key);
+  assert.equal(b.readBusTimetable(i,ctx,now).status,'available',key);
+  assert.equal(b.readBusTimetable(i,{...ctx,destination:{zh:'其他終點',en:'Other'}},now).status,'changed',key);
+  const pair=[i.source,...record.td.slice(1)].join('/');
+  assert(!seen.has(pair),pair);seen.add(pair);
+  for(const id of Object.keys(record.days))assert(data.calendars[id],key);
+ }
+ for(const key of data.coverage.unmapped)assert(index.has(key)&&!data.records[key],key);
+});
+
+test('1.6 A34, 606, A11 and K65 use explicit TD directions without copying across variants',t=>{
+ const h=harness();t.after(h.close);const b=h.load('bus-timetable');
+ const pair=i=>b.readBusTimetable(i,undefined,now).record?.td.slice(1).join('/');
+ assert.deepEqual(['1','2','3','4'].map(v=>pair(kmb('A34','outbound',v))),['8803/1','8804/1','1000047/1','1000049/1']);
+ assert.deepEqual(['1','2','3'].map(v=>pair(kmb('A34','inbound',v))),['8803/2','1000047/2',undefined]);
+ const city=(number,direction)=>pair({source:'citybus',number,direction});
+ assert.equal(city('606','outbound'),'1259/2');assert.equal(city('606','inbound'),undefined);
+ assert.equal(pair(kmb('606','outbound','4')),'1563/1');
+ for(const [direction,lineRef,seq] of [['inbound','K65_YLS',2],['outbound','K65_LFS',1]]){
+  assert.equal(city('A11',direction),'1672/'+seq);
+  assert.equal(pair({source:'mtrBus',number:'K65',referenceId:'K65',lineRef,direction}),'1876/'+seq);
+ }
+});
+
+test('1.6 every boarding path has a verified service profile or an explicit gap, never both',async t=>{
+ const h=harness();t.after(h.close);
+ const b=h.load('bus-timetable'),index=await h.load('bus-route-variants').readBusVariantEvidence();
+ const {unresolved,mapped}=data.serviceCoverage;
+ assert.equal(Object.keys(data.services).length+Object.keys(unresolved).length,index.size);
+ const counts={};
+ for(const [key,ctx] of index){
+  const i=identity(key),profile=b.readBusService(i,ctx,now);
+  if(unresolved[key]){
+   assert(!profile&&!data.services[key]&&!data.records[key],key);
+   continue;
+  }
+  assert(profile?.tdRoutes.length,key);
+  counts[i.source]=(counts[i.source]??0)+1;
+  assert.equal(profile.signature,b.timetableStopSignature(ctx.stops),key);
+  assert.equal(b.readBusService(i,{...ctx,destination:{zh:'其他終點',en:'Different terminus'}},now),undefined,key);
+  assert.equal(b.readBusService(i,{...ctx,stops:ctx.stops.slice(1)},now),undefined,key);
+  if(data.records[key])assert(profile.tdRoutes.includes(data.records[key].td[1]),key);
+ }
+ assert.deepEqual(counts,mapped);
+});
+
+test('1.6 classification without departures respects direction, variant, operator, stale data and ETA errors',t=>{
+ const h=harness();t.after(h.close);const b=h.load('bus-timetable');
+ const city=(number,direction='outbound')=>({source:'citybus',number,direction});
+ for(const [i,kind] of [
+  [kmb('36','outbound','2'),'nightHours'],[kmb('NA30','inbound'),'nightHours'],
+  [kmb('118','inbound','3'),'daysOrHours'],[city('701S'),'nightHours'],[city('N796'),'night'],
+  [city('N8P','inbound'),'night'],[{source:'nlb',number:'XB2',routeId:'113'},'daysOrHours'],
+  [{source:'mtrBus',number:'K66',direction:'outbound',referenceId:'K66-1',lineRef:'K66_TT_YPH'},'daysOrHours']
+ ]){
+  const profile=b.readBusService(i,undefined,now);
+  assert.equal(b.xmlBusServiceKind(profile),kind);
+  assert.equal(b.readBusTimetable(i,undefined,now).status,'missing');
+  const empty={target:{...i,stopId:'fixture',stopSeq:1},entries:[],match:'empty',receivedAt:now};
+  assert(b.hideLimitedEmptyEta(i,empty,undefined,now));
+  assert(!b.hideLimitedEmptyEta(i,{...empty,operatorErrors:[{source:'citybus',kind:'network'}]},undefined,now));
+  assert(!b.hideLimitedEmptyEta(i,{...empty,entries:[{arrivalAt:now+60000}]},undefined,now));
+  assert.equal(b.readBusService(i,undefined,now+b.busTimetableMaxAge),undefined);
+ }
+ for(const i of [kmb('36'),kmb('118','inbound')])assert.equal(b.readBusService(i,undefined,now).mode,'R');
+ for(const i of [city('A28'),city('14'),kmb('273A','outbound','3'),kmb('N243'),city('260X','inbound')])
+  assert.equal(b.readBusService(i,undefined,now),undefined);
 });

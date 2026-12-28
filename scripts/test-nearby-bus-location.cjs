@@ -60,6 +60,7 @@ function mount(t, {
   let effects = [];
   let screenTree;
   let tree;
+  const listFrames = [];
   let modePickerTree;
   let searchTree;
   let lineStationsTree;
@@ -183,6 +184,7 @@ function mount(t, {
     './useNavigation': { useNavigation: () => navigation },
     '@/language': { useLanguage: () => ({ locale, copy: source('i18n').messages[locale] }) },
     '@/ferry-favorites': {
+      tdFavorite: (s,d) => ({mode:'ferry',operatorId:s.operator,routeId:s.id,directionId:d,id:s.operator+':route:'+s.id+':'+d}),
       ferryFavorite: (routeId, directionId) => ({ mode: 'ferry', routeId, directionId, id: `hkkf:route:${routeId}:${directionId}` }),
       useFerryFavorites: () => ({ items: [...ferrySaved.values()], status: 'ready' }),
       setFerryFavorite: async (favorite, saved) => {
@@ -291,15 +293,17 @@ function mount(t, {
   if (tramNoBoarding) mocks['@/tram-static'] = { ...source('tram-static'), getTramBoardingVisitsForStop: () => [] };
   if (gmbDetail) {
     const row = (stopId, tc, en) => ({ stop_seq: 1, stop_id: stopId, name_tc: tc, name_en: en });
-    const stationList = (visit) => ({ ...gmbFixture.circular, data: {
-      ...gmbFixture.circular.data, route_stops: [visit],
+    const stationList = (...visits) => ({ ...gmbFixture.circular, data: {
+      ...gmbFixture.circular.data, route_stops: visits.map((visit, i) => ({ ...visit, stop_seq: i + 1 })),
     } });
     Object.assign(gmbResponses, {
       '/route/2006474': { ...gmbFixture.hki2, data: [gmbFixture.hki2.data[0]] },
       '/route/2009246': gmbFixture.kln2,
       '/route-stop/2006474/1': gmbFixture.circular,
       '/route-stop/2009246/1': stationList(row(20000418, '黃埔花園公共運輸交匯處', 'Whampoa Garden Public Transport Interchange')),
-      '/route-stop/2009246/2': stationList(row(20013966, '又一城', 'Festival Walk')),
+      '/route-stop/2009246/2': stationList(row(20013966, '又一城', 'Festival Walk'),
+        row(20017177, '龍珠街, 近大坑東邨二號遊樂場', 'Lung Chu Street, Near Tai Hang Tung Estate Playground No. 2'),
+        row(20013741, '大坑東道, 近大坑東邨東海樓', 'Tai Hang Tung Road, Near Tung Hoi House, Tai Hang Tung Estate')),
     });
   }
   mocks['@/gmb-client'] = { gmbClient: source('gmb-client').createGmbClient({ request: async (address) => {
@@ -318,8 +322,15 @@ function mount(t, {
   const ferryPaths = [];
   mocks['@/hkkf-preview'] = { hkkfPreviewEnabled: false, hkkfPreviewClient: undefined };
   if (ferryPreview) {
+    mocks['@/home-ferry-clock'] = { useHomeFerryClock: () => ferryNow };
     const clock = () => ({ wall: ferryNow, monotonic: 100 + ferryNow - ferryStartedAt });
     mocks['@/next-train-time'] = { ...source('next-train-time'), nextTrainClock: clock };
+    const sun = source('sun-ferry');
+    mocks['@/sun-ferry'] = { ...sun, readSunEta: sun.createSunReader({enabled:true,clock,request:async url=>{
+      const path='sun/'+new URL(url).searchParams.get('route');
+      ferryPaths.push(path);
+      return ferryResponse?.(path) ?? new Response('',{status:500});
+    }}) };
     mocks['@/hkkf-preview'] = {
       hkkfPreviewEnabled: true,
       hkkfPreviewClient: source('hkkf-client').createHkkfClient({ enabled: true, clock, request: async (address) => {
@@ -436,6 +447,7 @@ function mount(t, {
         }
         tree = elements(screenTree, false).find(({ type }) => type === 'FlatList');
         if (transport) {
+          listFrames.push([tree.key, tree.props.data.length]);
           const controls = elements(screenTree, false);
           const picker = controls.find(({ type }) => type.name === 'TransportModePicker');
           modePickerTree = picker.type(picker.props);
@@ -502,7 +514,7 @@ function mount(t, {
       else if (name === 'LightRailStationServices') children = stationServicesTree;
       else if (name === 'MtrNextTrains') children = mtrServicesTree;
       else if (name?.startsWith('Transport')
-        || ['BusServiceHint', 'Loading', 'ListAction', 'MtrEntryRow', 'MtrSources', 'LightRailEntryRow', 'LightRailSources', 'GlobalSearchResultRow', 'GmbSearchNotice', 'HkkfSearchNotice', 'VesselArrivals', 'HkkfNearbyRouteCard', 'HkkfNearbyPierCard', 'TramNearbyRouteCard', 'TramNearbyStopCard', 'GmbFeedback', 'GmbNearbyRouteCard', 'GmbNearbyStopCard', 'RailwayStationHeading'].includes(name)) children = node.type(node.props);
+        || ['NearbyRouteSummary', 'BusServiceHint', 'Loading', 'ListAction', 'MtrEntryRow', 'MtrSources', 'LightRailEntryRow', 'LightRailSources', 'GlobalSearchResultRow', 'GmbSearchNotice', 'HkkfSearchNotice', 'VesselArrivals', 'HkkfNearbyRouteCard', 'HkkfNearbyPierCard', 'TramNearbyRouteCard', 'TramNearbyStopCard', 'GmbFeedback', 'GmbNearbyRouteCard', 'GmbNearbyStopCard', 'RailwayStationHeading'].includes(name)) children = node.type(node.props);
     }
     return [node, ...elements(children, expand)];
   }
@@ -581,7 +593,7 @@ function mount(t, {
     },
     advanceLocationClock(ms) { locationClockOffset += ms; },
     bumpBusRevision() { busRevision++; },
-    sourceReads: () => sourceReads,
+    sourceReads: () => sourceReads, listFrames,
     transportCopy: copy.transport, tramCopy: copy.tram, busCopy: copy.bus, mtrCopy: copy.mtr, lightRailCopy: copy.lightRail,
     tramFavoriteWrites, tramEtaPaths, ferryPaths, ferryCopy: copy.ferry,
     setFerryTime(value) { ferryNow = Date.parse(value); }, savedGmb, gmbPaths, gmbCopy: copy.minibus, catalogueRoutes, theme: source('theme'),
@@ -1421,6 +1433,7 @@ for (const mode of ['routes', 'stops']) {
       assert.equal(page.routes.at(-1).pathname, '/bus/nearby/stop');
       assert.equal(page.routes.at(-1).params.stopId, rows[14].stops[0].stop_id);
     }
+    page.listFrames.length = 0;
     page.expirePosition(); // Exceed the verified 10-second cache window before testing a fresh GPS response.
   page.focus(false);
     page.focus(true);
@@ -1438,6 +1451,19 @@ for (const mode of ['routes', 'stops']) {
     page.paint();
     assert.equal(page.list().key, listKey);
     assert.deepEqual(page.rows(), rows);
+    for (const index of [13, 15]) {
+      page.showRows([index], index * 100);
+      page.focus(false);
+      await page.settle();
+      page.focus(true);
+      await page.settle();
+      page.paint();
+    }
+    assert.ok(page.listFrames.length);
+    for (const [key, count] of page.listFrames) {
+      assert.equal(key, listKey);
+      assert.equal(count, rows.length, 'Even a single empty render can clamp native scroll to zero');
+    }
     assert.deepEqual(scrolls, []);
     assert.ok(page.findAction(copy.modes.bus).props.accessibilityState.selected);
     assert.ok(page.findAction(mode === 'routes' ? labels.byRoute : labels.byStop).props.accessibilityState.selected);
@@ -1462,10 +1488,11 @@ test('a changed GPS ranking keeps a visible station nearby with one layout fallb
   await page.settle();
   const listKey = page.list().key;
   const scrolls = page.attachList({ failIndex: true });
-  const anchorStart = 14;
   const rowKey = page.list().props.keyExtractor;
+  const anchorStart = page.rows().map(rowKey).indexOf('stop-group:citybus:001176');
+  assert.ok(anchorStart > 0);
   const originalVisible = page.rows().slice(anchorStart, anchorStart + 3).map(rowKey);
-  page.showRows([anchorStart, anchorStart + 1, anchorStart + 2], 1400);
+  page.showRows([anchorStart, anchorStart + 1, anchorStart + 2], anchorStart * 100);
   page.expirePosition(); // Exceed the verified 10-second cache window before testing a fresh GPS response.
   page.focus(false);
   page.focus(true);
@@ -1483,7 +1510,7 @@ test('a changed GPS ranking keeps a visible station nearby with one layout fallb
   page.paint();
   assert.deepEqual(scrolls, [
     { method: 'index', index, animated: false },
-    { method: 'offset', offset: Math.max(0, 1400 + (index - anchorStart) * 100), animated: false },
+    { method: 'offset', offset: Math.max(0, anchorStart * 100 + (index - anchorStart) * 100), animated: false },
   ]);
 });
 
@@ -2121,11 +2148,19 @@ for (const locale of ['zh-HK', 'en']) {
       assert.deepEqual(page.etaRoutes(), [], 'No batch rail forecasts are requested');
       const first = page.rows()[0];
       const wording = (railMode === 'mtr' ? copy.entranceDistance : copy.referenceDistance)(labels.metres(0));
-      assert(page.rowElements(0).some(({ props }) => props.children === wording));
+      assert(page.rowElements(0).some(({ props }) => props.accessibilityLabel?.includes(wording)));
+      const forecast = () => page.rowElements(0).find(node => node.type?.name === 'RailwayDepartures');
+      assert.equal(forecast(), undefined);
+      page.showRows([0], 0);
+      await page.settle();
+      assert.equal(forecast()?.props.row.boarding.id, first.boarding.id);
+      page.showRows([], 0);
+      await page.settle();
+      assert.equal(forecast(), undefined);
       page.openResult(0);
       assert.deepEqual(page.routes.at(-1), railMode === 'mtr'
-        ? { pathname: '/mtr/[kind]', params: { kind: 'line', code: first.entry.id } }
-        : { pathname: '/light-rail/[kind]', params: { kind: 'route', id: first.entry.id } });
+        ? { pathname: '/mtr/[kind]', params: { kind: 'line', code: first.entry.id, boardingStation: first.boarding.id } }
+        : { pathname: '/light-rail/[kind]', params: { kind: 'route', id: first.entry.id, boardingStop: first.boarding.id } });
 
       for (const radius of [400, 800, 1500]) {
         if (radius !== 400) {
@@ -2197,8 +2232,8 @@ test('All merges four actual transport types with one point/radius, stable IDs a
       const minibusIndex = rows.indexOf(firstMinibus);
       if (radius === 400 && view === 'routes') {
         page.openResult(minibusIndex);
-        const { routeId, routeSeq } = firstMinibus.visit;
-        assert.deepEqual(page.routes.at(-1), { pathname: '/minibus/[id]', params: { id: String(routeId), routeSeq: String(routeSeq) } });
+        const { routeId, routeSeq, stopSeq, stopId } = firstMinibus.visit;
+        assert.deepEqual(page.routes.at(-1), { pathname: '/minibus/[id]', params: { id: String(routeId), routeSeq: String(routeSeq), stopSeq: String(stopSeq), stopId: String(stopId) } });
       }
       if (radius === 400 && view === 'stops') {
         page.openResult(minibusIndex); await page.settle();
@@ -2545,7 +2580,7 @@ for (const locale of ['zh-HK', 'en']) {
     assert.ok(page.rows().length > 0);
     const visit = page.rows()[0].visit;
     page.openResult(0);
-    assert.deepEqual(page.routes.at(-1), { pathname: '/minibus/[id]', params: { id: String(visit.routeId), routeSeq: String(visit.routeSeq) } });
+    assert.deepEqual(page.routes.at(-1), { pathname: '/minibus/[id]', params: { id: String(visit.routeId), routeSeq: String(visit.routeSeq), stopSeq: String(visit.stopSeq), stopId: String(visit.stopId) } });
     page.press(page.labels.byStop);
     await page.settle();
     assert.ok(page.shows(page.transportCopy.nearbyStops));
@@ -2627,7 +2662,7 @@ for (const locale of ['zh-HK', 'en']) {
     await page.settle();
     page.press(page.labels.landmarks.central);
     await page.settle();
-    assert.equal(page.rows().length, 3);
+    assert.equal(page.rows().length, 9);
     page.press(page.transportCopy.straightLineRadius(page.labels.metres(400)));
     await page.settle();
     page.press(page.labels.kilometres(1.5));
@@ -2637,11 +2672,12 @@ for (const locale of ['zh-HK', 'en']) {
     await page.settle();
     assert.ok(page.shows(copy.searchRoutes));
     assert.deepEqual(page.rows().map(({ id, distance }) => [id, distance]),
-      [['hkkf:route:3:outbound', undefined], ['hkkf:route:3:inbound', undefined]]);
+      [['hkkf:route:3:outbound', undefined], ['hkkf:route:3:inbound', undefined],
+       ['sunFerry:route:7006:7006-1-101108-101107',undefined],['sunFerry:route:7006:7006-2-101107-101108',undefined]]);
     page.press(copy.byPier);
     await page.settle();
     assert.ok(page.shows(copy.searchPiers));
-    assert.deepEqual(page.rows().map(({ id, distance }) => [id, distance]), [['hkkf:pier:2', undefined]]);
+    assert.deepEqual(page.rows().map(({ id, distance }) => [id, distance]), [['hkkf:pier:2', undefined],['sunFerry:pier:101108',undefined]]);
     page.openResult(0);
     await page.settle();
     const directions = page.rowElements(0).filter(({ type }) => type === 'Pressable');
@@ -2661,7 +2697,7 @@ for (const locale of ['zh-HK', 'en']) {
     await page.settle();
     assert.ok(page.shows(copy.nearbyPiers));
     assert.ok(page.shows(page.labels.kilometres(1.5)));
-    assert.deepEqual(new Set(page.rows().map(({ id }) => id)), new Set(['hkkf:pier:1', 'hkkf:pier:2']));
+    assert.deepEqual(new Set(page.rows().filter(r=>r.id.startsWith("hkkf:")).map(({ id }) => id)), new Set(['hkkf:pier:1', 'hkkf:pier:2']));
     assert.ok(page.rows().every(({ distance }) => Number.isFinite(distance)));
     assert.equal(page.requests.length, 0);
     assert.deepEqual(page.ferryPaths, []);
@@ -2677,9 +2713,10 @@ test('Ferry nearby uses the current fix, sorts departures by boarding distance a
   const point = { latitude: 22.284587, longitude: 114.037164 };
   page.fix(page.requests.length - 1, point);
   await page.settle();
-  assert.deepEqual(page.rows().map(({ id }) => id), ['hkkf:route:3:inbound', 'hkkf:route:4:outbound']);
-  assert.ok(page.rowElements(0).some(({ props }) => props.children === 'From Peng Chau Pier'));
-  assert.ok(page.rowElements(0).some(({ props }) => props.children === 'To Central Pier 6 (West Berth)'));
+  assert.deepEqual(page.rows().filter(r=>r.id.startsWith("hkkf:")).map(({ id }) => id), ['hkkf:route:3:inbound', 'hkkf:route:4:outbound']);
+  const summary = page.rowElements(0).find(node => node.type.name === 'NearbyRouteSummary');
+  assert.equal(summary.props.boarding, 'Peng Chau Pier → Central Pier 6 (West Berth)');
+  assert.match(summary.props.spoken, /From Peng Chau Pier · To Central Pier 6 .*West Berth/);
   page.openResult(0);
   const { params } = page.routes.at(-1);
   assert.deepEqual(params, { id: '3', operatorId: 'hkkf', direction: 'inbound' });
@@ -2707,15 +2744,16 @@ test('Ferry nearby distinguishes a failed fix from an empty radius and supports 
   assert.ok(page.shows(copy.noNearbyRoutes(page.labels.metres(400))));
   page.press(page.labels.expand(page.labels.metres(800)));
   await page.settle();
-  assert.equal(page.rows().length, 3);
+  assert.equal(page.rows().length, 12);
 });
 
 test('Ferry nearby snapshot matches all six source records and eight audited departure directions', (t) => {
-  const { hkkfNearbyPiers, searchHkkfNearbyCatalogue } = mount(t).nearbyFerry();
+  const { hkkfNearbyPiers: allPiers, searchHkkfNearbyCatalogue } = mount(t).nearbyFerry();
   const expected = {
     1: ['1:outbound', '2:outbound'], 2: ['3:outbound'], 3: ['2:inbound'],
     4: ['3:inbound', '4:outbound'], 5: ['1:inbound'], 6: ['4:inbound'],
   };
+  const hkkfNearbyPiers=allPiers.filter(p=>p.id.startsWith("hkkf:"));
   assert.equal(hkkfNearbyPiers.length, 6);
   for (const [index, pier] of hkkfNearbyPiers.entries()) {
     const id = index + 1;
@@ -3560,12 +3598,12 @@ for (const locale of ['zh-HK','en']) {
   });
 }
 
-test('HKKF offline catalogue keeps four route entities, eight directions and six piers without distances',t=>{
+test('Combined offline catalogue keeps distinct route, boarding and pier identities without distances',t=>{
   const {readHkkfCatalogue}=mount(t).nearbyFerry();
   const routes=readHkkfCatalogue('','routes'),piers=readHkkfCatalogue('','stops');
-  assert.equal(routes.length,4);assert.equal(new Set(routes.map(r=>r.key)).size,4);
-  assert.equal(new Set(routes.flatMap(r=>r.service.directions.map(d=>d.routeId+':'+d.directionId))).size,8);
-  assert.equal(piers.length,6);assert.equal(new Set(piers.map(p=>p.id)).size,6);
+  assert.equal(routes.length,25);assert.equal(new Set(routes.map(r=>r.key)).size,25);
+  assert.equal(new Set(routes.flatMap(r=>r.service.directions.map(d=>d.routeId+':'+d.directionId))).size,95);
+  assert.equal(piers.length,53);assert.equal(new Set(piers.map(p=>p.id)).size,53);
   assert.ok([...routes,...piers].every(r=>r.distance===undefined));
   assert.deepEqual(readHkkfCatalogue('喜灵洲','routes').map(r=>r.service.operatorRouteId),['4']);
   assert.deepEqual(readHkkfCatalogue('喜靈洲','stops').map(r=>r.id),['hkkf:pier:6']);
@@ -3583,13 +3621,13 @@ for(const locale of ['zh-HK','en']){
       const copy=page.ferryNearbyCopy();
       assert.ok(!page.shows(copy.browseCatalogue));
       page.press(copy.moreOptions);await page.settle();page.press(copy.browseCatalogue);await page.settle();
-      assert.equal(page.rows().length,4);assert.ok(page.rows().every(r=>r.kind==='ferry_route'));
-      if(locationState==='pending'){page.fix(0,page.landmarks.central);await page.settle();assert.equal(page.rows().length,4);}
+      assert.equal(page.rows().length,25);assert.ok(page.rows().every(r=>r.kind==='ferry_route'));
+      if(locationState==='pending'){page.fix(0,page.landmarks.central);await page.settle();assert.equal(page.rows().length,25);}
       assert.deepEqual(page.ferryPaths,[]);
       assert.ok(!page.visibleElements().some(({props})=>props.accessibilityLabel===page.transportCopy.distanceInfo));
       assert.ok(page.rows().every(r=>r.distance===undefined));
       page.openResult(0);assert.deepEqual(page.routes.at(-1),{pathname:'/ferry/[id]',params:{id:'1',operatorId:'hkkf'}});
-      page.press(copy.byPier);await page.settle();assert.equal(page.rows().length,6);
+      page.press(copy.byPier);await page.settle();assert.equal(page.rows().length,53);
       assert.ok(page.rows().every(r=>r.kind==='nearby-ferry-pier'&&r.distance===undefined));
       page.openResult(0);await page.settle();
       const actions=page.rowElements(0).filter(({type})=>type==='Pressable');
@@ -3619,12 +3657,12 @@ for(const locale of ['zh-HK','en']){
     page.press(page.transportCopy.modes.ferry);await page.settle();
     assert.deepEqual(page.rows().map(r=>r.id),nearby);
     page.press(ferry.moreOptions);await page.settle();assert.ok(page.shows(ferry.browseCatalogue));
-    page.press(ferry.browseCatalogue);await page.settle();assert.equal(page.rows().length,6);
+    page.press(ferry.browseCatalogue);await page.settle();assert.equal(page.rows().length,53);
     assert.ok(page.rows().every(r=>r.kind==='nearby-ferry-pier'));
     page.press(page.transportCopy.modes.tram);await page.settle();
     assert.ok(page.rows().every(r=>r.kind==='tram_route'));assert.equal(page.rows().length,6);
     page.press(page.transportCopy.modes.ferry);await page.settle();
-    page.focus(false);page.focus(true);await page.settle();assert.equal(page.rows().length,6);
+    page.focus(false);page.focus(true);await page.settle();assert.equal(page.rows().length,53);
     page.press(ferry.moreOptions);await page.settle();page.press(ferry.browseNearby);await page.settle();
     assert.deepEqual(page.rows().map(r=>r.id),nearby);
     assert.ok(page.findAction(page.transportCopy.straightLineRadius(page.labels.kilometres(1.5))));
@@ -4077,7 +4115,8 @@ test('Nearby tram and All present one on-demand list note and suppress routine c
           if (view === 'routes') {
             const name = row.choice.visit.stop.localizedStopNames[locale];
             const label = locale === 'en' ? `Suggested boarding stop: ${name}` : `建議上車站：${name}`;
-            assert.ok(elements.some(({ props }) => props.children === label));
+            assert.ok(elements.some(({ props }) => props.accessibilityLabel?.includes(label)));
+            assert.equal(elements.find(n => n.type.name === 'NearbyRouteSummary').props.boarding, name);
           }
         });
         assert.deepEqual([...seen].sort(), ['active', 'unknown']);
@@ -4535,4 +4574,183 @@ test('FB-11 a new entry with no All/200m snapshot queries the default once and n
  assert(page.findAction(copy.straightLineRadius(labels.metres(200))));
  assert.notEqual(page.rows(),old);assert(page.rows().every(row=>allTransitDistance(row)<=200));
  assert.equal(page.queries.length,reads+1);assert.equal(page.requests.length,gps);
+});
+
+for(const locale of ['zh-HK','en'])test('TD offline ferries select exact boarding pattern, never call HKKF APIs '+locale,async t=>{
+  const page=mount(t,{transport:true,ferryPreview:true,locale});
+  await page.settle();
+  page.press(page.transportCopy.modes.ferry);await page.settle();
+  page.fix(0,require('../assets/data/td-ferries.json').piers['101339']);await page.settle();
+  const index=page.rows().findIndex(r=>r.id==='star:route:7030:7030-2-101339-101119');
+  assert.ok(index>=0);
+  page.openResult(index);
+  const params=page.routes.at(-1).params;
+  assert.equal(params.operatorId,'star');
+  const detail=mount(t,{ferryPreview:true,locale,ferryDetail:params});await detail.settle();
+  assert.equal(detail.directionFilters().selected,params.direction);
+  assert.ok(detail.visibleElements().some(({props})=>Array.isArray(props.children) && props.children.join('').includes(locale==='en'?'Every':'分鐘')));
+  detail.directionFilters().onSelect('7030-1-101119-101339');await detail.settle();
+  assert.equal(detail.directionFilters().selected,'7030-1-101119-101339');
+  assert.deepEqual(detail.ferryPaths,[]);
+});
+
+for(const locale of ['zh-HK','en'])test('Sun Ferry: arrival at destination is separate from boarding, reverse and return use exact feed '+locale,async t=>{
+  const stamp='2026-12-27T11:24:06+08:00';
+  const page=mount(t,{ferryPreview:true,locale,ferryNow:Date.parse(stamp),
+    ferryDetail:{operatorId:'sunFerry',id:'7005'},ferryResponse:path=>new Response(JSON.stringify({
+      type:'ETA',generated_timestamp:stamp,data:[{routecode:path==='sun/CECC'?'CECCH':'CCCE',
+        date_timestamp:stamp,depart_time:'11:00',eta:path==='sun/CECC'?'11:33':null}]
+    }))});
+  await page.settle();
+  assert.deepEqual(page.ferryPaths,['sun/CECC']);
+  assert.ok(page.visibleElements().some(({props})=>Array.isArray(props.children) &&
+    props.children.join('').includes('11:30 · '+page.ferryCopy.departureIn(6))));
+  assert.ok(page.shows('11:33') && page.shows(page.ferryCopy.arrivalNote));
+  assert.ok(page.shows(locale==='en'?'Arrival at Cheung Chau Pier':'抵達長洲渡輪碼頭'));
+  page.directionFilters().onSelect('7005-2-101101-101102');await page.settle();
+  assert.ok(!page.shows('11:33') && page.shows(page.ferryCopy.etaEmpty));
+  page.directionFilters().onSelect('7005-1-101102-101101');await page.settle();
+  assert.ok(page.shows('11:33'));
+  assert.deepEqual(page.ferryPaths,['sun/CECC','sun/CCCE']);
+});
+
+for (const locale of ['zh-HK', 'en']) {
+  test('Compact nearby routes keep the boarding point, direction and distance together '+locale, async t => {
+    for (const rail of [true, false]) {
+      const page = mount(t, { transport:true, locale, initialRadius:1500, tramEnabled:true, ferryPreview:true });
+      await page.settle();
+      page.fix(0, rail ? page.geo().getLightRailStopPositions('380')[0].coordinate : page.landmarks.central);
+      await page.settle();
+      const rows = page.rows();
+      const indexes = rail ? [rows.findIndex(r => r.entry?.id === '614')] :
+        ['nearby-railway','nearby-tram-route','nearby-ferry-route','nearby-gmb-route'].map(kind=>rows.findIndex(r=>r.kind===kind));
+      for (const index of indexes) {
+        assert.ok(index >= 0);
+        const elements = page.rowElements(index);
+        const summary = elements.find(n=>n.type.name === 'NearbyRouteSummary');
+        assert.ok(summary?.props.title && summary.props.boarding && summary.props.distance);
+        assert.ok(summary.props.spoken.includes(summary.props.distance));
+        assert.ok(elements.some(n=>n.props.children?.[0]===summary.props.boarding && n.props.children[1]?.props?.tone==='primary'));
+        assert.ok(elements.every(n=>!n.props.numberOfLines && n.props.allowFontScaling!==false));
+        if (rail) {
+          assert.match(summary.props.subtitle,/↔/);
+          assert.equal(summary.props.boarding,locale==='en'?'Hung Shui Kiu':'洪水橋');
+          assert.ok(!elements.some(n=>n.props.children===page.lightRailCopy.routeType));
+        }
+      }
+    }
+  });
+}
+
+for (const locale of ['zh-HK','en']) test('Nearby 610 carries Hung Shui Kiu into both forecasts '+locale, async t => {
+  const page=mount(t,{transport:true,locale,initialRadius:200});
+  await page.settle();
+  page.fix(0,page.geo().getLightRailStopPositions('380')[0].coordinate);
+  await page.settle();
+  page.press(page.transportCopy.modes.lightRail);
+  await page.settle();
+  page.openResult(page.rows().findIndex(r=>r.entry.id==='610'));
+  const params=page.routes.at(-1).params;
+  assert.deepEqual(params,{kind:'route',id:'610',boardingStop:'380'});
+  const detail=mount(t,{lightRailDetail:params,locale});
+  await detail.settle();
+  for(const directionId of ['1','2']){
+    if(directionId==='2'){detail.directionFilters().onSelect('2');await detail.settle();}
+    assert.ok(detail.shows(detail.transportCopy.boardingAt(locale==='en'?'Hung Shui Kiu':'洪水橋')));
+    assert.deepEqual(detail.detailRows().filter(r=>r.selected).map(r=>r.entry.id),['380']);
+    assert.deepEqual(detail.lightRailForecastProps().directionService,{mode:'light_rail',lineId:'610',stationId:'380',directionId});
+    assert.equal(detail.lightRailForecastProps().autoRefresh,true);
+  }
+  assert.equal(detail.requests.length,0);
+});
+
+test('Nearby Light Rail validates terminus, loop segment and unrelated stop', async t=>{
+  for (const [id,boardingStop,pattern,direction] of [['610','600','2','2'],['705','550','2','loop'],['610','550','1',undefined]]) {
+    const page=mount(t,{lightRailDetail:{kind:'route',id,boardingStop}});
+    await page.settle();
+    assert.equal(page.directionFilters().selected,pattern);
+    assert.equal(page.lightRailForecastProps()?.directionService.directionId,direction);
+    if(id==='610' && direction) {
+      page.directionFilters().onSelect('1');await page.settle();
+      assert.equal(page.lightRailForecastProps(),undefined);
+    }
+  }
+});
+
+for (const locale of ['zh-HK','en']) test('Tuen Ma Line opens at Tin Shui Wai and changes forecast with direction '+locale, async t=>{
+  const page=mount(t,{transport:true,locale,initialRadius:1500});
+  await page.settle();
+  page.fix(0,page.geo().getMtrStationPositions('TIS')[0].coordinate);
+  await page.settle();
+  page.press(page.transportCopy.modes.mtr);
+  await page.settle();
+  page.openResult(page.rows().findIndex(r=>r.entry.id==='TML'));
+  const params=page.routes.at(-1).params;
+  assert.deepEqual(params,{kind:'line',code:'TML',boardingStation:'TIS'});
+  const detail=mount(t,{locale,mtrDetail:params});
+  await detail.settle();
+  for (const [pattern,directionId] of [['UT','UP'],['DT','DOWN']]) {
+    detail.directionFilters().onSelect(pattern);
+    await detail.settle();
+    assert.deepEqual(detail.detailRows().filter(row=>row.selected).map(row=>row.entry.id),['TIS']);
+    const card=detail.visibleElements().find(n=>n.type.name==='ForecastCard');
+    assert.deepEqual(card.props.directionService,{mode:'mtr',lineId:'TML',stationId:'TIS',directionId});
+    assert.ok(card.props.autoRefresh);
+  }
+  assert.equal(detail.requests.length,0);
+});
+
+test('Nearby MTR validates terminals, branches and unrelated boarding points',async t=>{
+  for (const [code,boardingStation,pattern] of [['TML','TUM','DT'],['EAL','LMC','LMC-DT'],['TML','LMC',undefined]]) {
+    const detail=mount(t,{mtrDetail:{kind:'line',code,boardingStation}});
+    await detail.settle();
+    const card=()=>detail.visibleElements().find(n=>n.type.name==='ForecastCard');
+    assert.equal(card()?.props.patternId,pattern);
+    if(pattern){
+      detail.directionFilters().onSelect('UT');await detail.settle();
+      assert.equal(card(),undefined);
+    }
+  }
+});
+
+test('Nearby minibus opens the exact intermediate stop above the list and clears it in reverse',async t=>{
+  const page=mount(t,{locale:'en',gmbDetail:{id:'2009246',routeSeq:'2',stopId:'20017177',stopSeq:'2'}});
+  await page.settle();
+  const texts=page.visibleElements().map(n=>n.props.children);
+  assert.ok(texts.includes(page.gmbCopy.etaTitle));
+  assert.ok(texts.indexOf(page.gmbCopy.etaTitle)<texts.indexOf(page.gmbCopy.stops));
+  assert.deepEqual(page.gmbPaths.filter(p=>p.startsWith('/eta/')),['/eta/route-stop/2009246/2/2']);
+  page.directionFilters().onSelect('1');await page.settle();
+  assert.ok(!page.shows(page.gmbCopy.etaTitle));
+});
+
+test('Shan Tsui Court retains both Citybus 82 boarding points in All and Bus at 200 m', async t => {
+  const page = mount(t, { transport: true, initialRadius: 200 });
+  await page.settle();
+  page.fix(0, { latitude: 22.269331, longitude: 114.233541 });
+  await page.settle();
+  for (const mode of ['all', 'bus']) {
+    if (mode === 'bus') {
+      page.press(page.transportCopy.modes.bus);
+      await page.settle();
+    }
+    const rows = page.rows();
+    for (const [direction, stopId, stopSeq] of [['outbound', '001231', 14], ['inbound', '001219', 17]]) {
+      const index = rows.findIndex(row => row.route?.target.number === '82' && row.route.target.direction === direction);
+      assert.ok(index >= 0);
+      const { route, stop } = rows[index];
+      assert.equal(stop.stop_id, stopId);
+      assert.equal(route.target.stopSeq, stopSeq);
+      assert.equal(Math.round(stop.distance), direction === 'outbound' ? 0 : 90);
+      page.showRows([index], index * 120);
+      await page.settle();
+      assert.deepEqual(page.visibleBusIds(), [route.id]);
+      const card = await page.renderBusFragment(page.renderRow(index));
+      assert.ok(card.some(({ props }) => props.children === '82'));
+      card.find(({ type, props }) => type === 'Pressable' && props.onPress).props.onPress();
+      assert.deepEqual(page.routes.at(-1), { pathname: '/bus/route', params: {
+        routeId: 'CTB:82', direction, stopId, stopSeq: String(stopSeq),
+      } });
+    }
+  }
 });

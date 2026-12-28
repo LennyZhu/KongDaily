@@ -44,10 +44,16 @@ export function ensureRestaurants() {
 }
 
 function remember({ payload }: Payload) {
-  const row = JSON.parse(payload) as Facility;
+  const row = JSON.parse(payload) as Facility & { coordinateReview?: { epdId?: string; geoAddress?: string; reviewed: string } };
   const facility: Facility = { ...row, source: metadata.source, category: 'restaurants', sourceUrl: metadata.datasetUrl,
-    sourceName: { 'zh-HK': '食物環境衞生署／空間數據共享平台', en: 'FEHD / CSDI Portal' },
-    updatedAt: metadata.snapshotDate, coordinateUpdatedAt: metadata.spatialRevisionDate,
+    sourceName: row.coordinateReview?.geoAddress ? {
+      'zh-HK': `食環署／空間數據共享平台 · 位置參考數字政策辦公室地址查找服務的樓宇座標（${row.coordinateReview.reviewed} 核對），未必是店舖入口`,
+      en: `FEHD / CSDI Portal · Approximate building location from the Digital Policy Office Address Lookup Service (checked ${row.coordinateReview.reviewed}). The shop entrance may differ.`,
+    } : row.coordinateReview ? {
+      'zh-HK': `食環署／空間數據共享平台 · 位置參考環保署同一舖位的回收點（${row.coordinateReview.reviewed} 核對），未必是入口`,
+      en: `FEHD / CSDI Portal · Approximate location from an EPD collection point in the same shop (checked ${row.coordinateReview.reviewed}). The entrance may differ.`,
+    } : { 'zh-HK': '食物環境衞生署／空間數據共享平台', en: 'FEHD / CSDI Portal' },
+    updatedAt: metadata.snapshotDate, coordinateUpdatedAt: row.coordinateReview ? undefined : metadata.spatialRevisionDate,
     typeName: metadata.typeLabels[row.officialType as keyof typeof metadata.typeLabels] };
   records.set(facility.officialId, facility);
   if (records.size > 1024) records.delete(records.keys().next().value!);

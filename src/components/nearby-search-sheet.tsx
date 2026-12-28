@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, AppState, Keyboard, Modal, Pressable, ScrollView, StyleSheet, TextInput, View, type TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { facilityDistance } from '@/components/facility-selection-card';
+import { distanceBetween, type Coordinates } from '@/nearby-bus-data';
 import { facilityVisuals } from '@/components/nearby-facilities-map';
 import { AppText, Icon, type IconName } from '@/components/ui';
 import { facilityId, facilityText, petFacilityType, type FacilityCategory } from '@/facilities';
@@ -15,9 +17,11 @@ import { colors, homeLayout, radius, space, touchTarget, typography } from '@/th
 
 type OnlineSearch = { query: string; attempt: number } & ({ response: LandsdSearchResponse } | { issue: LandsdSearchIssue });
 
-export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locating, locationIssue, category }: {
+export function NearbySearchSheet({ initialValue = '', origin, onChoose, onClose, onEdit, onLocate, locating, locationIssue, category }: {
+  initialValue?: string;
+  origin?: Coordinates;
   onChoose: (result: NearbySearchResult) => void;
-  onClose: () => void;
+  onClose: (cleared: boolean) => void;
   onEdit: () => void;
   onLocate: () => void;
   locating: boolean;
@@ -28,24 +32,26 @@ export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locatin
   const { nearby: labels, nearbyBus } = copy;
   const text = labels.placeSearch;
   const input = useRef<TextInputInstance>(null);
-  const [value, setValue] = useState('');
+  // Opening the editor alone must not send a selected name to online search.
+  const [draft, setDraft] = useState<string>();
+  const value = draft ?? initialValue;
   const [attempt, setAttempt] = useState(0);
   const [online, setOnline] = useState<OnlineSearch>();
   const [active, setActive] = useState(AppState.currentState !== 'background');
   const [onlinePlaces, setOnlinePlaces] = useState(false);
-  const allowOnlinePlaces = category !== 'restaurants' || onlinePlaces;
-  const query = normalizePlaceQuery(value);
+  const allowOnlinePlaces = (category !== 'restaurants' && category !== 'supermarkets') || onlinePlaces;
+  const query = normalizePlaceQuery(draft ?? '');
   const ready = canSearchLandsd(query);
   const current = online?.query === query && online.attempt === attempt ? online : undefined;
   const response = current && 'response' in current ? current.response : undefined;
   const issue = current && 'issue' in current ? current.issue : undefined;
   const restaurants = useRestaurantSearch(query, category === 'restaurants');
   const local = useMemo(() => {
-    const all = searchNearbyPlaces(query);
+    const all = searchNearbyPlaces(query, category, origin);
     const facilities = category === 'restaurants' ? restaurants.data?.facilities ?? []
-      : category ? all.facilities.filter(facility => facility.category === category) : all.facilities;
-    return { ...all, facilities, facilityCount: category === 'restaurants' ? restaurants.data?.total ?? 0 : category ? facilities.length : all.facilityCount };
-  }, [query, category, restaurants.data]);
+      : all.facilities;
+    return { ...all, facilities, facilityCount: category === 'restaurants' ? restaurants.data?.total ?? 0 : all.facilityCount };
+  }, [query, category, origin, restaurants.data]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => setActive(state === 'active'));
@@ -75,8 +81,12 @@ export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locatin
   function edit(next: string) {
     onEdit();
     if (normalizePlaceQuery(next) !== query) setOnline(undefined);
-    setValue(next);
+    if (!next) setOnlinePlaces(false);
+    setDraft(next);
   }
+
+  // Wait until dismissal so replacing a query never starts GPS mid-edit.
+  const dismiss = () => onClose(!!initialValue && !value.trim());
 
   function choose(result: NearbySearchResult) {
     Keyboard.dismiss();
@@ -87,12 +97,12 @@ export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locatin
     [...new Set(fields.flatMap((field) => field ? [facilityText(field, locale)] : []).filter(Boolean))].join(' · ');
 
   return (
-    <Modal visible presentationStyle="pageSheet" animationType="slide" onShow={() => input.current?.focus()} onRequestClose={onClose}>
+    <Modal visible presentationStyle="pageSheet" animationType="slide" onShow={() => input.current?.focus()} onRequestClose={dismiss}>
       <SafeAreaView edges={['left', 'right', 'bottom']} style={styles.screen} accessibilityViewIsModal>
         <View style={styles.header}>
           <View style={styles.field}>
             <Icon name="magnifyingglass" size={20} />
-            <TextInput ref={input} style={styles.input} value={value} onChangeText={edit} maxLength={placeSearchMaxLength}
+            <TextInput ref={input} style={styles.input} value={value} onChangeText={edit} selectTextOnFocus={draft === undefined && !!initialValue} maxLength={placeSearchMaxLength}
               accessibilityLabel={labels.searchPlaces} placeholder={labels.searchPlaces} placeholderTextColor={colors.muted}
               returnKeyType="search" autoCapitalize="none" autoCorrect={false} />
             {!!value && (
@@ -103,7 +113,7 @@ export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locatin
               </Pressable>
             )}
           </View>
-          <Pressable accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}>
+          <Pressable accessibilityRole="button" onPress={dismiss} style={({ pressed }) => [styles.cancel, pressed && styles.pressed]}>
             <AppText variant="detail" tone="primary" style={styles.cancelText}>{labels.navigation.cancel}</AppText>
           </Pressable>
         </View>
@@ -122,7 +132,9 @@ export function NearbySearchSheet({ onChoose, onClose, onEdit, onLocate, locatin
               {local.facilities.map((facility) => (
                 <SearchRow key={facilityId(facility)} icon={facilityVisuals[facility.category].icon} title={facilityText(facility.name, locale)}
                   detail={addressLine(facility.area ?? facility.district, facility.address)}
-                  source={facility.category === 'pets' ? petFacilityType(facility, labels)
+                  source={facility.category === 'supermarkets' && origin && facility.coordinate
+                    ? labels.directDistance(facilityDistance(distanceBetween(origin, facility.coordinate), nearbyBus))
+                    : facility.category === 'pets' ? petFacilityType(facility, labels)
                     : facility.sourceName ? facilityText(facility.sourceName, locale) : undefined}
                   onPress={() => choose({ kind: 'facility', facility })} />
               ))}

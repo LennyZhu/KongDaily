@@ -40,6 +40,188 @@ def normalized(value):
     return re.sub(r'\s+', ' ', unicodedata.normalize('NFKC', value or '')).strip().lower().replace('‘', "'").replace('’', "'")
 
 
+# Reviewed public EPD collection points inside an identified restaurant.
+# Preserve the FEHD licence, and retire the correction if the premises or point changes.
+# CSDI epd_rcd_1630899452408_9505, cp_id 8352, 2026-12-27. Cross-check:
+# https://www.mcdonalds.com.hk/find-a-restaurant/317/ (same shopping centre and unit).
+POINT_REVIEWS = [{
+    'licence': '2294805589', 'type': 'RL', 'name': '麥當勞餐廳',
+    'address': '新界元朗 洪水橋田心路 洪福邨 洪福商場 地下1號鋪',
+    'original': (22.434968, 113.995565), 'point': (22.436036, 113.997484),
+    'epdId': '8352', 'reviewed': '2026-12-27',
+}]
+
+# DPO Address Lookup Service, GeoAddress + WGS84 premises point (not shop entrance).
+# https://data.gov.hk/en-data/dataset/hk-dpo-als_01-als
+POINT_REVIEWS += [
+    {
+        'licence': '3117801351', 'type': 'RR', 'name': 'Pool Bar',
+        'address': '香港大嶼山東涌怡東路9號 香港東涌世茂喜來登酒店三樓(B部份)',
+        'original': (22.311768, 114.043332), 'point': (22.29566, 113.94629),
+        'geoAddress': '1250717433T20200527', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '2218819090', 'type': 'RL', 'name': 'The Opposites',
+        'address': '香港中環荷李活道49號 鴻豐商業中心地下低層',
+        'original': (22.28275, 114.148252), 'point': (22.28278, 114.1531),
+        'geoAddress': '3381815989T20050430', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '2251810254', 'type': 'RL', 'name': '大快活快餐',
+        'address': '九龍觀塘成業街7號 東廣場1樓101-103 & 105-107鋪',
+        'original': (22.315782, 114.22309), 'point': (22.31092, 114.22631),
+        'geoAddress': '4136219106P20100305', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '2251810971', 'type': 'RL', 'name': 'GROVE',
+        'address': '九龍觀塘巧明街98號THE ANGLE地下G27及G29號舖',
+        'original': (22.321422, 114.168159), 'point': (22.31277, 114.22125),
+        'geoAddress': '4084019311P20230519', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '2252809220', 'type': 'RL', 'name': 'Goobne',
+        'address': '九龍啟德協調道2號 AIRSIDE 5樓L510號鋪',
+        'original': (22.328158, 114.194181), 'point': (22.3308, 114.19804),
+        'geoAddress': '3844921306P20230601', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '2252809275', 'type': 'RL', 'name': '千両/ Kagura',
+        'address': '九龍啟德協調道2號 AIRSIDE 2樓 L206 & L207舖',
+        'original': (22.324608, 114.199048), 'point': (22.3308, 114.19804),
+        'geoAddress': '3844921306P20230601', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '2252809284', 'type': 'RL', 'name': 'GOOCA',
+        'address': '九龍啟德協調道2號 AIRSIDE 1樓L117號鋪',
+        'original': (22.328414, 114.193578), 'point': (22.3308, 114.19804),
+        'geoAddress': '3844921306P20230601', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '2252809433', 'type': 'RL', 'name': '湊湊・茶米茶',
+        'address': '九龍啟德協調道 2 號AIRSIDE 6樓 L603號舖',
+        'original': (22.323801, 114.196348), 'point': (22.3308, 114.19804),
+        'geoAddress': '3844921306P20230601', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '3152804603', 'type': 'RR', 'name': 'GELATO PIQUE CAFE',
+        'address': '九龍啟德協調道2號 AIRSIDE 3樓L306-307 A部份',
+        'original': (22.318923, 114.184287), 'point': (22.3308, 114.19804),
+        'geoAddress': '3844921306P20230601', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '2261821835', 'type': 'RL', 'name': '江月薈',
+        'address': '九龍尖沙咀廣東道122-126號中港中心17樓',
+        'original': (22.313734, 114.169815), 'point': (22.29956, 114.16869),
+        'geoAddress': '3542517847T20050430', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '3862815306', 'type': 'RL', 'name': '沙嗲王',
+        'address': '九龍旺角彌敦道655號3樓',
+        'original': (22.310601, 114.171203), 'point': (22.31851, 114.16928),
+        'geoAddress': '3548619945T20050430', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '3162806620', 'type': 'RR', 'name': '霸王茶姬奧海城店',
+        'address': '九龍海庭道18號奧海城2期地下高層UG17號鋪',
+        'original': (22.320272, 114.15798), 'point': (22.31646, 114.16276),
+        'geoAddress': '3481419718T20050430', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '2291804071', 'type': 'RL', 'name': '集成',
+        'address': '新界葵涌大窩口道15號大窩口邨商業/停車場大樓 (又稱大窩口商業中心1座)2樓C15號',
+        'original': (22.36773, 114.130905), 'point': (22.36836, 114.12371),
+        'geoAddress': '3079225467T20050430', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '2292806001', 'type': 'RL', 'name': '金鳳大餐廳',
+        'address': '新界荃灣青山公路388號地下G1鋪',
+        'original': (22.36699, 114.073526), 'point': (22.37542, 114.11312),
+        'geoAddress': '2970226249P20050527', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '2293802608', 'type': 'RL', 'name': '富臨酒家',
+        'address': '新界屯門海榮路22號屯門中央廣場1樓',
+        'original': (22.414226, 113.975932), 'point': (22.38125, 113.97177),
+        'geoAddress': '1514526907T20050430', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '3196800841', 'type': 'RR', 'name': '仁和堂龜苓膏專門店',
+        'address': '新界粉嶺皇后山邨皇后山商場地下30號鋪',
+        'original': (22.491683, 114.141469), 'point': (22.50364, 114.15727),
+        'geoAddress': '3425140446T20220104', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '2297809713', 'type': 'RL', 'name': '潮庭 / 美中·鴨子',
+        'address': '新界沙田大圍車公廟路18號圍方5樓501號舖',
+        'original': (22.372249, 114.174383), 'point': (22.37303, 114.17959),
+        'geoAddress': '3654825983P20230217', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '2298807866', 'type': 'RL', 'name': '椰林閣',
+        'address': '新界西貢將軍澳欣景路 8 號新都城中心二期第一層 1015 號舖',
+        'original': (22.309141, 114.262215), 'point': (22.32325, 114.25771),
+        'geoAddress': '4459620473T20050430', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '2298805851', 'type': 'RL', 'name': '農耕記 ‧ 湖南土菜',
+        'address': '新界西貢將軍澳重華路8號東港城第1層112號鋪',
+        'original': (22.322653, 114.249348), 'point': (22.31577, 114.2658),
+        'geoAddress': '4543019645T20050430', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '2298807015', 'type': 'RL', 'name': '壽司郎(將軍澳廣場店)',
+        'address': '新界將軍澳唐德街1號將軍澳廣場商業部份2樓 L2-12-17鋪',
+        'original': (22.306909, 114.256784), 'point': (22.30826, 114.26276),
+        'geoAddress': '4511718813T20050430', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '2298806003', 'type': 'RL', 'name': 'DAS BIER',
+        'address': '新界將軍澳唐俊街28號海天晉第一層102號鋪',
+        'original': (22.322653, 114.249348), 'point': (22.30367, 114.26131),
+        'geoAddress': '4496818305T20171103', 'reviewed': '2026-12-27',
+    },
+    {
+        'licence': '3161803235', 'type': 'RR', 'name': 'Fair Lady',
+        'address': '九龍尖沙咀柯士甸路7-9號 煥利商業大廈地庫',
+        'original': (22.303191, 114.168609), 'point': (22.30214, 114.17587),
+        'geoAddress': '3616518133T20050430', 'reviewed': '2026-12-27',
+    },
+]
+
+
+# Additional ALS matches checked by building / shopping centre phase.
+# Keep exact original licence details and coordinates as guards on future refreshes.
+with Path(__file__).with_name('restaurant-point-reviews.json').open(encoding='utf-8') as file:
+    POINT_REVIEWS.extend(json.load(file))
+
+
+def apply_point_reviews(db):
+    applied = {}
+    for review in POINT_REVIEWS:
+        item = db.execute('SELECT id,payload FROM restaurants WHERE licence=?', (review['licence'],)).fetchone()
+        if not item:
+            continue
+        index, payload = item
+        row = json.loads(payload)
+        if (row['officialType'] != review['type'] or row['name']['zh-HK'] != review['name']
+                or row['address']['zh-HK'] != review['address'] or not row.get('coordinate')):
+            continue
+        old = row['coordinate']
+        if (old['latitude'], old['longitude']) != tuple(review['original']):
+            continue
+        lat, lon = review['point']
+        row['coordinate'] = {'latitude': lat, 'longitude': lon}
+        key = 'geoAddress' if 'geoAddress' in review else 'epdId'
+        row['coordinateReview'] = {key: review[key], 'reviewed': review['reviewed']}
+        db.execute('UPDATE restaurants SET latitude=?,longitude=?,payload=? WHERE id=?',
+                   (lat, lon, json.dumps(row, ensure_ascii=False, separators=(',', ':')), index))
+        if db.execute('UPDATE restaurant_geo SET latitude=?,longitude=? WHERE id=? AND latitude=? AND longitude=?',
+                      (lat, lon, index, *review['original'])).rowcount != 1:
+            raise ValueError('Inconsistent restaurant spatial index')
+        applied[review['licence']] = row['coordinateReview']
+    return applied
+
+
 def grams(text):
     # Search tokens are synthetic; never used as identities or passenger-facing text.
     result = set()
@@ -180,6 +362,8 @@ def build(input_dir, output_dir, acquired):
                 db.execute('INSERT INTO restaurant_geo VALUES(?,?,?)', (index, point['latitude'], point['longitude']))
         db.execute("INSERT INTO restaurant_search(restaurant_search) VALUES('optimize')")
         db.commit(); db.execute('VACUUM')
+        with db:
+            reviews = apply_point_reviews(db)
         if db.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
             raise ValueError('Snapshot integrity check failed')
         db.close()
@@ -194,6 +378,8 @@ def build(input_dir, output_dir, acquired):
                               'bilingualPairs': len(rows), 'duplicateLicences': 0},
                     'attribution': 'Data © HKSAR Government, Food and Environmental Hygiene Department and CSDI Portal. Derived offline directory; not live opening status.',
                     'terms': ['https://data.gov.hk/tc/terms-and-conditions', PORTAL + '/csdi-webpage/doc/TNC']}
+        if reviews:
+            manifest['coordinateReviews'] = reviews
         tmp.chmod(0o644)
         os.replace(tmp, output_dir / 'fehd-restaurants.db')
         manifest_path = output_dir / 'fehd-restaurants-manifest.json'

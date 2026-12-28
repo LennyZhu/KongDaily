@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Icon } from '@/components/ui';
+import { LightRailCars } from '@/components/light-rail-cars';
 import { RailwayForecastHeading } from '@/components/railway-forecast-heading';
 import type { Messages } from '@/i18n';
 import { useLanguage } from '@/language';
@@ -25,12 +26,12 @@ export function lightRailTimeText(train: LightRailTrain, labels: Labels) {
   }
 }
 
-export function LightRailNextTrains({ stationId, selectedRoute, directionService, onViewAll }: {
-  stationId: string; selectedRoute?: string; directionService?: RailwayFavoriteIdentity; onViewAll?: () => void;
+export function LightRailNextTrains({ stationId, selectedRoute, directionService, onViewAll, autoRefresh = false }: {
+  stationId: string; autoRefresh?: boolean; selectedRoute?: string; directionService?: RailwayFavoriteIdentity; onViewAll?: () => void;
 }) {
   const { copy, locale } = useLanguage();
   const labels = copy.lightRail.nextTrains;
-  const { reading, now, busy, refresh } = useLightRailNextTrains(stationId);
+  const { reading, now, busy, refresh } = useLightRailNextTrains(stationId, autoRefresh);
   const view = reading ? lightRailDirectionView(lightRailForecastView(reading, now), directionService) : undefined;
   const kind = view?.kind ?? 'loading';
   const updatedAt = view && 'updatedAt' in view ? view.updatedAt : undefined;
@@ -62,6 +63,8 @@ export function LightRailNextTrains({ stationId, selectedRoute, directionService
               const dest = locale === 'en' ? destination.en ?? destination.zh : destination.zh ?? destination.en;
               const note = locale === 'en' ? remark.en ?? remark.zh : remark.zh ?? remark.en;
               const showEvent = !serviceIssue && train.time.kind !== 'unknown';
+              const length = showEvent ? train.trainLength : undefined;
+              const time = lightRailTimeText(train, labels);
               return (
                 <View key={index} style={styles.train}>
                   <View style={styles.copy}>
@@ -75,9 +78,13 @@ export function LightRailNextTrains({ stationId, selectedRoute, directionService
                   </View>
                   <View style={styles.time}>
                     {showEvent && <AppText variant="caption" tone="muted" style={styles.eventLabel}>{labels[event]}</AppText>}
-                    <AppText variant="detail" tone={serviceIssue ? 'muted' : 'primary'} style={styles.timeText}>
-                      {lightRailTimeText(train, labels)}
-                    </AppText>
+                    <View style={styles.etaRow}>
+                      {length && <LightRailCars length={length} color={colors.primary} />}
+                      <AppText variant="detail" tone={serviceIssue ? 'muted' : 'primary'} style={styles.timeText}
+                        accessibilityLabel={length ? `${time} · ${copy.homeRailway.trainLength[length]}` : undefined}>
+                        {time}
+                      </AppText>
+                    </View>
                   </View>
                 </View>
               );
@@ -110,5 +117,6 @@ const styles = StyleSheet.create({
   train: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingVertical: space.xs },
   time: { flexShrink: 1, maxWidth: '42%', gap: space.xs },
   eventLabel: { textAlign: 'right', fontWeight: '400' },
-  timeText: { textAlign: 'right', fontVariant: ['tabular-nums'] },
+  etaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space.xs },
+  timeText: { flexShrink: 1, minWidth: 0, textAlign: 'right', fontVariant: ['tabular-nums'] },
 });

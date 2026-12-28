@@ -1,6 +1,7 @@
 import { useHomeTransitRouter } from '@/home-transit-intent';
 import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 
+import { compactRoute, NearbyRouteSummary } from '@/components/nearby-route-summary';
 import { AppText, Icon } from '@/components/ui';
 import { gmbRouteHref } from '@/global-search-navigation';
 import { gmbText, gmbVisitKey } from '@/gmb-search';
@@ -13,7 +14,7 @@ function description(visit: GmbNearbyVisit, locale: 'zh-HK' | 'en') {
   return [gmbText(origin, locale), gmbText(destination, locale)].filter(Boolean).join(' → ');
 }
 
-export function GmbNearbyRouteCard({ row, distance }: { row: GmbNearbyRouteRow; distance: string }) {
+export function GmbNearbyRouteCard({ row, distance, forecast }: { row: GmbNearbyRouteRow; forecast?: React.ReactNode; distance: string }) {
   const { copy, locale } = useLanguage();
   const router = useHomeTransitRouter();
   const { visit } = row;
@@ -22,25 +23,25 @@ export function GmbNearbyRouteCard({ row, distance }: { row: GmbNearbyRouteRow; 
   const subtitle = [copy.minibus.regions[region], hasVariants && copy.minibus.serviceId(visit.routeId)].filter(Boolean).join(' · ');
   const boarding = copy.transport.boardingAt(gmbText(visit.name, locale));
   const direction = description(visit, locale);
+  const spoken = [boarding, copy.transport.straightLineDistance + ' ' + distance].join(' · ');
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={[title, subtitle, direction, boarding, distance].join(' · ')}
-      onPress={() => router.push(gmbRouteHref(visit.routeId, visit.routeSeq))}
-      style={({ pressed }) => [styles.card, styles.row, pressed && styles.pressed]}>
-      <View style={styles.icon}><Icon name="bus.fill" size={19} /></View>
+    <Pressable accessibilityRole="button" accessibilityLabel={forecast ? undefined : [title, subtitle, direction, spoken].join(' · ')}
+      onPress={() => router.push(gmbRouteHref(visit.routeId, visit.routeSeq, visit))}
+      style={({ pressed }) => [styles.card, styles.row, compactRoute, pressed && styles.pressed]}>
+      <Icon name="bus.fill" size={19} />
       <View style={styles.copy}>
-        <AppText variant="homeCardTitle">{title}</AppText>
-        <AppText variant="caption" tone="muted">{subtitle}</AppText>
-        <AppText variant="detail">{direction}</AppText>
-        <AppText variant="caption" tone="muted">{boarding}</AppText>
-        <AppText variant="caption" tone="primary">{distance}</AppText>
+        <NearbyRouteSummary title={title} subtitle={subtitle} direction={direction}
+          boarding={gmbText(visit.name, locale)} distance={distance}
+          spoken={spoken} />
+        {forecast}
       </View>
       <Icon name="chevron.right" size={13} />
     </Pressable>
   );
 }
 
-export function GmbNearbyStopCard({ row, distance, expanded, onToggle }: {
-  row: GmbNearbyStopRow; distance?: string; expanded: boolean; onToggle: () => void;
+export function GmbNearbyStopCard({ row, distance, expanded, onToggle, forecast }: {
+  row: GmbNearbyStopRow; forecast?: (v: GmbNearbyVisit) => React.ReactNode; distance?: string; expanded: boolean; onToggle: () => void;
 }) {
   const { copy, locale } = useLanguage();
   const router = useHomeTransitRouter();
@@ -68,7 +69,7 @@ export function GmbNearbyStopCard({ row, distance, expanded, onToggle }: {
         const direction = description(visit, locale);
         return (
           <Pressable key={gmbVisitKey(visit)} accessibilityRole="button"
-            accessibilityLabel={[title, direction, via, !visit.boarding && copy.minibus.dropOff].filter(Boolean).join(' · ')}
+            accessibilityLabel={forecast && visit.boarding ? undefined : [title, direction, via, !visit.boarding && copy.minibus.dropOff].filter(Boolean).join(' · ')}
             accessibilityState={{ disabled: !visit.boarding }} disabled={!visit.boarding}
             onPress={() => {
               Keyboard.dismiss();
@@ -79,6 +80,7 @@ export function GmbNearbyStopCard({ row, distance, expanded, onToggle }: {
               <AppText variant="detail" tone="primary">{title}</AppText>
               <AppText variant="detail">{direction}</AppText>
               <AppText variant="caption" tone="muted">{via}{!visit.boarding && (' · ' + copy.minibus.dropOff)}</AppText>
+              {visit.boarding && forecast?.(visit)}
             </View>
             {visit.boarding && <Icon name="chevron.right" size={13} />}
           </Pressable>

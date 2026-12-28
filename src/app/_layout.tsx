@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { installTimetableUpdates } from '@/bus-timetable-runtime';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
@@ -18,6 +20,7 @@ export default function RootLayout() {
 }
 
 function RootStack() {
+  useEffect(installTimetableUpdates, []);
   const { copy, locale } = useLanguage();
   const { privacy, support } = complianceDocuments[locale];
 

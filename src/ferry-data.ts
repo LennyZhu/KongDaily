@@ -1,6 +1,6 @@
 import { formatHongKongTime, nextTrainTiming, parseHongKongTime, type NextTrainClock, type NextTrainReading } from '@/next-train-time';
 
-export type FerryOperatorId = 'hkkf' | 'sunFerry' | 'fortuneFerry';
+export type FerryOperatorId = 'hkkf' | 'sunFerry' | 'fortuneFerry' | 'star' | 'coral' | 'tsuiWah' | 'chuenKee' | 'discovery' | 'pengChau' | 'parkIsland';
 export type FerryName = { 'zh-HK': string; en: string };
 export type FerryPierId = `${FerryOperatorId}:pier:${string}`;
 export type FerryRouteId = `${FerryOperatorId}:route:${string}`;
@@ -18,6 +18,7 @@ export type FerryPier = {
   coordinate: { latitude: number; longitude: number; kind: 'pierReference' };
 };
 export type FerrySource = {
+  remarks?: readonly FerryName[];
   kind: 'operatorCatalogue' | 'operatorTimetable' | 'operatorLive';
   url: string; fetchedAt: number; generatedAt?: number; version?: string;
 };

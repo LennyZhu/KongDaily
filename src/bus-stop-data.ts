@@ -1,5 +1,6 @@
 import { BusFeedError, requestBusJson } from '@/bus-data';
-import type { BusSource } from '@/bus-routes';
+import { bundledCitybusSequence, rememberBusSequence } from '@/bus-service-mapping';
+import type { BusRoute, BusSource } from '@/bus-routes';
 import { parseBusStop, parseRouteStops, routeStopKey, type BusStop, type RouteStop, type RouteStopIdentity, type StopNameSource } from '@/bus-stops';
 import { getDatabase } from '@/database';
 import { mtrBusPattern, mtrBusSource, mtrBusStop } from '@/mtr-bus-static';
@@ -19,7 +20,7 @@ const citybusWaiters: (() => void)[] = [];
 
 type CacheRow = { fetched_at: number; payload: string };
 export type CachedRouteStops = { stops: RouteStop[]; fetchedAt: number };
-export type CachedBusStop = { stop: BusStop; fetchedAt: number };
+export type CachedBusStop = { stop: BusStop; fetchedAt: number; bundled?: boolean };
 
 export function isStopDataFresh(fetchedAt: number, maxAge: number, now = Date.now()) {
   return fetchedAt <= now && now - fetchedAt < maxAge;
@@ -49,22 +50,27 @@ async function requestStopData(source: BusSource, url: string) {
   }
 }
 
-export async function readRouteStops(identity: RouteStopIdentity): Promise<CachedRouteStops | undefined> {
+export async function readRouteStops(identity: RouteStopIdentity, catalogueRoute?: BusRoute): Promise<CachedRouteStops | undefined> {
   if (identity.source === 'mtrBus') {
     const pattern = mtrBusPattern(identity);
     return pattern ? { stops: pattern.stops, fetchedAt: mtrBusSource.capturedAt } : undefined;
   }
+  // Detail and map have a verified catalogue pair. A bare favorite ID is insufficient.
+  const bundled = catalogueRoute && bundledCitybusSequence(identity, catalogueRoute);
   try {
     const database = await getDatabase();
     const row = await database.getFirstAsync<CacheRow>(
       'SELECT fetched_at, payload FROM bus_route_stop_cache WHERE route_key = ?', routeStopKey(identity),
     );
-    if (!row) return;
-    const stops = parseRouteStops(identity, JSON.parse(row.payload));
-    if (stops.length) return { stops, fetchedAt: row.fetched_at };
+    if (row && (!bundled || row.fetched_at >= bundled.fetchedAt)) {
+      const stops = parseRouteStops(identity, JSON.parse(row.payload));
+      if (stops.length) return { stops, fetchedAt: row.fetched_at };
+    }
   } catch {
-    // Invalid or unreadable cache entries are eligible for a fresh request.
+    // Invalid or unreadable cache entries do not invalidate the published sequence.
   }
+  if (bundled) rememberBusSequence(identity, bundled.stops);
+  return bundled;
 }
 
 const pendingSequences = new Map<string, Promise<CachedRouteStops>>();
@@ -113,6 +119,17 @@ async function downloadRouteStops(identity: RouteStopIdentity, key: string): Pro
   return { stops, fetchedAt };
 }
 
+let citybusNames: Map<string, CachedBusStop> | undefined;
+
+async function publishedCitybusNames() {
+  const { default: seed } = await import('../assets/data/nearby-stops.json');
+  return citybusNames ??= new Map(seed.stops.citybus.map(row => {
+    const [id, zh, en, latitude, longitude] = row as [string, string, string, number, number, ...string[]];
+    return [id, { stop: { id, name: { zh, en }, coordinate: { latitude, longitude } },
+      fetchedAt: seed.capturedAt, bundled: true }];
+  }));
+}
+
 export async function readBusStops(source: StopNameSource, ids: string[]) {
   const stops: Record<string, CachedBusStop> = {};
   if (source === 'mtrBus') {
@@ -138,6 +155,13 @@ export async function readBusStops(source: StopNameSource, ids: string[]) {
     }
   } catch {
     // Continue with the official requests if SQLite is unavailable.
+  }
+  if (source === 'citybus') {
+    const published = await publishedCitybusNames().catch(() => undefined);
+    for (const id of ids) {
+      const entry = published?.get(id);
+      if (entry && (!stops[id] || stops[id].fetchedAt < entry.fetchedAt)) stops[id] = entry;
+    }
   }
   return stops;
 }

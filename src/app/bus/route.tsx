@@ -1,3 +1,4 @@
+import { useBusTimetables } from '@/use-bus-timetables';
 import { BusServiceHint, BusTimetableSheet } from '@/components/bus-timetable';
 import { HomeTransitPinAction, useHomeTransitSave } from '@/components/home-transit-save';
 import { useHomeTransitRouter } from '@/home-transit-intent';
@@ -25,7 +26,7 @@ import { AppText, EmptyState, Icon, Screen } from '@/components/ui';
 import { useLanguage } from '@/language';
 import { useRouteStopRecommendation } from '@/route-stop-recommendation';
 import { colors, homeLayout, radius, space, touchTarget } from '@/theme';
-import { jointRouteEvidence } from '@/bus-service-mapping';
+import { jointOperatorKey, jointRouteEvidence } from '@/bus-service-mapping';
 import { mtrBusDeparture } from '@/mtr-bus-eta';
 
 type RouteFamily = NonNullable<Awaited<ReturnType<typeof findBusRouteFamily>>>;
@@ -84,6 +85,7 @@ function RouteLoader({ id, boarding, fromSearch }: { id: string; boarding: Board
 }
 
 function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; boarding: BoardingParams; fromSearch: boolean }) {
+  useBusTimetables();
   const { copy, locale } = useLanguage();
   const router = useHomeTransitRouter();
   const detail = copy.busDetail;
@@ -146,7 +148,7 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
   const pending = ({ state }: SequenceEntry) => !state || state.loading;
   const preferred = entries.find(entry => entry.key === selection.routeKey);
   // CTB directory entries have no bound. Only this legacy directory case may choose an available direction.
-  const current = base.source === 'citybus' && !hasBoardingParams && !fromSearch
+  const current = base.source === 'citybus' && !preferred?.catalogueRoute && !hasBoardingParams && !fromSearch
     ? (preferred && (pending(preferred) || available.includes(preferred)) ? preferred : available[0] ?? entries.find(pending))
     : preferred;
   const sequence = current?.state?.snapshot;
@@ -292,7 +294,7 @@ function RouteDetails({ family, boarding, fromSearch }: { family: RouteFamily; b
             <View style={styles.busBadge}><Icon name="bus" color={colors.onPrimary} size={25} /></View>
             <AppText variant="moduleTitle" accessibilityRole="header" style={styles.grow}>{base.number}</AppText>
             <AppText variant="detail" tone="muted" style={styles.source}>
-              {current?.catalogueRoute && jointRouteEvidence(current.catalogueRoute) ? bus.jointOperation : bus.sources[base.source]}
+              {current?.catalogueRoute && jointRouteEvidence(current.catalogueRoute) ? bus[jointOperatorKey(base.number)] : bus.sources[base.source]}
             </AppText>
           </View>
           {fromSearch && base.source === 'citybus' && !current ? (
@@ -537,7 +539,7 @@ function SelectedStopCard({ visit, name, direction, cooldowns }: {
   const view = describeEta(snapshot, error, now, loading, locale, eta);
   const [next] = view.upcoming;
   const stale = snapshot && etaIsStale(snapshot, now);
-  const status = stale || !snapshot ? view.status : loading ? eta.loading : eta.previewEmpty;
+  const status = stale || !snapshot ? view.status : eta.previewEmpty;
   const updateText = stale || error ? view.updateText : undefined;
 
   return (

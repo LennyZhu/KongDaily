@@ -58,11 +58,13 @@ export function MtrNextTrains({ station, initialLine, initialDirection, scrollRe
   );
 }
 
-function ForecastCard({ line, station, directionService }: { line: string; station: string; directionService?: RailwayFavoriteIdentity }) {
+export function ForecastCard({ line, station, directionService, autoRefresh = false, patternId }: {
+  line: string; station: string; directionService?: RailwayFavoriteIdentity; autoRefresh?: boolean; patternId?: string;
+}) {
   const { copy, locale } = useLanguage();
   const labels = copy.mtr.nextTrains;
-  const { reading, now, busy, refresh } = useMtrNextTrains(line, station);
-  const view = reading ? mtrDirectionView(mtrForecastView(reading, now), directionService) : undefined;
+  const { reading, now, busy, refresh } = useMtrNextTrains(line, station, autoRefresh);
+  const view = reading ? mtrDirectionView(mtrForecastView(reading, now), directionService, patternId) : undefined;
   const disabled = busy || Boolean(reading && now.monotonic < reading.retryAt);
   const kind = view?.kind ?? 'loading';
   const notice = kind === 'ready' ? undefined : kind === 'empty' && directionService ? copy.railwayFavorites.noDirectionPredictions : labels[kind];
