@@ -1,0 +1,25 @@
+{
+  "appVersion": "1.6.0",
+  "buildNumber": "10",
+  "status": "prepared-for-review-not-uploaded",
+  "locales": {
+    "zh-HK": {
+      "name": "KongDaily - 香港交通生活",
+      "subtitle": "巴士到站・港鐵輕鐵・渡輪船期・天氣",
+      "keywords": "港日常,專線小巴,電車,時間表,路線,車站,公廁,超市,餐廳,公園,行山",
+      "promotionalText": "在洪水橋等輕鐵？打開「附近交通」，即看往哪個方向、在哪個月台上車，還有幾分鐘到站。落車後想買餸，在「附近生活設施」就能找到附近的超級市場。",
+      "description": "想知道下一班車還有多久到站？打開 KongDaily（港日常），選擇目前位置或手動指定地標，就能查看附近的上車點、行車方向和可用的到站預報。毋須註冊。\n\n【附近搭車】\n按路線或車站瀏覽巴士、港鐵、輕鐵、專線小巴、電車及渡輪。搜尋範圍預設為 200 米，可按需要調整。把常用的乘車選擇置頂，首頁最多可放四項，出門前就能快速查看。\n\n【巴士時間表】\n查閱行車方向、沿線車站和不同走線。支援的路線會顯示服務日、總站開出時間或班次間隔。時間表可在使用 App 時經網絡更新，未能更新時可查閱有效快取或隨附資料。\n\n【輕鐵月台及車卡】\n查看列車目的地、月台和預計到站時間。有車卡資料時，圖示會顯示單卡或雙卡。\n\n【渡輪船期】\n查看指定航線的碼頭、航行方向及計劃開航時間。部分航線另有船舶預計抵達時間。船到碼頭的時間不代表可以登船或實際開航的時間。\n\n【附近生活設施】\n在地圖或列表尋找公廁、公園、寵物公園、餐廳和超級市場。可按名稱或地址搜尋餐廳及超市，收藏常去的地方，並在有座標時開啟地圖導航。名錄未必涵蓋所有店舖，亦不代表店舖正在營業。\n\n【天氣及交通消息】\n查看香港天文台九天天氣預報、天氣警告及運輸署特別交通消息。\n\n支援繁體中文及英文。收藏保存在裝置上。即時預報、最新天氣及網上更新需要網絡。預報及時間表只供參考，實際服務以營辦商公布為準。\n\nKongDaily 是獨立第三方應用程式。渡輪資料來自運輸署、港九小輪有限公司及新渡輪。超市資料 © OpenStreetMap contributors（ODbL）。各項資料來源及授權詳見 App 內的資料來源頁面。",
+      "whatsNew": "• 附近交通卡片顯示上車點、距離及可用的下一班預報。從附近進入路線詳情，可直接查看對應上車點。\n• 輕鐵詳情加入單卡、雙卡圖示。\n• 更多巴士路線可查閱方向、站序、聯營服務和時間表，並支援時間表網上更新及離線查閱。\n• 新增更多渡輪航線，分開顯示計劃開航時間及部分航線的船舶抵達預報。\n• 附近生活設施新增超級市場，並修訂部分餐廳的地圖位置。",
+      "reviewNotes": "毋須登入。可手動選擇地標試用附近功能。選擇洪水橋查看附近輕鐵，再到附近生活設施選擇超級市場。即時預報視乎營辦商資料。"
+    },
+    "en": {
+      "name": "KongDaily - Hong Kong Transit",
+      "subtitle": "Bus & Rail ETAs, Ferry Times",
+      "keywords": "minibus,tram,light rail,weather,supermarket,restaurants,public toilets,parks,timetable,nearby stops",
+      "promotionalText": "Find your nearest stop, check the next arrival and see which Light Rail platform to use. Taking the ferry? Check the sailing schedule before you head to the pier.",
+      "description": "How long until the next bus or train? Open KongDaily and use your location or choose a landmark to see nearby stops, travel directions and available arrival estimates. No account needed.\n\nGET AROUND HONG KONG\nBrowse buses, MTR, Light Rail, green minibuses, trams and ferries by route or stop. Start with stops within 200 metres or adjust the search radius. Pin up to four favourites across all services on Home.\n\nBUS TIMETABLES\nCheck directions, stops and route variants. Where available, see service days, departures from the terminus or the interval between buses. Timetables can update online while you use the app. If an update fails, you can still check a valid cached or bundled timetable.\n\nLIGHT RAIL\nSee the destination, platform and expected arrival. When the information is available, icons show whether to expect a one-car or two-car train.\n\nFERRIES\nCheck piers, directions and scheduled departures for selected routes. Some services also show when a vessel is expected to arrive at the pier. Its arrival time does not tell you when boarding starts or when the ferry will leave.\n\nNEARBY FACILITIES\nFind public toilets, parks, pet parks, restaurants and supermarkets on a map or in a list. Search for restaurants and supermarkets by name or address, save favourites and open directions when coordinates are available. The directories may not include every branch and do not show whether a business is open now.\n\nWEATHER AND TRAFFIC\nCheck the Hong Kong Observatory’s nine-day forecast and weather warnings, along with Special Traffic News from the Transport Department.\n\nAvailable in English and Traditional Chinese. Favourites stay on your device. Live predictions, current weather and online updates require an internet connection. Check with the operator for service changes.\n\nKongDaily is an independent app. Ferry information comes from the Transport Department, Hong Kong & Kowloon Ferry Limited and Sun Ferry. Supermarket data © OpenStreetMap contributors (ODbL). See the app’s data sources for full credits and licences.",
+      "whatsNew": "• See nearby boarding points, distances and available next arrivals on route cards. Open a route from Nearby Transport to see the relevant boarding point.\n• Light Rail details now show one-car and two-car icons when available.\n• Check directions, stops, joint services and timetables for more bus routes. Timetables now support online updates and offline access.\n• Explore more ferry routes. Scheduled departures and estimated vessel arrivals are shown separately where available.\n• Find nearby supermarkets and see corrected map locations for selected restaurants.",
+      "reviewNotes": "No sign-in required. You can select a landmark manually. Try Hung Shui Kiu in Nearby Transport to see Light Rail services, then select Supermarkets in Nearby Facilities. Live predictions depend on operator data."
+    }
+  }
+}
